@@ -1,13 +1,60 @@
-"""GitHub / Gitee 公开接口：分支与缺陷 issue。"""
+"""GitHub / Gitee 公开接口：分支、缺陷 issue 与分级平台错误。"""
 
 from __future__ import annotations
 
+import copy
 import json
+import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from app import config
+
+_CACHE_TTL_SECONDS = 600
+_CACHE: dict[str, tuple[float, object]] = {}
+
+
+def _cached(key: str, loader):
+    now = time.time()
+    hit = _CACHE.get(key)
+    if hit is not None and now - hit[0] < _CACHE_TTL_SECONDS:
+        return copy.deepcopy(hit[1])
+    value = loader()
+    _CACHE[key] = (now, copy.deepcopy(value))
+    return value
+
+
+class PlatformError(RuntimeError):
+    def __init__(self, reason: str, detail: str, retry_after_seconds: int | None = None) -> None:
+        self.reason = reason
+        self.detail = detail
+        self.retry_after_seconds = retry_after_seconds
+        messages = {
+            "rate_limited": "平台接口限流，请稍后重试",
+            "network_unavailable": "无法连接代码托管平台，请检查网络或代理后重试",
+            "platform_unavailable": "平台服务暂时不可用，请稍后重试",
+        }
+        super().__init__(messages.get(reason, "平台服务暂时不可用，请稍后重试"))
+
+    def data(self) -> dict:
+        return {
+            "reason": self.reason,
+            "detail": self.detail,
+            "retry_after_seconds": self.retry_after_seconds,
+        }
+
+
+def _retry_after(exc: urllib.error.HTTPError) -> int | None:
+    headers = exc.headers or {}
+    retry = headers.get("Retry-After")
+    if retry and str(retry).isdigit():
+        return int(retry)
+    reset = headers.get("X-RateLimit-Reset")
+    if reset and str(reset).isdigit() and headers.get("X-RateLimit-Remaining") == "0":
+        return max(0, int(reset) - int(time.time()))
+    return None
 
 
 def _get(url: str, token: str = "") -> tuple[int, object]:
@@ -23,95 +70,131 @@ def _get(url: str, token: str = "") -> tuple[int, object]:
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             return 404, None
-        if exc.code in (403, 429):
-            raise RuntimeError("平台接口限流，请稍后重试（仅支持公开仓库）") from exc
-        raise RuntimeError(f"平台接口不可用（HTTP {exc.code}）") from exc
+        body = ""
+        try:
+            body = exc.read().decode("utf-8", errors="replace")[:200]
+        except Exception:
+            pass
+        headers = exc.headers or {}
+        rate_limited = (
+            exc.code == 429
+            or headers.get("X-RateLimit-Remaining") == "0"
+            or "rate limit" in body.lower()
+        )
+        if exc.code in (403, 429) and rate_limited:
+            raise PlatformError("rate_limited", f"HTTP {exc.code}: rate limit exceeded", _retry_after(exc)) from exc
+        raise PlatformError("platform_unavailable", f"HTTP {exc.code}") from exc
     except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError("平台接口不可用") from exc
+        reason = getattr(exc, "reason", exc)
+        raise PlatformError("network_unavailable", str(reason)[:200]) from exc
+
+
+def _paged(url: str, token: str, limit: int | None = None) -> list[dict]:
+    items: list[dict] = []
+    page = 1
+    while True:
+        separator = "&" if "?" in url else "?"
+        status, data = _get(f"{url}{separator}per_page=100&page={page}", token)
+        if status == 404:
+            raise LookupError("仓库不存在或非公开")
+        batch = data or []
+        if not isinstance(batch, list):
+            break
+        items.extend(batch)
+        if len(batch) < 100 or (limit is not None and len(items) >= limit):
+            break
+        page += 1
+    return items[:limit] if limit is not None else items
 
 
 def branches(info: dict) -> tuple[str, list[str]]:
+    return _cached(f"branches:{info['platform']}:{info['owner']}/{info['repo']}", lambda: _branches_live(info))
+
+
+def _branches_live(info: dict) -> tuple[str, list[str]]:
+    owner, repo = info["owner"], info["repo"]
     if info["platform"] == "github":
-        status, repo = _get(f"https://api.github.com/repos/{info['owner']}/{info['repo']}", config.GITHUB_TOKEN)
+        token = config.GITHUB_TOKEN
+        status, repo_data = _get(f"https://api.github.com/repos/{owner}/{repo}", token)
         if status == 404:
             raise LookupError("仓库不存在或非公开")
-        default = (repo or {}).get("default_branch", "main")
-        status, data = _get(
-            f"https://api.github.com/repos/{info['owner']}/{info['repo']}/branches?per_page=100",
-            config.GITHUB_TOKEN,
-        )
-        if status == 404:
-            raise LookupError("仓库不存在或非公开")
-        names = [item["name"] for item in (data or [])]
+        default = (repo_data or {}).get("default_branch", "main")
+        data = _paged(f"https://api.github.com/repos/{owner}/{repo}/branches", token)
+        names = [item["name"] for item in data]
         return default, sorted(set(names) | {default})
-    status, data = _get(
-        f"https://gitee.com/api/v5/repos/{info['owner']}/{info['repo']}/branches?per_page=100",
-        config.GITEE_TOKEN,
-    )
+    token = config.GITEE_TOKEN
+    status, repo_data = _get(f"https://gitee.com/api/v5/repos/{owner}/{repo}", token)
     if status == 404:
         raise LookupError("仓库不存在或非公开")
-    names = [item["name"] for item in (data or [])]
-    default = names[0] if names else "master"
-    return default, sorted(names)
+    default = (repo_data or {}).get("default_branch") or "master"
+    data = _paged(f"https://gitee.com/api/v5/repos/{owner}/{repo}/branches", token)
+    names = [item["name"] for item in data]
+    return default, sorted(set(names) | {default})
 
 
-def bug_issues(info: dict, limit: int = 200) -> list[dict]:
+def _is_gitee_bug(item: dict) -> bool:
+    raw = str(item.get("issue_type") or item.get("issue_type_detail") or "").strip().lower()
+    normalized = raw.replace("（", "(").replace("）", ")")
+    return "缺陷" in normalized or bool(re.search(r"\bbug\b", normalized))
+
+
+def bug_issues(info: dict, limit: int | None = None) -> list[dict]:
     """返回缺陷 issue 列表：[{number, title, fix_hashes[]}]。"""
+    return _cached(
+        f"issues:{info['platform']}:{info['owner']}/{info['repo']}:{limit}",
+        lambda: _bug_issues_live(info, limit),
+    )
+
+
+def _bug_issues_live(info: dict, limit: int | None = None) -> list[dict]:
+    owner, repo = info["owner"], info["repo"]
     if info["platform"] == "github":
-        url = (
-            f"https://api.github.com/repos/{info['owner']}/{info['repo']}"
-            f"/issues?state=all&labels=bug&per_page=100"
-        )
-        status, data = _get(url, config.GITHUB_TOKEN)
-        if status == 404:
-            raise LookupError("仓库不存在或非公开")
+        url = f"https://api.github.com/repos/{owner}/{repo}/issues?state=all&labels=bug"
+        data = _paged(url, config.GITHUB_TOKEN, limit)
         issues = []
-        for item in (data or [])[:limit]:
+        for item in data:
             if "pull_request" in item:
                 continue
-            issues.append({"number": item["number"], "title": item.get("title", ""), "fix_hashes": []})
+            issues.append({"number": str(item["number"]), "title": item.get("title", ""), "created_at": item.get("created_at"), "fix_hashes": []})
         return issues
-    url = (
-        f"https://gitee.com/api/v5/repos/{info['owner']}/{info['repo']}"
-        f"/issues?state=all&per_page=100"
-    )
-    status, data = _get(url, config.GITEE_TOKEN)
-    if status == 404:
-        raise LookupError("仓库不存在或非公开")
+    url = f"https://gitee.com/api/v5/repos/{owner}/{repo}/issues?state=all"
+    data = _paged(url, config.GITEE_TOKEN, limit)
     issues = []
-    for item in (data or [])[:limit]:
-        if str(item.get("issue_type", "bug")) != "bug":
+    for item in data:
+        if not _is_gitee_bug(item):
             continue
-        issues.append({"number": item["number"], "title": item.get("title", ""), "fix_hashes": []})
+        issues.append({"number": str(item["number"]), "title": item.get("title", ""), "created_at": item.get("created_at"), "fix_hashes": []})
     return issues
 
 
 def fill_fix_hashes(info: dict, issues: list[dict], commit_hashes: list[str], message_by_hash: dict[str, str]) -> int:
     """用 issue 事件与提交说明两路结果补充修复提交，返回关联成功的 issue 数。"""
-    import re
-
     by_number = {str(item["number"]): item for item in issues}
-    pattern = re.compile(r"(?:fix|fixes|fixed|close|closes|closed|resolve|resolves|resolved)\s+#(\d+)", re.IGNORECASE)
+    if info["platform"] == "github":
+        pattern = re.compile(r"(?:fix|fixes|fixed|close|closes|closed|resolve|resolves|resolved)\s+#(\d+)", re.IGNORECASE)
+    else:
+        pattern = re.compile(r"(?:fix|fixes|fixed|close|closes|closed|resolve|resolves|resolved)\s+#([A-Za-z0-9]+)", re.IGNORECASE)
     for commit_hash, message in message_by_hash.items():
         for number in pattern.findall(message or ""):
             item = by_number.get(number)
             if item is not None and commit_hash not in item["fix_hashes"]:
                 item["fix_hashes"].append(commit_hash)
-    if info["platform"] == "github":
-        token = config.GITHUB_TOKEN
-        for item in issues[:50]:
-            if item["fix_hashes"]:
-                continue
-            url = (
-                f"https://api.github.com/repos/{info['owner']}/{info['repo']}"
-                f"/issues/{item['number']}/events?per_page=100"
-            )
-            try:
-                _, events = _get(url, token)
-            except RuntimeError:
-                continue
-            for event in events or []:
-                commit_id = event.get("commit_id")
-                if commit_id and commit_id in commit_hashes and commit_id not in item["fix_hashes"]:
-                    item["fix_hashes"].append(commit_id)
+
+    token = config.GITHUB_TOKEN if info["platform"] == "github" else config.GITEE_TOKEN
+    owner, repo = info["owner"], info["repo"]
+    for item in issues[:50]:
+        if item["fix_hashes"]:
+            continue
+        if info["platform"] == "github":
+            url = f"https://api.github.com/repos/{owner}/{repo}/issues/{item['number']}/events?per_page=100"
+        else:
+            url = f"https://gitee.com/api/v5/repos/{owner}/{repo}/issues/{item['number']}/events?per_page=100"
+        try:
+            _, events = _get(url, token)
+        except (PlatformError, LookupError):
+            continue
+        for event in events or []:
+            commit_id = event.get("commit_id")
+            if commit_id and commit_id in commit_hashes and commit_id not in item["fix_hashes"]:
+                item["fix_hashes"].append(commit_id)
     return sum(1 for item in issues if item["fix_hashes"])

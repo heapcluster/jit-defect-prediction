@@ -71,7 +71,7 @@
             </template>
 
             <template v-if="item.op === 'label'">
-              <span class="muted">仅保留 bug ∈ {0, 1} 的行。</span>
+              <span class="muted">仅保留 contains_bug ∈ {True, False} 的行。</span>
             </template>
 
             <template v-if="item.op === 'balance'">
@@ -143,7 +143,7 @@
       <el-table v-loading="rowsLoading" :data="rows" border>
         <el-table-column v-for="column in result.columns" :key="column" :prop="column" :label="column" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">
-            <span :class="{ mono: column === 'commit_id' }">{{ cell(row[column], column) }}</span>
+            <span :class="{ mono: column === 'commit_hash' }">{{ cell(row[column], column) }}</span>
           </template>
         </el-table-column>
       </el-table>
@@ -253,7 +253,7 @@ const canRun = computed(() => state.source && enabledOps.value.length > 0 && !ru
 
 const missingColumns = computed(() => {
   const columns = state.sourceInfo?.columns || []
-  const meta = ['project', 'commit_id', 'commit_time', 'author_name', 'author_email', 'commit_message', 'bug']
+  const meta = ['commit_hash', 'author_name', 'author_date_unix_timestamp', 'author_email', 'author_date', 'commit_message', 'contains_bug']
   if (state.sourceInfo?.line === 'expert') {
     return columns.length ? columns : meta
   }
@@ -262,7 +262,7 @@ const missingColumns = computed(() => {
 
 const outlierColumns = computed(() => {
   const columns = state.sourceInfo?.columns || []
-  return columns.filter((column) => !['project', 'commit_id', 'commit_time', 'author_name', 'author_email', 'commit_message', 'bug'].includes(column))
+  return columns.filter((column) => !['commit_hash', 'author_name', 'author_date_unix_timestamp', 'author_email', 'author_date', 'commit_message', 'contains_bug'].includes(column))
 })
 
 function labelOf(op) {
@@ -298,8 +298,9 @@ function onValidated(info) {
   state.result_ref = null
   state.job_id = null
   resultColumns.value = []
-  if (info && !state.datasetName) state.datasetName = `${info.label}-cleaned`
-  if (info && !exportName.value) exportName.value = `${info.label}-cleaned`
+  const base = String(info?.label || '').replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
+  if (info && !state.datasetName) state.datasetName = `${base}-cleaned`
+  if (info && !exportName.value) exportName.value = `${base}-cleaned`
 }
 
 function move(index, offset) {
@@ -379,7 +380,7 @@ function barWidth(value) {
 
 function cell(value, column) {
   if (value === null || value === undefined || value === '') return '—'
-  if (column === 'bug') return Number(value) === 1 ? '缺陷' : '正常'
+  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
   if (typeof value === 'number') return Number(value.toFixed(4))
   return String(value)
 }
@@ -476,6 +477,9 @@ async function restore() {
 
 onMounted(async () => {
   await page.ready
+  if (state.datasetName) {
+    state.datasetName = state.datasetName.replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
+  }
   await loadDatasets()
   await restore()
 })

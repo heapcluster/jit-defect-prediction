@@ -25,9 +25,10 @@
 | 数据集状态 `dataset.status` | `ready` / `failed` |
 | 平台 `platform` | `github` / `gitee` |
 | 上传角色 `role` | `data` / `model` |
-| 特征版本 `feature_version` | `kamei14-v1`（专家线） / `codebert768-v1`（语义线） |
+| 特征版本 `feature_version` | `kamei14-v2`（专家线） / `codebert768-v1`（语义线） |
 
 - 特征口径或列顺序变更时递增版本号；同一版本内字段顺序固定，跨版本数据不得混训。
+- `kamei14-v2` 采用公开核心顺序 `fix, ns, nd, nf, entrophy, la, ld, lt, ndev, age, nuc, exp, rexp, sexp`；旧 `kamei14-v1` 模型与新数据不得直接配对。
 - `clean` / `split` 继承父数据集版本；`prediction` 取输入数据集或模型的特征版本。
 
 ## 4 清洗
@@ -41,7 +42,7 @@
 | 平衡方式 | `under`（只提供欠采样） |
 
 - `missing` 使用 `mean` 时目标列必须是数值列，使用 `mode` 时目标列必须是类别列。
-- 语义线只允许把元数据列与 `bug` 作为目标列。
+- 语义线只允许把元数据列与 `contains_bug` 作为目标列。
 
 ## 5 导出
 

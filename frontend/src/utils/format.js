@@ -92,11 +92,8 @@ export function errorDetailText(error) {
   if (Array.isArray(detail.invalid_rows) && detail.invalid_rows.length) {
     return `非法行号：${detail.invalid_rows.join('、')}`
   }
-  if (detail.duplicate_commit_id) {
-    return `重复提交：${detail.duplicate_commit_id}`
-  }
-  if (Array.isArray(detail.projects) && detail.projects.length) {
-    return `检测到多个 project：${detail.projects.join('、')}`
+  if (detail.duplicate_commit_hash) {
+    return `重复提交：${detail.duplicate_commit_hash}`
   }
   return ''
 }

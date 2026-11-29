@@ -22,6 +22,7 @@ from app.schemas import (
     PredictSaveRequest,
 )
 from app.services import artifacts, datasets, explain, jobs, localization, predict, uploads
+from app.services.validation import label_int
 from data_model import ml
 
 router = APIRouter(prefix="/predict", tags=["predict"])
@@ -35,9 +36,9 @@ async def import_file(file: UploadFile = File(...), user: User = Depends(current
         allow_missing_bug=True, require_unique=True,
     )
     rows = result["rows"]
-    has_label = "bug" in result["columns"]
-    pos = sum(1 for row in rows if str(row.get("bug")) == "1") if has_label else None
-    neg = sum(1 for row in rows if str(row.get("bug")) == "0") if has_label else None
+    has_label = "contains_bug" in result["columns"]
+    pos = sum(1 for row in rows if label_int(row) == 1) if has_label else None
+    neg = sum(1 for row in rows if label_int(row) == 0) if has_label else None
     return ok({
         "file_id": result["meta"]["file_id"],
         "line": result["meta"]["line"],
@@ -149,7 +150,7 @@ def export(
 ) -> Response:
     columns, rows, ref = predict.resolve_rows(db, user, job_id)
     if not ref.get("has_label"):
-        columns = [name for name in columns if name != "bug"]
+        columns = [name for name in columns if name != "contains_bug"]
     name = export_filename(filename, f"predict-{job_id[4:12]}")
     if format not in ("csv", "excel"):
         raise AppError(40001, "导出格式非法")

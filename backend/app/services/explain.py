@@ -26,7 +26,7 @@ def _model_name_for(db, user: User, job_id: str, commit_hash: str, ref: dict) ->
         )
         if row is not None and row.model_name:
             return row.model_name
-    raise AppError(40901, "该结果由导入模型产生，无法解释", {"reason": "model_unavailable"})
+    raise AppError(40901, "该结果由导入模型产生，无法解释；请在预测页保存该模型后重新预测，或改用已保存模型", {"reason": "model_unavailable"})
 
 
 def _permutation(model, X: np.ndarray, background: np.ndarray, features: list[str]) -> list[dict]:
@@ -107,7 +107,7 @@ def explain(db, user: User, job_id: str, commit_hash: str, technique: str) -> di
     target = None
     background = []
     for row in rows:
-        if str(row.get("commit_id") or row.get("commit_hash") or "").lower() == commit_hash.lower():
+        if str(row.get("commit_hash") or "").lower() == commit_hash.lower():
             target = row
         elif len(background) < 100:
             background.append([float(row.get(name, 0) or 0) for name in features])

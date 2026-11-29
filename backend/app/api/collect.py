@@ -32,9 +32,11 @@ def _job(db: Session, user: User, job_id: str, kind: str = "collect") -> tuple[J
 
 
 def _core_columns(ref: dict) -> list[str]:
+    from app.constants import META_COLUMNS
+
     columns = ref.get("columns") or []
-    features = [name for name in columns if name not in ("project", "commit_id", "commit_time", "author_name", "author_email", "commit_message", "bug")]
-    return ["commit_id", "commit_time", "author_name", "bug"] + features[:6]
+    features = [name for name in columns if name not in META_COLUMNS and name != "contains_bug"]
+    return ["commit_hash", "author_date", "author_name", "contains_bug"] + features[:6]
 
 
 def result_rows(db: Session, user: User, job_id: str, page: int, page_size: int, kind: str = "collect") -> dict:
@@ -86,10 +88,13 @@ def precheck(
     db: Session = Depends(get_db),
 ) -> dict:
     conf = storage.effective_config(db, user)
-    return ok(collect.precheck(
+    result = collect.precheck(
         payload.repo_url, payload.branch, payload.mode,
         int(conf["estimate_warn_minutes"]), int(conf["estimate_danger_minutes"]),
-    ))
+        payload.since, payload.until,
+    )
+    collect.remember_precheck(user.user_id, payload.model_dump())
+    return ok(result)
 
 
 @router.post("/run", status_code=202)
@@ -99,6 +104,7 @@ def run(payload: CollectRunRequest, user: User = Depends(current_user), db: Sess
     collect.parse_repo(payload.repo_url)
     if not payload.branch:
         raise AppError(40001, "分支不能为空")
+    collect.check_precheck(user.user_id, payload.model_dump())
     job = jobs.manager.create(db, user, "collect", payload.model_dump())
     jobs.manager.start(job.job_id, collect.run_collect)
     return ok({"job_id": job.job_id})

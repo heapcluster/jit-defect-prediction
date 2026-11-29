@@ -26,7 +26,7 @@
           <div><span>提交哈希</span><strong class="mono">{{ detail.commit_hash }}</strong></div>
           <div><span>提交说明</span><strong>{{ detail.commit_message || '—' }}</strong></div>
           <div><span>作者</span><strong>{{ detail.author_name || '—' }}</strong></div>
-          <div><span>提交时间</span><strong>{{ formatTime(detail.commit_time) }}</strong></div>
+          <div><span>提交时间</span><strong>{{ formatTime(detail.author_date) }}</strong></div>
           <div v-if="detail.actual_label !== null && detail.actual_label !== undefined">
             <span>真实标签</span>
             <strong>{{ detail.actual_label === 1 ? '缺陷' : '正常' }}</strong>
@@ -95,7 +95,7 @@
 
         <div v-else class="files">
           <article v-for="file in files" :key="file.path" class="file-card">
-            <button class="file-head" :aria-expanded="expanded === file.path" @click="toggleFile(file.path)">
+            <button type="button" class="file-head" :aria-expanded="expanded === file.path" @click="toggleFile(file.path)">
               <span class="mono file-path">{{ file.path }}</span>
               <span class="pill" :class="file.suspicious_score >= 0.6 ? 'danger' : 'warning'">
                 可疑度 {{ Number(file.suspicious_score).toFixed(2) }}

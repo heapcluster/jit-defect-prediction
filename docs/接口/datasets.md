@@ -48,6 +48,8 @@
     "repo_url": "https://github.com/owner/repo",
     "branch": "main",
     "head_hash": "…",
+    "since": "2024-01-01",
+    "until": "2024-12-31",
     "sample_count": 1180,
     "pos_count": 170,
     "neg_count": 1010,
@@ -62,8 +64,9 @@
 
 - `members` 通过 `page` / `page_size` 查询参数分页；非 prediction 按 `row_no` 升序，prediction 按 `commit_hash` 升序。
 - `source_type` 不是 `prediction` 时，成员来自 `dataset_commit`，列由 manifest 决定；每个 `items` 元素是「列名 → 值」对象，键集合与 `columns` 一致；语义线同样返回 768 维，前端只展示元数据列。
-- `source_type=prediction` 时，成员改读 `prediction` 表，固定为七列：`commit_hash`、`commit_message`、`author_name`、`commit_time`、`bug`、`risk_score`、`predicted_label`；`columns` 返回这七个字段名。导出表仍使用外部契约列名 `commit_id`（Git 哈希）。
+- `source_type=prediction` 时，成员改读 `prediction` 表，固定为七列：`commit_hash`、`commit_message`、`author_name`、`author_date`、`contains_bug`、`risk_score`、`predicted_label`；`columns` 返回这七个字段名。导出表同样使用 `commit_hash`。
 - `job_id` 为该数据集的来源任务，可用于跳转预测详情。
+- 收集数据集详情另返回任务参数中的 `since` / `until`，空值为 `null`；样本实际最早 / 最晚时间仍由 `time_start` / `time_end` 表示。
 
 ## 3 POST /api/datasets
 
@@ -76,10 +79,11 @@
 - `job_id` 必须是当前用户的收集或清洗任务，且已成功结束。
 - 名称必填，长度 1–128，允许中文、字母、数字、`-`、`_`；数据集名称不要求全局唯一，允许重名。
 - 同一 `job_id` 重复保存返回已存在的数据集（幂等），不重复创建。
-- 新任务再次保存时按 `(owner_user_id, dedupe_key)` 覆盖：`git_repo` 用 `collect|repo_name 小写|branch|line`，`clean` 用 `clean|parent_dataset_id|ops_hash`，`upload` 用 `upload|file_sha256|ops_hash`；命中则更新原数据集（`dataset_id` 与 `created_at` 不变），否则新建。
-- 覆盖键取规范化来源串的 SHA-256（64 位小写十六进制）；`ops_hash` 为操作按名称排序并补齐默认参数后的规范 JSON（键名升序、无空格）哈希，默认参数见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节。保存时从任务参数读取来源键元素：collect 需 `repo_name` / `branch` / `line`，clean 需 `parent_dataset_id` 或 `file_sha256`，以及 `ops_hash`。
+- 新任务再次保存时按 `(owner_user_id, dedupe_key)` 覆盖：`git_repo` 用 `collect|repo_name 小写|branch|line|since|until`，`clean` 用 `clean|parent_dataset_id|ops_hash`，`upload` 用 `upload|file_sha256|ops_hash`；命中则更新原数据集（`dataset_id` 与 `created_at` 不变），否则新建。
+- 覆盖键取规范化来源串的 SHA-256（64 位小写十六进制），空日期用空串；`ops_hash` 为操作按名称排序并补齐默认参数后的规范 JSON（键名升序、无空格）哈希，默认参数见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节。保存时从任务参数读取来源键元素：collect 需 `repo_name` / `branch` / `line` / `since` / `until`，clean 需 `parent_dataset_id` 或 `file_sha256`，以及 `ops_hash`。
 - `split` / `prediction` 没有覆盖键，每次保存独立成条。
 - 保存要求结果内 `commit_hash` 唯一；存在重复行时拒绝，提示先按提交哈希去重。仅执行任务不写库。
+- 行内不再有 `project`：仓库收集从任务取 `repo_name`，外部文件保存时使用 `external/<file_sha256>`。
 - `source_type` 由任务来源推导，不接受前端传入：
   - `kind=collect` → `git_repo`；
   - `kind=clean` 且来源为上传文件 → `upload`，`parent_dataset_id` 为空；
@@ -92,7 +96,7 @@
 |---|---|
 | 40001 | 名称为空或非法、任务未结束 |
 | 40401 | 任务不存在或不属于当前用户 |
-| 40901 | 任务结果正样本为 0，不可保存为可训练数据集；结果存在重复 `commit_hash` 或多个 `project` |
+| 40901 | 任务结果正样本为 0，不可保存为可训练数据集；结果存在重复 `commit_hash` |
 
 ## 4 DELETE /api/datasets/{dataset_id}
 

@@ -2,8 +2,8 @@ import http from './http'
 
 export const getBranches = (repoUrl) => http.get('/collect/branches', { params: { repo_url: repoUrl } })
 
-export const precheck = (repoUrl, branch, mode = 'expert') =>
-  http.post('/collect/precheck', { repo_url: repoUrl, branch, mode })
+export const precheck = (repoUrl, branch, mode = 'expert', since = null, until = null) =>
+  http.post('/collect/precheck', { repo_url: repoUrl, branch, mode, since: since || null, until: until || null })
 
 export const run = (payload) => http.post('/collect/run', payload)
 

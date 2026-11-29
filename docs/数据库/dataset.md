@@ -15,7 +15,7 @@
 | `source_type` | VARCHAR(16) | 否 | `git_repo` | `git_repo` / `upload` / `clean` / `split` / `prediction` |
 | `parent_dataset_id` | CHAR(36) | 是 | NULL | 来源数据集（清洗、测试集、预测结果） |
 | `repo_url` | VARCHAR(512) | 是 | NULL | 来源仓库地址 |
-| `repo_name` | VARCHAR(128) | 是 | NULL | 仓库名 |
+| `repo_name` | VARCHAR(128) | 是 | NULL | 仓库收集为 `owner/repo`；外部文件为 `external/<file_sha256>` |
 | `platform` | VARCHAR(16) | 是 | NULL | `github` / `gitee` |
 | `branch` | VARCHAR(128) | 是 | NULL | 分支 |
 | `head_hash` | CHAR(40) | 是 | NULL | 采集时分支 HEAD |
@@ -41,12 +41,12 @@
 ## 覆盖键
 
 - `dedupe_key = SHA-256(规范化来源串)`，64 位小写十六进制；同用户同键表示同一来源，保存时覆盖。
-- `git_repo`：`collect|{repo_name 小写}|{branch}|{line}`。
+- `git_repo`：`collect|{repo_name 小写}|{branch}|{line}|{since}|{until}`；日期为空时用空串，不同时间窗必须得到不同键。
 - `clean`：`clean|{parent_dataset_id}|{ops_hash}`。
 - `upload`：`upload|{file_sha256}|{ops_hash}`。
 - `ops_hash` 为清洗操作列表按操作名排序、补齐默认参数后的规范 JSON（键名升序、无多余空格）的 SHA-256，64 位小写十六进制；默认参数见 `功能点/03-数据清洗.md` 第 4.1 节。
 - `split` / `prediction` 不设覆盖键，每次保存独立成条。
-- 覆盖时保留原 `dataset_id` 与 `created_at`，更新名称、仓库与时间范围、`head_hash`、样本统计、`status`（置 `ready`）、`job_id`、`manifest_path`、`feature_version`；先删除原数据集的 `dataset_commit` 成员，再写入新成员。
+- 覆盖时保留原 `dataset_id` 与 `created_at`，更新名称、仓库与样本实际时间范围、`head_hash`、样本统计、`status`（置 `ready`）、`job_id`、`manifest_path`、`feature_version`；收集任务的 `since` / `until` 随 `job.params` 保存。先删除原数据集的 `dataset_commit` 成员，再写入新成员。
 - 覆盖在单事务内完成；删除旧成员或写入新成员任一步失败时回滚，旧成员与旧统计保留。
 - 保存要求同一数据集内 `commit_hash` 唯一；存在重复行时拒绝保存，由调用方先去重。
 
@@ -61,15 +61,15 @@
 | `prediction` | 预测结果集 | 可选 |
 
 - 由其他数据集派生的 `clean` / `split` / `prediction` 复制 `repo_url`、`repo_name`、`platform`、`branch`、`head_hash`。
-- 非仓库来源（`upload` / `clean` / `split`）行内缺少 `project` 时，保存按父数据集 `repo_name`、父数据集名称、`unknown` 依次兜底；预测结果集同样按来源 `repo_name` 兜底。仍无法确定时返回 `40901 结果缺少 project`。
-- 同一数据集只允许一个 `project`；成员提交哈希必须唯一，重复时拒绝保存。
+- 行内不再有 `project`。仓库收集使用 `repo_name=owner/repo`；外部文件来源使用 `repo_name=external/<file_sha256>`，`repo_url` 与 `platform` 为空；派生数据集继承该标识。
+- 同一数据集内成员提交哈希必须唯一，重复时拒绝保存。
 - `source_type=prediction` 时：`sample_count` 为结果行数，`pos_count` 为预测为缺陷的条数，`neg_count` 为预测为正常的条数；不使用 `dataset_commit`。
 - 收集、导入清洗、清洗与测试集结果的正样本为 0 时不可保存；预测结果集不受此限制。
 
 ## 统计与版本口径
 
 - `sample_count` / `pos_count` / `neg_count` 按成员重新统计；`source_type=prediction` 时按预测结果统计。
-- `time_start` / `time_end` 取成员提交时间的最小值与最大值；成员无提交时间时为 NULL。
+- `time_start` / `time_end` 取成员 `authored_at` 的最小值与最大值；成员无 author date 时为 NULL。它们表示样本实际范围，不等于收集请求的 `since` / `until`。
 - `feature_version`：collect / upload 写当前模型线版本；clean / split 继承父数据集；prediction 取输入数据集或模型的特征版本。
 - 覆盖时用新产物覆盖 `temp/datasets/<dataset_id>/`。
 

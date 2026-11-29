@@ -29,7 +29,7 @@
           <div class="user-id mono">{{ session.user?.username || '—' }}</div>
         </div>
         <el-tooltip content="登出" placement="top">
-          <button class="logout" aria-label="登出" @click="handleLogout">
+          <button type="button" class="logout" aria-label="登出" @click="handleLogout">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
               <path d="M10 17l5-5-5-5" />

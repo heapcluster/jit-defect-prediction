@@ -13,6 +13,7 @@ from app.errors import AppError, ok
 from app.models import Job, Model, ModelArtifact, User
 from app.schemas import TrainPrecheckRequest, TrainRunRequest, TrainSaveRequest
 from app.services import artifacts, datasets, jobs, train, uploads
+from app.services.validation import label_int
 from app.utils import dumps, iso, loads, new_id, now, valid_name
 
 router = APIRouter(prefix="/train", tags=["train"])
@@ -23,8 +24,8 @@ async def import_file(file: UploadFile = File(...), user: User = Depends(current
     payload = await file.read()
     result = uploads.save_data_upload(user.user_id, file.filename or "", payload, "train", require_unique=True)
     rows = result["rows"]
-    pos = sum(1 for row in rows if str(row.get("bug")) == "1")
-    times = sorted(str(row.get("commit_time") or "") for row in rows if str(row.get("commit_time") or ""))
+    pos = sum(1 for row in rows if label_int(row) == 1)
+    times = sorted(str(row.get("author_date") or "") for row in rows if str(row.get("author_date") or ""))
     return ok({
         "file_id": result["meta"]["file_id"],
         "line": result["meta"]["line"],

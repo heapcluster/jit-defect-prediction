@@ -166,12 +166,12 @@
           <el-table-column prop="commit_message" label="提交说明" min-width="240" show-overflow-tooltip />
           <el-table-column prop="author_name" label="作者" width="120" show-overflow-tooltip />
           <el-table-column label="提交时间" width="176">
-            <template #default="{ row }">{{ formatTime(row.commit_time) }}</template>
+            <template #default="{ row }">{{ formatTime(row.author_date) }}</template>
           </el-table-column>
           <el-table-column label="真实标签" width="104" align="center">
             <template #default="{ row }">
-              <span v-if="row.bug === null || row.bug === undefined" class="soft">—</span>
-              <span v-else class="pill" :class="row.bug === 1 ? 'danger' : 'success'">{{ row.bug === 1 ? '缺陷' : '正常' }}</span>
+              <span v-if="row.contains_bug === null || row.contains_bug === undefined" class="soft">—</span>
+              <span v-else class="pill" :class="row.contains_bug ? 'danger' : 'success'">{{ row.contains_bug ? '缺陷' : '正常' }}</span>
             </template>
           </el-table-column>
           <el-table-column label="预测概率" width="110" align="right">
@@ -484,9 +484,10 @@ async function onJobSuccess() {
   state.result_ref = { job_id: jobId, kind: 'predict' }
   state.job_id = jobId
   state.resultPage = 1
-  const base = state.model?.kind === 'saved'
+  const rawBase = state.model?.kind === 'saved'
     ? state.model.model_name.replace(/^[a-z]+-/, '')
     : state.model?.label || 'predict'
+  const base = rawBase.replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-') || 'predict'
   if (!state.exportName) state.exportName = `${base}-${shortId(jobId)}`
   if (!state.saveName) state.saveName = `${base}-${shortId(jobId)}`
   await loadRows()
@@ -622,6 +623,9 @@ async function restore() {
 
 onMounted(async () => {
   await page.ready
+  if (state.saveName) {
+    state.saveName = state.saveName.replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
+  }
   await loadDatasets()
   await restore()
 })

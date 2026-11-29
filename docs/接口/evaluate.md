@@ -26,11 +26,11 @@
 }
 ```
 
-- 表头必须为原始数据集列（含 `bug`）+ `risk_score`、`predicted_label`、`threshold`。
-- `bug` 必须全为 0 / 1；存在空值或其他取值时拒绝。
+- 表头必须为原始数据集列（含 `contains_bug`）+ `risk_score`、`predicted_label`、`threshold`。
+- `contains_bug` 接受 `True` / `False` 或 `1` / `0`；存在空值或其他取值时拒绝。
 - `threshold` 为文件中的记录值；多值混合时返回 `null`，评估仍以页面设置为准。
 
-错误：`40001` 未选择文件、`41301` 超过 100MB、`42201` 缺列/多列/列序不符、标签非法、提交哈希重复、非 40 位小写十六进制或出现多个 `project`（`data.mismatch` / `data.invalid_rows`）。
+错误：`40001` 未选择文件、`41301` 超过 100MB、`42201` 缺列/多列/列序不符、标签非法、提交哈希重复或非 40 位小写十六进制（`data.mismatch` / `data.invalid_rows`）。
 
 ## 2 POST /api/evaluate/precheck
 

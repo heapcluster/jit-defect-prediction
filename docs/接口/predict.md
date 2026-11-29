@@ -21,7 +21,7 @@
     "file_id": "file_8f3a1c2d",
     "line": "expert",
     "has_label": true,
-    "columns": ["project", "commit_id", "commit_time", "author_name", "author_email", "commit_message", "ns", "nd", "nf", "entropy", "la", "ld", "lt", "fix", "ndev", "age", "nuc", "exp", "rexp", "sexp", "bug"],
+    "columns": ["commit_hash", "author_name", "author_date_unix_timestamp", "author_email", "author_date", "commit_message", "fix", "contains_bug", "ns", "nd", "nf", "entrophy", "la", "ld", "lt", "ndev", "age", "nuc", "exp", "rexp", "sexp"],
     "sample_count": 1200,
     "pos": 180,
     "neg": 1020
@@ -30,9 +30,9 @@
 ```
 
 - `has_label=false` 时 `pos`、`neg` 为 `null`。
-- 有 `bug` 与无 `bug` 两种表头都接受。
+- 有 `contains_bug` 与无 `contains_bug` 两种表头都接受；原始 Kamei 27 列有标签文件按公开适配规则归一化。
 
-错误：`40001` 未选择文件或格式不支持、`41301` 超过 100MB、`42201` 除 `bug` 外缺列/多列/列序不符、两线均不匹配（`data.mismatch` 给出第一处不符列）、`commit_id` 列存在重复值、不是 40 位小写十六进制或出现多个 `project`。
+错误：`40001` 未选择文件或格式不支持、`41301` 超过 100MB、`42201` 除 `contains_bug` 外缺列/多列/列序不符、两线均不匹配（`data.mismatch` 给出第一处不符列）、`commit_hash` 重复、不是 40 位小写十六进制或时间字段非法。
 
 ## 2 POST /api/predict/precheck
 
@@ -64,7 +64,7 @@
 - `repo_available=true` 表示该数据集继承了仓库来源且 `temp/repos` 缓存可用；上传文件来源没有仓库地址，固定为 `false`，前端禁用缺陷定位。
 - `source_type=prediction` 的数据集不能作为待预测数据。
 
-错误：`40001` 预测结果数据集、`40401` 不存在或不属于当前用户、`42201` 缺少特征列、提交哈希重复或出现多个 `project`。
+错误：`40001` 预测结果数据集、`40401` 不存在或不属于当前用户、`42201` 缺少特征列、提交哈希重复或时间字段非法。
 
 ## 3 POST /api/predict/import-model
 
@@ -155,8 +155,8 @@
         "commit_hash": "8f3a1c2d...",
         "commit_message": "fix: null check",
         "author_name": "Zhang",
-        "commit_time": "2024-05-01T10:00:00+08:00",
-        "bug": 1,
+        "author_date": "2024-05-01T10:00:00+08:00",
+        "contains_bug": true,
         "risk_score": 0.82,
         "predicted_label": 1
       }
@@ -168,9 +168,9 @@
 }
 ```
 
-- `bug` 在无标签数据中为 `null`。
+- `contains_bug` 在无标签数据中为 `null`。
 - 未保存结果按输入行顺序返回；已保存任务按 `prediction.commit_hash` 升序返回。
-- 接口结果字段统一用 `commit_hash` 表示 Git 提交哈希；导出文件仍使用外部契约列名 `commit_id`。
+- 接口结果与导出文件统一用 `commit_hash` 表示 Git 提交哈希。
 - 非本人任务返回 `40401`。
 - 已保存为预测数据集的任务通过其 `job_id` 读取 `prediction` 表，临时目录清理后仍可访问。
 
@@ -182,7 +182,7 @@
 | `format` | `csv` / `excel` |
 
 - 原始列保持契约英文名与顺序，末尾追加 `risk_score`、`predicted_label`、`threshold`。
-- 无标签数据不补 `bug` 列。
+- 无标签数据不补 `contains_bug` 列。
 
 ## 7 POST /api/predict/save
 
@@ -206,7 +206,7 @@
 
 - 每次保存独立成条，不覆盖历史；预测数据集名称不要求全局唯一，允许重名。
 - 明细写入 `prediction` 表，主键 `(dataset_id, commit_hash)`；不写 `dataset_commit`。
-- 写入前按每行 `project` + `commit_hash` 幂等补齐 `commit` 行并写库内 `commit_id`；详情页通过该 `commit_id` 取提交说明、作者与提交时间，临时目录清理后仍可读。
+- 写入前按数据集级 `repo_name` + `commit_hash` 幂等补齐 `commit` 行并写库内 `commit_id`：仓库来源使用 `owner/repo`，外部文件使用 `external/<file_sha256>`。详情页通过该 `commit_id` 取提交说明、作者与提交时间，临时目录清理后仍可读。
 - 模型未保存时 `model_name` 为空，`model_label` 保留展示名；该结果的解释不可用。
 
 ## 8 GET /api/predict/results/{job_id}/commits/{commit_hash}
@@ -221,7 +221,7 @@
     "commit_hash": "8f3a1c2d...",
     "commit_message": "fix: null check",
     "author_name": "Zhang",
-    "commit_time": "2024-05-01T10:00:00+08:00",
+    "author_date": "2024-05-01T10:00:00+08:00",
     "line": "expert",
     "model": "expert-xgb-8f3a1c2d",
     "threshold": 0.5,

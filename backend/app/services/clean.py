@@ -17,7 +17,7 @@ from app.errors import AppError
 from app.models import Dataset, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import expected_columns
+from app.services.validation import expected_columns, label_int, normalize_table, validate_table
 from app.utils import iso
 
 NUMERIC_FEATURES = {
@@ -28,12 +28,12 @@ NUMERIC_FEATURES = {
 
 def _allowed_clean_columns(line: str) -> list[str]:
     if line == "expert":
-        return META_COLUMNS + EXPERT_FEATURES + ["bug"]
-    return META_COLUMNS + ["bug"]
+        return META_COLUMNS + EXPERT_FEATURES + ["contains_bug"]
+    return META_COLUMNS + ["contains_bug"]
 
 
 def _stats(rows: list[dict]) -> dict:
-    pos = sum(1 for row in rows if str(row.get("bug")) == "1")
+    pos = sum(1 for row in rows if label_int(row) == 1)
     return {"pos": pos, "neg": len(rows) - pos}
 
 
@@ -78,7 +78,7 @@ def _dedup(rows: list[dict], params: dict) -> list[dict]:
     kept = []
     key = params.get("key", "full")
     for row in rows:
-        token = tuple(row.items()) if key == "full" else str(row.get("commit_id", ""))
+        token = tuple(row.items()) if key == "full" else str(row.get("commit_hash", ""))
         if token in seen:
             continue
         seen.add(token)
@@ -159,15 +159,15 @@ def _outlier(rows: list[dict], params: dict, line: str) -> list[dict]:
 
 
 def _label(rows: list[dict]) -> list[dict]:
-    return [row for row in rows if str(row.get("bug")) in ("0", "1")]
+    return [row for row in rows if label_int(row) in (0, 1)]
 
 
 def _balance(rows: list[dict], params: dict) -> list[dict]:
     ratio = float(params.get("ratio", 1.0))
     if ratio < 1:
         raise AppError(40001, "欠采样比例必须 ≥ 1")
-    positives = [row for row in rows if str(row.get("bug")) == "1"]
-    negatives = [row for row in rows if str(row.get("bug")) == "0"]
+    positives = [row for row in rows if label_int(row) == 1]
+    negatives = [row for row in rows if label_int(row) == 0]
     if not positives or not negatives:
         return rows
     minority, majority = (positives, negatives) if len(positives) <= len(negatives) else (negatives, positives)
@@ -203,6 +203,7 @@ def load_source(user: User, source: dict, db) -> dict:
             raise AppError(40001, "该数据集来源不可作为清洗输入")
         page = datasets.member_page(db, dataset, 1, max(dataset.sample_count, 1))
         columns = artifacts.read_json(artifacts.resolve(dataset.manifest_path))["columns"] if dataset.manifest_path else expected_columns(dataset.line)
+        validate_table(columns, page["items"])
         return {
             "columns": columns,
             "rows": page["items"],
@@ -223,12 +224,13 @@ def load_source(user: User, source: dict, db) -> dict:
         if meta.get("role") != "data":
             raise AppError(40401, "导入文件不存在")
         columns, rows = artifacts.read_table(path)
+        line, columns, rows = normalize_table(columns, rows)
         return {
             "columns": columns,
             "rows": rows,
-            "line": meta.get("line") or "expert",
+            "line": line,
             "parent_dataset_id": None,
-            "feature_version": FEATURE_VERSION.get(meta.get("line") or "expert"),
+            "feature_version": FEATURE_VERSION.get(line),
             "repo": {},
             "file_sha256": meta.get("sha256"),
         }

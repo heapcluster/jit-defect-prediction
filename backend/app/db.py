@@ -36,6 +36,37 @@ def init_db() -> None:
     from app.models import Base
 
     Base.metadata.create_all(get_engine())
+    migrate_schema()
+
+
+def migrate_schema() -> None:
+    from sqlalchemy import inspect, text
+
+    engine = get_engine()
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    additions = [
+        ("commit", "authored_at", "ALTER TABLE `commit` ADD COLUMN authored_at DATETIME NULL"),
+        ("dataset_commit", "authored_at", "ALTER TABLE `dataset_commit` ADD COLUMN authored_at DATETIME NULL"),
+    ]
+    with engine.begin() as connection:
+        for table, column, ddl in additions:
+            if table in tables and column not in {item["name"] for item in inspector.get_columns(table)}:
+                connection.execute(text(ddl))
+        if "commit" in tables:
+            indexes = {item["name"] for item in inspector.get_indexes("commit")}
+            if "ix_commit_authored_at" not in indexes:
+                connection.execute(text("CREATE INDEX ix_commit_authored_at ON `commit` (authored_at)"))
+        for table in ("commit", "dataset_commit"):
+            if table not in tables:
+                continue
+            column = next((item for item in inspector.get_columns(table) if item["name"] == "author_name"), None)
+            coltype = column["type"] if column is not None else None
+            size = getattr(coltype, "length", None)
+            if size is not None and size < 512:
+                nullable = "" if table == "commit" else " NULL"
+                not_null = " NOT NULL" if table == "commit" else nullable
+                connection.execute(text(f"ALTER TABLE `{table}` MODIFY author_name VARCHAR(512){not_null}"))
 
 
 def get_db() -> Iterator[Session]:

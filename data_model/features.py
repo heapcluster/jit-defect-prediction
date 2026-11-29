@@ -50,7 +50,7 @@ class _History:
         return sum(1 for ts, name in self.author_recent if name == author and ts >= since)
 
     def update(self, commit, files: list[str], subsystems: set[str]) -> None:
-        when = gitops.local_datetime(commit.committed_datetime)
+        when = gitops.local_datetime(commit.authored_datetime)
         author = commit.author.email or commit.author.name or ""
         self.author_counts[author] += 1
         self.author_recent.append((when, author))
@@ -67,7 +67,7 @@ def _features_from_state(commit, history: _History) -> dict:
     files = list(stats.keys())
     subsystems = {_subsystem(path) for path in files}
     dirs = {str(("/".join(path.replace("\\", "/").split("/")[:-1]))) for path in files}
-    when = gitops.local_datetime(commit.committed_datetime)
+    when = gitops.local_datetime(commit.authored_datetime)
     author = commit.author.email or commit.author.name or ""
 
     la = sum(v[0] for v in stats.values())
@@ -133,4 +133,4 @@ def compute_features(repo: Repo, commit_hash: str) -> dict:
 def feature_vector(features: dict) -> list[float]:
     from backend.app.constants import EXPERT_FEATURES
 
-    return [float(features.get(name, 0.0) or 0.0) for name in EXPERT_FEATURES]
+    return [float(features.get("entropy" if name == "entrophy" else name, 0.0) or 0.0) for name in EXPERT_FEATURES]

@@ -19,7 +19,7 @@ from app.errors import AppError
 from app.models import Dataset, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import expected_columns, parse_time
+from app.services.validation import author_timestamp, expected_columns, label_int, normalize_table, validate_table
 from app.utils import iso
 from data_model import ml
 
@@ -40,12 +40,7 @@ def _load_rows(user: User, source: dict, db) -> dict:
         page = datasets.member_page(db, dataset, 1, max(dataset.sample_count, 1))
         columns = artifacts.read_json(artifacts.resolve(dataset.manifest_path))["columns"] if dataset.manifest_path else expected_columns(dataset.line)
         rows = page["items"]
-        # 上传 / 清洗数据集没有仓库名，project 只能从来源保留；成员表缺失时用数据集名兜底，
-        # 否则保存测试集时会因为 project 为空而失败。
-        fallback_project = dataset.repo_name or dataset.name
-        for row in rows:
-            if not row.get("project"):
-                row["project"] = fallback_project
+        validate_table(columns, rows)
         return {
             "columns": columns,
             "rows": rows,
@@ -63,9 +58,10 @@ def _load_rows(user: User, source: dict, db) -> dict:
         if meta.get("role") != "data":
             raise AppError(40401, "导入文件不存在")
         columns, rows = artifacts.read_table(path)
+        line, columns, rows = normalize_table(columns, rows)
         return {
-            "columns": columns, "rows": rows, "line": meta.get("line") or "expert",
-            "parent_dataset_id": None, "feature_version": FEATURE_VERSION.get(meta.get("line") or "expert"),
+            "columns": columns, "rows": rows, "line": line,
+            "parent_dataset_id": None, "feature_version": FEATURE_VERSION.get(line),
             "repo": {}, "dataset_name": meta.get("original_name") or "upload",
         }
     raise AppError(40001, "数据源类型非法")
@@ -77,8 +73,8 @@ def precheck(user: User, dataset_id: str, db) -> dict:
         raise AppError(40001, "该数据集来源不可用于训练")
     page = datasets.member_page(db, dataset, 1, max(dataset.sample_count, 1))
     rows = page["items"]
-    if not rows or any("bug" not in row for row in rows):
-        raise AppError(42201, "数据集缺少 bug 列")
+    if not rows or any("contains_bug" not in row for row in rows):
+        raise AppError(42201, "数据集缺少 contains_bug 列")
     line = dataset.line or "expert"
     features = EXPERT_FEATURES if line == "expert" else SEMANTIC_FEATURES
     if any(any(name not in row for name in features) for row in rows):
@@ -86,8 +82,8 @@ def precheck(user: User, dataset_id: str, db) -> dict:
     return {
         "line": line,
         "sample_count": len(rows),
-        "pos": sum(1 for row in rows if str(row.get("bug")) == "1"),
-        "neg": sum(1 for row in rows if str(row.get("bug")) == "0"),
+        "pos": sum(1 for row in rows if label_int(row) == 1),
+        "neg": sum(1 for row in rows if label_int(row) == 0),
         "time_start": iso(dataset.time_start),
         "time_end": iso(dataset.time_end),
         "suggested_ratios": {"train": 70, "valid": 15, "test": 15},
@@ -148,8 +144,8 @@ def _split_indices(rows: list[dict], split: dict) -> tuple[list[int], list[int],
     n = len(rows)
     if mode == "time":
         order = sorted(range(n), key=lambda index: (
-            parse_time(rows[index].get("commit_time")) or datetime.min,
-            str(rows[index].get("commit_id", "")),
+            author_timestamp(rows[index]),
+            str(rows[index].get("commit_hash", "")),
         ))
     else:
         order = list(np.random.RandomState(42).permutation(n))
@@ -164,7 +160,7 @@ def _split_indices(rows: list[dict], split: dict) -> tuple[list[int], list[int],
 def _matrix(rows: list[dict], indices: list[int], line: str) -> tuple[np.ndarray, np.ndarray]:
     features = EXPERT_FEATURES if line == "expert" else SEMANTIC_FEATURES
     X = np.array([[float(row.get(name, 0) or 0) for name in features] for row in rows], dtype=float)
-    y = np.array([int(str(row.get("bug", 0)) or 0) for row in rows], dtype=int)
+    y = np.array([label_int(row) or 0 for row in rows], dtype=int)
     return X[indices], y[indices]
 
 
@@ -180,8 +176,8 @@ def run_train(ctx: JobContext) -> None:
     algorithms = _validate_algorithms(params.get("algorithms") or [])
     train_idx, valid_idx, test_idx = _split_indices(rows, params.get("split") or {})
     for name, indices in (("训练", train_idx), ("验证", valid_idx), ("测试", test_idx)):
-        labels = {str(rows[i].get("bug")) for i in indices}
-        if labels != {"0", "1"}:
+        labels = {label_int(rows[i]) for i in indices}
+        if labels != {0, 1}:
             raise AppError(42201, f"{name}段缺少正样本或负样本")
     X_train, y_train = _matrix(rows, train_idx, line)
     X_valid, y_valid = _matrix(rows, valid_idx, line)
@@ -231,7 +227,7 @@ def run_train(ctx: JobContext) -> None:
     test_rows = [rows[index] for index in test_idx]
     test_path = out_dir / "test.csv"
     artifacts.write_csv(test_path, columns, test_rows)
-    test_pos = sum(1 for row in test_rows if str(row.get("bug")) == "1")
+    test_pos = sum(1 for row in test_rows if label_int(row) == 1)
     test_name = f"{source['dataset_name']}-test-{suffix}"
     manifest = {
         "job_id": ctx.job_id,

@@ -51,21 +51,39 @@ def cache_dir(info: dict) -> Path:
     return REPOS_DIR / name
 
 
+def _proxy_env() -> dict:
+    import os
+
+    proxy = os.getenv("GIT_PROXY", "").strip()
+    if not proxy:
+        return {}
+    return {
+        "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy,
+        "http_proxy": proxy, "https_proxy": proxy,
+        "GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "30",
+    }
+
+
 def ensure_repo(info: dict, update: bool = True) -> Repo:
     path = cache_dir(info)
     path.parent.mkdir(parents=True, exist_ok=True)
+    env = _proxy_env()
     if not path.exists():
-        Repo.clone_from(info["clone_url"], path, no_single_branch=True)
+        Repo.clone_from(info["clone_url"], path, no_single_branch=True, env=env or None)
         return Repo(path)
     try:
         repo = Repo(path)
     except (InvalidGitRepositoryError, NoSuchPathError):
         shutil.rmtree(path, ignore_errors=True)
-        Repo.clone_from(info["clone_url"], path, no_single_branch=True)
+        Repo.clone_from(info["clone_url"], path, no_single_branch=True, env=env or None)
         return Repo(path)
     if update:
         try:
-            repo.git.fetch("--all", "--tags", "--prune")
+            if env:
+                with repo.git.custom_environment(**env):
+                    repo.git.fetch("--all", "--tags", "--prune")
+            else:
+                repo.git.fetch("--all", "--tags", "--prune")
         except GitCommandError:
             pass
     return repo
@@ -113,6 +131,8 @@ def commit_meta(commit) -> dict:
         "author_name": commit.author.name or "",
         "author_email": commit.author.email or "",
         "committed_at": local_datetime(commit.committed_datetime),
+        "authored_at": local_datetime(commit.authored_datetime),
+        "author_date_unix_timestamp": int(commit.authored_datetime.timestamp()),
         "message": commit.message.strip(),
     }
 

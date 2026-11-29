@@ -4,22 +4,21 @@ from __future__ import annotations
 
 # ── 字段契约（docs/功能点/02-数据收集.md 第 4 节）────────────────────────────
 META_COLUMNS = [
-    "project",
-    "commit_id",
-    "commit_time",
+    "commit_hash",
     "author_name",
+    "author_date_unix_timestamp",
     "author_email",
+    "author_date",
     "commit_message",
 ]
-EXPERT_FEATURES = [
+EXPERT_METRICS = [
     "ns",
     "nd",
     "nf",
-    "entropy",
+    "entrophy",
     "la",
     "ld",
     "lt",
-    "fix",
     "ndev",
     "age",
     "nuc",
@@ -27,11 +26,22 @@ EXPERT_FEATURES = [
     "rexp",
     "sexp",
 ]
+EXPERT_FEATURES = ["fix"] + EXPERT_METRICS
 SEMANTIC_FEATURES = [f"f_{i:04d}" for i in range(1, 769)]
-EXPERT_COLUMNS = META_COLUMNS + EXPERT_FEATURES + ["bug"]
-SEMANTIC_COLUMNS = META_COLUMNS + SEMANTIC_FEATURES + ["bug"]
+EXPERT_COLUMNS = META_COLUMNS + ["fix", "contains_bug"] + EXPERT_METRICS
+SEMANTIC_COLUMNS = META_COLUMNS + ["contains_bug"] + SEMANTIC_FEATURES
+EXPERT_UNLABELED_COLUMNS = META_COLUMNS + ["fix"] + EXPERT_METRICS
+SEMANTIC_UNLABELED_COLUMNS = META_COLUMNS + SEMANTIC_FEATURES
+RAW_KAMEI_AUX_COLUMNS = ["classification", "linked", "fixes", "fileschanged", "glm_probability", "repository_id"]
+RAW_KAMEI_COLUMNS = [
+    "commit_hash", "author_name", "author_date_unix_timestamp", "author_email", "author_date",
+    "commit_message", "fix", "classification", "linked", "contains_bug", "fixes",
+    "ns", "nd", "nf", "entrophy", "la", "ld", "fileschanged", "lt", "ndev", "age", "nuc",
+    "exp", "rexp", "sexp", "glm_probability", "repository_id",
+]
+INTERNAL_FEATURE_NAMES = {"entrophy": "entropy"}
 
-FEATURE_VERSION = {"expert": "kamei14-v1", "semantic": "codebert768-v1"}
+FEATURE_VERSION = {"expert": "kamei14-v2", "semantic": "codebert768-v1"}
 LINE_OF_VERSION = {v: k for k, v in FEATURE_VERSION.items()}
 
 # ── 预测结果七列（接口/页面）────────────────────────────────────────────────
@@ -39,8 +49,8 @@ PREDICTION_VIEW_COLUMNS = [
     "commit_hash",
     "commit_message",
     "author_name",
-    "commit_time",
-    "bug",
+    "author_date",
+    "contains_bug",
     "risk_score",
     "predicted_label",
 ]

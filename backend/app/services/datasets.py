@@ -13,7 +13,7 @@ from app.constants import EXPERT_FEATURES, PREDICTION_VIEW_COLUMNS, SEMANTIC_FEA
 from app.errors import AppError
 from app.models import Commit, Dataset, DatasetCommit, Job, Prediction, User
 from app.services import artifacts
-from app.services.validation import expected_columns, parse_time
+from app.services.validation import expected_columns, label_int, parse_bool, parse_time, validate_table
 from app.utils import is_commit_hash, iso, loads, new_id, now, valid_name
 
 LINE_FEATURES = {"expert": EXPERT_FEATURES, "semantic": SEMANTIC_FEATURES}
@@ -21,19 +21,26 @@ LINE_FEATURES = {"expert": EXPERT_FEATURES, "semantic": SEMANTIC_FEATURES}
 
 def ensure_commit(db: Session, repo_name: str, row: dict, commit_hash: str) -> str:
     """按 (repo_name, commit_hash) 幂等补齐全局提交表。"""
-    repo_name = (repo_name or row.get("project") or "unknown").strip()
+    repo_name = (repo_name or "").strip()
+    if not repo_name:
+        raise AppError(40901, "结果缺少数据集级 repo_name")
     existing = db.scalar(
         select(Commit).where(Commit.repo_name == repo_name, Commit.commit_hash == commit_hash)
     )
     if existing is not None:
         return existing.commit_id
+    authored_at = parse_time(row.get("author_date"))
+    if authored_at is None:
+        raise AppError(42201, "新写入缺少 author_date")
+    committed_at = parse_time(row.get("committed_at")) or authored_at
     commit = Commit(
         commit_id=new_id("commit"),
         commit_hash=commit_hash,
         repo_name=repo_name,
         author_name=str(row.get("author_name") or ""),
         author_email=str(row.get("author_email") or "") or None,
-        committed_at=parse_time(row.get("commit_time")) or now(),
+        committed_at=committed_at,
+        authored_at=authored_at,
         message=str(row.get("commit_message") or ""),
         parent_hash=str(row.get("parent_hash") or "") or None,
     )
@@ -50,12 +57,19 @@ def owned(db: Session, user: User, dataset_id: str) -> Dataset:
 
 
 def _feature_list(row: dict, line: str) -> list[float]:
-    return [float(row.get(name, 0) or 0) for name in LINE_FEATURES[line]]
+    values = []
+    for name in LINE_FEATURES[line]:
+        raw = row.get(name, 0)
+        if name == "fix":
+            values.append(float(parse_bool(raw) or 0))
+        else:
+            values.append(float(raw or 0))
+    return values
 
 
 def _stats(rows: list[dict], line: str, store_features: bool = True):
-    pos = sum(1 for row in rows if str(row.get("bug", "")) == "1")
-    times = [parse_time(row.get("commit_time")) for row in rows]
+    pos = sum(1 for row in rows if label_int(row) == 1)
+    times = [parse_time(row.get("author_date")) for row in rows]
     times = [item for item in times if item is not None]
     return pos, len(rows) - pos if store_features else 0, (min(times) if times else None), (max(times) if times else None)
 
@@ -93,18 +107,19 @@ def _write_dataset_asset(dataset_id: str, data_path: str, manifest: dict) -> str
 
 
 def _insert_members(db: Session, dataset: Dataset, rows: list[dict], line: str) -> None:
-    repo_name = dataset.repo_name or (rows[0].get("project") if rows else None)
+    repo_name = dataset.repo_name
     if not repo_name:
-        raise AppError(40001, "结果缺少 project")
+        raise AppError(40901, "结果缺少数据集级 repo_name")
     seen: set[str] = set()
     for index, row in enumerate(rows):
-        commit_hash = str(row.get("commit_id", "")).strip().lower()
+        commit_hash = str(row.get("commit_hash", "")).strip().lower()
         if not is_commit_hash(commit_hash):
             raise AppError(42201, "提交哈希非法", {"invalid_rows": [index + 1]})
         if commit_hash in seen:
             raise AppError(40901, "结果存在重复 commit_hash，请先去重")
         seen.add(commit_hash)
         commit_id = ensure_commit(db, repo_name, row, commit_hash)
+        authored_at = parse_time(row.get("author_date"))
         db.add(
             DatasetCommit(
                 dataset_id=dataset.dataset_id,
@@ -114,11 +129,12 @@ def _insert_members(db: Session, dataset: Dataset, rows: list[dict], line: str) 
                 branch=dataset.branch,
                 author_name=str(row.get("author_name") or "") or None,
                 author_email=str(row.get("author_email") or "") or None,
-                committed_at=parse_time(row.get("commit_time")),
+                committed_at=parse_time(row.get("committed_at")) or authored_at,
+                authored_at=authored_at,
                 message=str(row.get("commit_message") or "") or None,
                 parent_hash=str(row.get("parent_hash") or "") or None,
-                is_bug_inducing=int(str(row.get("bug"))) if str(row.get("bug")) in ("0", "1") else None,
-                label_method=row.get("label_method") or "szz",
+                is_bug_inducing=label_int(row),
+                label_method=row.get("label_method") or ("szz" if dataset.source_type == "git_repo" else None),
                 fix_commit_hash=row.get("fix_commit_hash") or None,
                 feature_json=_feature_list(row, line),
                 row_no=index,
@@ -130,32 +146,34 @@ def save_from_job(db: Session, user: User, job_id: str, name: str) -> Dataset:
     if not valid_name(name):
         raise AppError(40001, "数据集名称非法")
     job, ref = _load_job_output(db, user, job_id, ("collect", "clean"))
-    rows = artifacts.read_table(artifacts.resolve(ref["data_path"]))[1]
+    columns, rows = artifacts.read_table(artifacts.resolve(ref["data_path"]))
     if not rows:
         raise AppError(40901, "结果为空，无法保存")
-    hashes = [str(row.get("commit_id", "")).lower() for row in rows]
+    line = ref.get("line") or "expert"
+    validate_table(columns, rows, require_unique=False)
+    hashes = [str(row.get("commit_hash", "")).lower() for row in rows]
     if len(set(hashes)) != len(hashes):
         raise AppError(40901, "结果存在重复 commit_hash，请先按提交哈希去重")
-    if len({str(row.get("project", "")) for row in rows}) > 1:
-        raise AppError(40901, "同一数据集只允许一个 project")
-    pos = sum(1 for row in rows if str(row.get("bug", "")) == "1")
+    pos = sum(1 for row in rows if label_int(row) == 1)
     if pos == 0:
         raise AppError(40901, "结果正样本为 0，不可保存为可训练数据集")
 
-    line = ref.get("line") or "expert"
     source_type = ref.get("source_type") or ("git_repo" if job.kind == "collect" else "upload")
     repo = _repo_info(ref)
-    if not repo.get("repo_name") and rows:
-        repo = {**repo, "repo_name": str(rows[0].get("project") or "") or None}
+    if not repo.get("repo_name") and source_type == "upload" and ref.get("file_sha256"):
+        repo = {**repo, "repo_name": f"external/{ref['file_sha256']}"}
     parent_id = ref.get("parent_dataset_id")
     if source_type in ("clean", "split", "prediction") and parent_id:
         parent = db.get(Dataset, parent_id)
         if parent is None or parent.owner_user_id != user.user_id:
             raise AppError(40401, "来源数据集不存在")
+    job_params = loads(job.params_json, {}) or {}
     key = None
     if source_type == "git_repo":
+        since = job_params.get("since") or ref.get("since") or ""
+        until = job_params.get("until") or ref.get("until") or ""
         key = artifacts.dedupe_key(
-            f"collect|{(repo.get('repo_name') or '').lower()}|{repo.get('branch') or ''}|{line}"
+            f"collect|{(repo.get('repo_name') or '').lower()}|{repo.get('branch') or ''}|{line}|{since}|{until}"
         )
     elif source_type == "clean":
         key = artifacts.dedupe_key(f"clean|{parent_id}|{ref.get('ops_hash')}")
@@ -176,8 +194,8 @@ def save_from_job(db: Session, user: User, job_id: str, name: str) -> Dataset:
     dataset.sample_count = len(rows)
     dataset.pos_count = pos
     dataset.neg_count = len(rows) - pos
-    dataset.time_start = min(filter(None, (parse_time(r.get("commit_time")) for r in rows)), default=None)
-    dataset.time_end = max(filter(None, (parse_time(r.get("commit_time")) for r in rows)), default=None)
+    dataset.time_start = min(filter(None, (parse_time(r.get("author_date")) for r in rows)), default=None)
+    dataset.time_end = max(filter(None, (parse_time(r.get("author_date")) for r in rows)), default=None)
     dataset.status = "ready"
     dataset.job_id = job_id
     dataset.dedupe_key = key
@@ -223,18 +241,20 @@ def save_prediction(db: Session, user: User, job_id: str, name: str) -> Dataset:
         job_id=job_id,
         created_at=now(),
     )
-    dataset.time_start = min(filter(None, (parse_time(r.get("commit_time")) for r in rows)), default=None)
-    dataset.time_end = max(filter(None, (parse_time(r.get("commit_time")) for r in rows)), default=None)
+    dataset.time_start = min(filter(None, (parse_time(r.get("author_date")) for r in rows)), default=None)
+    dataset.time_end = max(filter(None, (parse_time(r.get("author_date")) for r in rows)), default=None)
     _inherited(dataset, _repo_info(ref))
-    if not dataset.repo_name and rows:
-        dataset.repo_name = str(rows[0].get("project") or "") or None
+    if not dataset.repo_name and ref.get("file_sha256"):
+        dataset.repo_name = f"external/{ref['file_sha256']}"
     try:
         db.add(dataset)
         db.flush()
         dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["rows_path"], {"columns": ref.get("columns") or [], "row_count": len(rows)})
-        repo_name = dataset.repo_name or (rows[0].get("project") if rows else "unknown")
+        repo_name = dataset.repo_name
+        if not repo_name:
+            raise AppError(40901, "预测结果缺少数据集级 repo_name")
         for row in rows:
-            commit_hash = str(row.get("commit_id", "")).lower()
+            commit_hash = str(row.get("commit_hash", "")).lower()
             commit_id = ensure_commit(db, repo_name, row, commit_hash)
             db.add(
                 Prediction(
@@ -246,7 +266,7 @@ def save_prediction(db: Session, user: User, job_id: str, name: str) -> Dataset:
                     risk_score=float(row.get("risk_score", 0) or 0),
                     predicted_label=int(float(row.get("predicted_label", 0) or 0)),
                     threshold=float(row.get("threshold", ref.get("threshold", 0.5)) or 0.5),
-                    actual_label=int(str(row.get("bug"))) if str(row.get("bug")) in ("0", "1") else None,
+                    actual_label=label_int(row),
                     feature_version=ref.get("feature_version"),
                     predicted_at=now(),
                 )
@@ -268,10 +288,6 @@ def save_split(db: Session, user: User, job: Job, ref: dict, name: str, parent_i
     rows = artifacts.read_table(artifacts.resolve(test["path"]))[1]
     line = ref.get("line") or "expert"
     parent = db.get(Dataset, parent_id)
-    fallback_project = (parent.repo_name or parent.name) if parent else None
-    for row in rows:
-        if not row.get("project"):
-            row["project"] = fallback_project or "unknown"
     dataset = Dataset(
         dataset_id=new_id("dataset"), owner_user_id=user.user_id, name=name, line=line,
         source_type="split", parent_dataset_id=parent_id, feature_version=ref.get("feature_version"),
@@ -279,16 +295,14 @@ def save_split(db: Session, user: User, job: Job, ref: dict, name: str, parent_i
     )
     dataset.repo_url = parent.repo_url if parent else None
     dataset.repo_name = parent.repo_name if parent else None
-    if not dataset.repo_name and rows:
-        dataset.repo_name = str(rows[0].get("project") or "") or None
     dataset.platform = parent.platform if parent else None
     dataset.branch = parent.branch if parent else None
     dataset.head_hash = parent.head_hash if parent else None
-    pos = sum(1 for row in rows if str(row.get("bug")) == "1")
+    pos = sum(1 for row in rows if label_int(row) == 1)
     dataset.pos_count = pos
     dataset.neg_count = len(rows) - pos
-    dataset.time_start = min(filter(None, (parse_time(r.get("commit_time")) for r in rows)), default=None)
-    dataset.time_end = max(filter(None, (parse_time(r.get("commit_time")) for r in rows)), default=None)
+    dataset.time_start = min(filter(None, (parse_time(r.get("author_date")) for r in rows)), default=None)
+    dataset.time_end = max(filter(None, (parse_time(r.get("author_date")) for r in rows)), default=None)
     try:
         db.add(dataset)
         db.flush()
@@ -319,8 +333,6 @@ def member_page(db: Session, dataset: Dataset, page: int, page_size: int) -> dic
     if dataset.source_type == "prediction":
         rows = db.scalars(select(Prediction).where(Prediction.dataset_id == dataset.dataset_id).order_by(Prediction.commit_hash)).all()
         items = []
-        commits = {p.commit_hash: p for p in rows}
-
         commit_rows = {}
         if rows:
             ids = [p.commit_id for p in rows if p.commit_id]
@@ -333,8 +345,8 @@ def member_page(db: Session, dataset: Dataset, page: int, page_size: int) -> dic
                 "commit_hash": item.commit_hash,
                 "commit_message": commit.message if commit else "",
                 "author_name": commit.author_name if commit else "",
-                "commit_time": iso(commit.committed_at) if commit else None,
-                "bug": item.actual_label,
+                "author_date": iso(commit.authored_at) if commit else None,
+                "contains_bug": bool(item.actual_label) if item.actual_label is not None else None,
                 "risk_score": float(item.risk_score),
                 "predicted_label": item.predicted_label,
             })
@@ -351,13 +363,13 @@ def member_page(db: Session, dataset: Dataset, page: int, page_size: int) -> dic
     items = []
     for member in members:
         row = {
-            "project": dataset.repo_name or "",
-            "commit_id": member.commit_hash,
-            "commit_time": iso(member.committed_at),
+            "commit_hash": member.commit_hash,
             "author_name": member.author_name or "",
+            "author_date_unix_timestamp": int(member.authored_at.timestamp()) if member.authored_at else "",
             "author_email": member.author_email or "",
+            "author_date": iso(member.authored_at),
             "commit_message": member.message or "",
-            "bug": member.is_bug_inducing,
+            "contains_bug": bool(member.is_bug_inducing) if member.is_bug_inducing is not None else None,
         }
         values = member.feature_json or []
         for index, name in enumerate(features):
@@ -382,17 +394,19 @@ def export_rows(db: Session, dataset: Dataset) -> tuple[list[str], list[dict]]:
             base = expected_columns(dataset.line or "expert")
             row = {name: "" for name in base}
             row.update({
-                "project": dataset.repo_name or "",
-                "commit_id": item.commit_hash,
-                "commit_time": iso(commit.committed_at) if commit else "",
+                "commit_hash": item.commit_hash,
                 "author_name": commit.author_name if commit else "",
+                "author_date_unix_timestamp": int(commit.authored_at.timestamp()) if commit and commit.authored_at else "",
                 "author_email": commit.author_email if commit else "",
+                "author_date": iso(commit.authored_at) if commit else "",
                 "commit_message": commit.message if commit else "",
-                "bug": item.actual_label if item.actual_label is not None else "",
+                "contains_bug": bool(item.actual_label) if item.actual_label is not None else "",
                 "risk_score": float(item.risk_score),
                 "predicted_label": item.predicted_label,
                 "threshold": float(item.threshold),
             })
+            if dataset.line == "expert":
+                row["fix"] = ""
             rows.append(row)
         return columns, rows
     columns = expected_columns(dataset.line or "expert")
