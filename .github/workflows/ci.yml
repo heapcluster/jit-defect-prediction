@@ -100,10 +100,13 @@ jobs:
       - name: Prepare test database
         if: steps.scope.outputs.backend == 'true'
         # 用仓库自己的建库脚本备好 jit_demo + jit_test 并执行 schema.sql（顺带在 CI 里验证该脚本本身）
-        run: |
-          python infra/setup_mysql.py \
-            --database-url "mysql+pymysql://root:root@127.0.0.1:3306/jit_demo?charset=utf8mb4" \
-            --test-db jit_test --skip-start
+        # setup_mysql.py 只认环境变量，不认命令行参数；口令须与服务容器 MYSQL_ROOT_PASSWORD 一致
+        env:
+          DB_ROOT_USER: root
+          DB_ROOT_PASSWORD: root
+          DB_NAME: jit_demo
+          DB_TEST_NAME: jit_test
+        run: python infra/setup_mysql.py
 
       - name: Test infra
         if: steps.scope.outputs.infra == 'true'
