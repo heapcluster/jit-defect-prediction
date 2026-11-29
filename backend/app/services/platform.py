@@ -64,29 +64,34 @@ def _get(url: str, token: str = "") -> tuple[int, object]:
             request.add_header("Authorization", f"token {token}")
         else:
             request.add_header("Authorization", f"Bearer {token}")
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            return response.status, json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return 404, None
-        body = ""
+    last_exc = None
+    for attempt in range(3):
         try:
-            body = exc.read().decode("utf-8", errors="replace")[:200]
-        except Exception:
-            pass
-        headers = exc.headers or {}
-        rate_limited = (
-            exc.code == 429
-            or headers.get("X-RateLimit-Remaining") == "0"
-            or "rate limit" in body.lower()
-        )
-        if exc.code in (403, 429) and rate_limited:
-            raise PlatformError("rate_limited", f"HTTP {exc.code}: rate limit exceeded", _retry_after(exc)) from exc
-        raise PlatformError("platform_unavailable", f"HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        reason = getattr(exc, "reason", exc)
-        raise PlatformError("network_unavailable", str(reason)[:200]) from exc
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return response.status, json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return 404, None
+            body = ""
+            try:
+                body = exc.read().decode("utf-8", errors="replace")[:200]
+            except Exception:
+                pass
+            headers = exc.headers or {}
+            rate_limited = (
+                exc.code == 429
+                or headers.get("X-RateLimit-Remaining") == "0"
+                or "rate limit" in body.lower()
+            )
+            if exc.code in (403, 429) and rate_limited:
+                raise PlatformError("rate_limited", f"HTTP {exc.code}: rate limit exceeded", _retry_after(exc)) from exc
+            raise PlatformError("platform_unavailable", f"HTTP {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(1 + attempt)
+    reason = getattr(last_exc, "reason", last_exc)
+    raise PlatformError("network_unavailable", str(reason)[:200]) from last_exc
 
 
 def _paged(url: str, token: str, limit: int | None = None) -> list[dict]:
