@@ -7,7 +7,7 @@ from pathlib import Path
 from git import Actor, Repo
 
 from app import config
-from app.constants import EXPERT_FEATURES
+from app.constants import EXPERT_METRICS
 from data_model import features as feature_lib
 from data_model import gitops, szz
 
@@ -49,14 +49,15 @@ def test_kamei_features_shape():
     repo, _ = _prepare_repo()
     commits = list(reversed(list(repo.iter_commits(no_merges=True))))
     computed = feature_lib.compute_features_batch(repo, commits)
-    assert set(computed[commits[-2].hexsha]) == set(EXPERT_FEATURES)
+    internal_names = {"fix"} | {"entropy" if name == "entrophy" else name for name in EXPERT_METRICS}
+    assert set(computed[commits[-2].hexsha]) == internal_names
     bug_commit = computed[commits[-2].hexsha]
     assert bug_commit["nf"] == 1
     assert bug_commit["ns"] == 1
     assert bug_commit["la"] >= 1
     assert isinstance(bug_commit["exp"], float)
     single = feature_lib.compute_features(repo, commits[-2].hexsha)
-    assert set(single) == set(EXPERT_FEATURES)
+    assert set(single) == internal_names
 
 
 def test_parse_repo_url():

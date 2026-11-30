@@ -74,7 +74,11 @@ def save_data_upload(
     stored.write_bytes(payload)
     try:
         columns, rows = artifacts.read_table(stored)
-        line = validation.validate_table(columns, rows, allow_missing_bug=allow_missing_bug, require_unique=require_unique)
+        line, columns, rows = validation.normalize_table(
+            columns, rows, allow_missing_label=allow_missing_bug, require_unique=require_unique
+        )
+        normalized = folder / "normalized.csv"
+        artifacts.write_csv(normalized, columns, rows)
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -84,7 +88,7 @@ def save_data_upload(
         "page": page,
         "role": "data",
         "original_name": filename,
-        "stored_name": stored.name,
+        "stored_name": normalized.name,
         "size": len(payload),
         "sha256": sha256_hex(payload),
         "line": line,
@@ -93,7 +97,7 @@ def save_data_upload(
         "created_at": iso(now()),
     }
     artifacts.write_json(folder / "import.json", meta)
-    return {"meta": meta, "columns": columns, "rows": rows, "path": stored}
+    return {"meta": meta, "columns": columns, "rows": rows, "path": normalized}
 
 
 def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: str | None = None) -> dict:
@@ -115,8 +119,8 @@ def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: s
                            {"mismatch": {"column_index": max(len(columns) - 2, 1),
                                          "expected": "risk_score", "actual": columns[-3] if len(columns) >= 3 else None}})
         base_columns = columns[:-3]
-        line = validation.detect_line(base_columns)
-        validation.validate_rows(rows, line, require_bug=True, require_unique=True)
+        line, base_columns, rows = validation.normalize_table(base_columns, rows, require_unique=True)
+        columns = base_columns + expected_tail
         thresholds = set()
         for row in rows:
             value = str(row.get("threshold", "")).strip()
@@ -127,6 +131,8 @@ def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: s
             if not 0 <= number <= 1:
                 raise AppError(42201, "threshold 越界")
             thresholds.add(round(number, 3))
+        normalized = folder / "normalized.csv"
+        artifacts.write_csv(normalized, columns, rows)
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -137,7 +143,7 @@ def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: s
         "page": "evaluate",
         "role": "data",
         "original_name": filename,
-        "stored_name": stored.name,
+        "stored_name": normalized.name,
         "size": len(payload),
         "sha256": sha256_hex(payload),
         "line": line,
@@ -148,9 +154,9 @@ def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: s
         "created_at": iso(now()),
     }
     artifacts.write_json(folder / "import.json", meta)
-    pos = sum(1 for row in rows if str(row.get("bug")) == "1")
+    pos = sum(1 for row in rows if validation.label_int(row) == 1)
     return {"meta": meta, "line": line, "sample_count": len(rows), "pos": pos, "neg": len(rows) - pos,
-            "threshold": threshold, "columns": columns, "rows": rows, "path": stored}
+            "threshold": threshold, "columns": columns, "rows": rows, "path": normalized}
 
 
 def save_model_upload(user_id: str, filename: str, payload: bytes, line: str | None = None) -> dict:

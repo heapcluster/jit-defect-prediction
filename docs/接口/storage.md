@@ -48,7 +48,7 @@
 | `format` | 数据集取 `csv` / `excel`，默认 `csv`；模型忽略 |
 
 - 数据集（非 prediction）：导出成员表，列名与顺序按字段契约。
-- prediction 数据集：返回保存的结果表，导出列名使用外部契约 `commit_id`（Git 哈希），末尾含 `risk_score`、`predicted_label`、`threshold`。
+- prediction 数据集：返回保存的结果表，导出列名使用外部契约 `commit_hash`，末尾含 `risk_score`、`predicted_label`、`threshold`。
 - 模型：返回 `model_artifact.weight_path` 对应的模型文件，扩展名由 `format` 决定（`pkl` → `.pkl`，`pt` → `.pt`），不接受格式转换。
 - 非本人资源返回 `40401`；模型文件缺失（`status=missing`）返回 `40901`。
 

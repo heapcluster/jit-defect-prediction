@@ -10,10 +10,10 @@ from app.api.deps import current_user, pagination
 from app.constants import PREDICTION_VIEW_COLUMNS
 from app.db import get_db
 from app.errors import AppError, ok
-from app.models import Dataset, User
+from app.models import Dataset, Job, User
 from app.schemas import DatasetSaveRequest
 from app.services import artifacts, datasets
-from app.utils import iso
+from app.utils import iso, loads
 
 router = APIRouter(tags=["datasets"])
 
@@ -75,11 +75,19 @@ def dataset_detail(
 
         columns = expected_columns(dataset.line or "expert")
     members = datasets.member_page(db, dataset, page, page_size)
+    job = db.get(Job, dataset.job_id) if dataset.job_id else None
+    job_params = loads(job.params_json, {}) if job else {}
     return ok({
         **_summary(dataset),
         "repo_url": dataset.repo_url,
+        "repo_name": dataset.repo_name,
+        "platform": dataset.platform,
         "branch": dataset.branch,
         "head_hash": dataset.head_hash,
+        "time_start": iso(dataset.time_start),
+        "time_end": iso(dataset.time_end),
+        "since": job_params.get("since"),
+        "until": job_params.get("until"),
         "feature_version": dataset.feature_version,
         "job_id": dataset.job_id,
         "columns": columns,

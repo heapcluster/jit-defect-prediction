@@ -13,7 +13,7 @@
 | `ns` | DECIMAL(20, 10) | 否 | — | 修改子系统数 |
 | `nd` | DECIMAL(20, 10) | 否 | — | 修改目录数 |
 | `nf` | DECIMAL(20, 10) | 否 | — | 修改文件数 |
-| `entropy` | DECIMAL(20, 10) | 否 | — | 修改分布熵 |
+| `entropy` | DECIMAL(20, 10) | 否 | — | 修改分布熵；仅内部库表用 `entropy`，外部公开数据契约写 `entrophy` |
 | `la` | DECIMAL(20, 10) | 否 | — | 新增代码行数 |
 | `ld` | DECIMAL(20, 10) | 否 | — | 删除代码行数 |
 | `lt` | DECIMAL(20, 10) | 否 | — | 修改前文件总行数 |

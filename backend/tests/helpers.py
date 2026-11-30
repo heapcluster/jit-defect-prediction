@@ -3,32 +3,37 @@
 from __future__ import annotations
 
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.constants import EXPERT_COLUMNS, EXPERT_FEATURES, FEATURE_VERSION
 from app.db import SessionLocal
 from app.models import Job
 from app.services import artifacts
+from app.services.validation import label_int
 from app.utils import dumps, new_id, now
 
 
 def expert_rows(count: int = 40, positive: bool = True, repo: str = "owner/repo") -> list[dict]:
     rows = []
-    start = datetime(2024, 1, 1, 10, 0, 0)
+    start = datetime(2024, 1, 1, 10, 0, 0, tzinfo=timezone.utc)
     random.seed(7)
     for index in range(count):
         commit_hash = f"{index + 1:040x}"
         label = index % 2 if positive else 0
+        when = start + timedelta(days=index)
         row = {
-            "project": repo,
-            "commit_id": commit_hash,
-            "commit_time": (start + timedelta(days=index)).isoformat(),
+            "commit_hash": commit_hash,
             "author_name": f"dev{index % 4}",
+            "author_date_unix_timestamp": int(when.timestamp()),
             "author_email": f"dev{index % 4}@example.com",
+            "author_date": when.isoformat(),
             "commit_message": f"change {index}",
-            "bug": label,
+            "fix": bool(index % 3 == 0),
+            "contains_bug": bool(label),
         }
         for name in EXPERT_FEATURES:
+            if name == "fix":
+                continue
             row[name] = round(random.uniform(0, 10) + (2 if label else 0), 4)
         rows.append(row)
     return rows
@@ -62,7 +67,7 @@ def make_job(
         data_path = out_dir / "data.csv"
         artifacts.write_csv(data_path, EXPERT_COLUMNS, rows)
         artifacts.write_json(out_dir / "steps.json", {"steps": []})
-        pos = sum(1 for row in rows if str(row.get("bug")) == "1")
+        pos = sum(1 for row in rows if label_int(row) == 1)
         ref.update({
             "data_path": artifacts.rel(data_path),
             "columns": EXPERT_COLUMNS,

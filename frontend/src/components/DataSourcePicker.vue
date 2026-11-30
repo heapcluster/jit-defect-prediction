@@ -2,6 +2,7 @@
   <div class="picker">
     <div class="seg" role="tablist">
       <button
+        type="button"
         class="seg-item"
         :class="{ active: kind === 'dataset' }"
         :disabled="disabled"
@@ -12,6 +13,7 @@
         已保存数据集
       </button>
       <button
+        type="button"
         class="seg-item"
         :class="{ active: kind === 'file' }"
         :disabled="disabled"
@@ -148,7 +150,7 @@ function normalizeFile(data, file) {
     sample_count: data.sample_count ?? data.row_count ?? 0,
     pos,
     neg,
-    has_label: data.has_label ?? (Array.isArray(data.columns) ? data.columns.includes('bug') : props.mode !== 'predict'),
+    has_label: data.has_label ?? (Array.isArray(data.columns) ? data.columns.includes('contains_bug') : props.mode !== 'predict'),
     columns: data.columns || [],
     repo_available: false
   }

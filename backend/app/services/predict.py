@@ -24,7 +24,7 @@ from app.errors import AppError
 from app.models import Dataset, Model, ModelArtifact, Prediction, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import expected_columns, parse_time
+from app.services.validation import expected_columns, label_int, normalize_table, validate_table
 from app.utils import iso, loads, new_id, now
 from data_model import gitops, ml
 
@@ -57,9 +57,9 @@ def precheck(user: User, dataset_id: str, db) -> dict:
     features = _features(line)
     if any(any(name not in row for name in features) for row in rows):
         raise AppError(42201, "数据集缺少特征列")
-    has_label = all("bug" in row for row in rows)
-    pos = sum(1 for row in rows if str(row.get("bug")) == "1") if has_label else None
-    neg = sum(1 for row in rows if str(row.get("bug")) == "0") if has_label else None
+    has_label = all("contains_bug" in row for row in rows)
+    pos = sum(1 for row in rows if label_int(row) == 1) if has_label else None
+    neg = sum(1 for row in rows if label_int(row) == 0) if has_label else None
     return {
         "line": line,
         "has_label": has_label,
@@ -78,12 +78,13 @@ def _load_source(user: User, source: dict, db) -> dict:
             raise AppError(40001, "预测结果数据集不能作为待预测数据")
         page = datasets.member_page(db, dataset, 1, max(dataset.sample_count, 1))
         columns = artifacts.read_json(artifacts.resolve(dataset.manifest_path))["columns"] if dataset.manifest_path else expected_columns(dataset.line)
-        has_bug = "bug" in columns
+        validate_table(columns, page["items"], allow_missing_bug=True)
+        has_label = "contains_bug" in columns
         return {
             "columns": columns,
             "rows": page["items"],
             "line": dataset.line,
-            "has_label": has_bug,
+            "has_label": has_label,
             "parent_dataset_id": dataset.dataset_id,
             "feature_version": dataset.feature_version or FEATURE_VERSION.get(dataset.line),
             "repo": {
@@ -96,10 +97,12 @@ def _load_source(user: User, source: dict, db) -> dict:
         if meta.get("role") != "data":
             raise AppError(40401, "导入文件不存在")
         columns, rows = artifacts.read_table(path)
+        line, columns, rows = normalize_table(columns, rows, allow_missing_label=True)
         return {
-            "columns": columns, "rows": rows, "line": meta.get("line") or "expert",
-            "has_label": "bug" in columns, "parent_dataset_id": None,
-            "feature_version": FEATURE_VERSION.get(meta.get("line") or "expert"), "repo": {},
+            "columns": columns, "rows": rows, "line": line,
+            "has_label": "contains_bug" in columns, "parent_dataset_id": None,
+            "feature_version": FEATURE_VERSION.get(line), "repo": {},
+            "file_sha256": meta.get("sha256"),
         }
     raise AppError(40001, "数据源类型非法")
 
@@ -162,14 +165,17 @@ def preflight(db, user: User, params: dict) -> int:
     if model_spec.get("kind") == "saved":
         loaded, model_row, _ = load_saved_model(db, user, model_spec.get("name", ""))
         model_line = model_row.line
+        model_version = model_row.feature_version
     elif model_spec.get("kind") == "uploaded":
         line = model_spec.get("line") or source["line"]
-        loaded, _, _, _, _ = _load_uploaded_model(user, model_spec.get("model_ref", ""), line, db)
+        loaded, model_version, _, _, _ = _load_uploaded_model(user, model_spec.get("model_ref", ""), line, db)
         model_line = line
     else:
         raise AppError(40001, "模型类型非法")
     if model_line and model_line != source["line"]:
         raise AppError(40001, "模型线与数据线不一致")
+    if model_version and source["feature_version"] and model_version != source["feature_version"]:
+        raise AppError(42201, "模型特征版本与数据不一致")
     expected_count = _feature_count(loaded)
     if expected_count is not None and expected_count != len(_features(source["line"])):
         raise AppError(42201, "模型特征数与数据列数不符")
@@ -209,6 +215,8 @@ def run_predict(ctx: JobContext) -> None:
     line = source["line"]
     if model_line and model_line != line:
         raise AppError(40001, "模型线与数据线不一致")
+    if feature_version and source["feature_version"] and feature_version != source["feature_version"]:
+        raise AppError(42201, "模型特征版本与数据不一致")
     expected_count = _feature_count(loaded)
     features = _features(line)
     if expected_count is not None and expected_count != len(features):
@@ -267,6 +275,7 @@ def run_predict(ctx: JobContext) -> None:
         "model_label": model_label,
         "feature_version": feature_version or source["feature_version"],
         "parent_dataset_id": source["parent_dataset_id"],
+        "file_sha256": source.get("file_sha256"),
         "repo": source["repo"],
         "summary": {"total": len(output_rows), "pos": pos, "neg": len(output_rows) - pos},
         "manifest": manifest,
@@ -304,7 +313,7 @@ def resolve_rows(db, user: User, job_id: str) -> tuple[list[str], list[dict], di
     ref = dict(ref)
     ref.setdefault("line", dataset.line)
     if "has_label" not in ref:
-        ref["has_label"] = any(str(row.get("bug", "")) in ("0", "1") for row in rows)
+        ref["has_label"] = any(label_int(row) is not None for row in rows)
     ref.setdefault("model_label", None)
     ref.setdefault("model_name", None)
     ref.setdefault("threshold", 0.5)
@@ -315,11 +324,11 @@ def resolve_rows(db, user: User, job_id: str) -> tuple[list[str], list[dict], di
 
 def public_row(row: dict) -> dict:
     return {
-        "commit_hash": row.get("commit_id") or row.get("commit_hash") or "",
+        "commit_hash": row.get("commit_hash") or "",
         "commit_message": row.get("commit_message") or "",
         "author_name": row.get("author_name") or "",
-        "commit_time": row.get("commit_time") or None,
-        "bug": int(row["bug"]) if str(row.get("bug", "")) in ("0", "1") else None,
+        "author_date": row.get("author_date") or None,
+        "contains_bug": label_int(row),
         "risk_score": float(row.get("risk_score", 0) or 0),
         "predicted_label": int(float(row.get("predicted_label", 0) or 0)),
     }
@@ -329,7 +338,7 @@ def detail(db, user: User, job_id: str, commit_hash: str) -> dict:
     columns, rows, ref = resolve_rows(db, user, job_id)
     target = None
     for row in rows:
-        if str(row.get("commit_id") or row.get("commit_hash") or "").lower() == commit_hash.lower():
+        if str(row.get("commit_hash") or "").lower() == commit_hash.lower():
             target = row
             break
     if target is None:
@@ -353,16 +362,16 @@ def detail(db, user: User, job_id: str, commit_hash: str) -> dict:
         if row is not None:
             model_label = row.model_label or row.model_name
     return {
-        "commit_hash": (target.get("commit_id") or target.get("commit_hash") or "").lower(),
+        "commit_hash": (target.get("commit_hash") or "").lower(),
         "commit_message": target.get("commit_message") or "",
         "author_name": target.get("author_name") or "",
-        "commit_time": target.get("commit_time") or None,
+        "author_date": target.get("author_date") or None,
         "line": ref.get("line") or "expert",
         "model": model_label,
         "threshold": float(target.get("threshold", ref.get("threshold", 0.5)) or 0.5),
         "risk_score": float(target.get("risk_score", 0) or 0),
         "predicted_label": int(float(target.get("predicted_label", 0) or 0)),
-        "actual_label": int(target["bug"]) if str(target.get("bug", "")) in ("0", "1") else None,
+        "actual_label": label_int(target),
         "repo_available": repo_available,
     }
 
@@ -370,7 +379,7 @@ def detail(db, user: User, job_id: str, commit_hash: str) -> dict:
 def feature_row(db, user: User, job_id: str, commit_hash: str, line: str) -> dict:
     columns, rows, ref = resolve_rows(db, user, job_id)
     for row in rows:
-        if str(row.get("commit_id") or row.get("commit_hash") or "").lower() == commit_hash.lower():
+        if str(row.get("commit_hash") or "").lower() == commit_hash.lower():
             return row
     raise AppError(40401, "提交不存在")
 

@@ -50,7 +50,7 @@
             show-overflow-tooltip
           >
             <template #default="{ row }">
-              <span :class="{ mono: column === 'commit_id' || column === 'commit_hash' }">
+              <span :class="{ mono: column === 'commit_hash' }">
                 {{ cell(row[column], column) }}
               </span>
             </template>
@@ -132,13 +132,13 @@ const SOURCE_LABEL = {
   prediction: '预测结果'
 }
 
-const CORE = ['commit_id', 'commit_hash', 'commit_time', 'author_name', 'bug']
+const CORE = ['commit_hash', 'author_date', 'author_name', 'contains_bug']
 
 const displayColumns = computed(() => {
   const columns = detail.value?.columns || []
   if (props.asset?.badge === 'prediction') return columns
   const picked = columns.filter((column) => CORE.includes(column))
-  const features = columns.filter((column) => !CORE.includes(column) && column !== 'project' && column !== 'author_email' && column !== 'commit_message')
+  const features = columns.filter((column) => !CORE.includes(column) && column !== 'author_date_unix_timestamp' && column !== 'author_email' && column !== 'commit_message')
   return [...picked.slice(0, 4), ...features.slice(0, 5)]
 })
 
@@ -169,7 +169,7 @@ function cell(value, column) {
   if (value === null || value === undefined || value === '') return '—'
   if (column === 'risk_score') return Number(value).toFixed(4)
   if (column === 'predicted_label') return Number(value) === 1 ? '缺陷' : '正常'
-  if (column === 'bug') return Number(value) === 1 ? '缺陷' : '正常'
+  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
   return String(value)
 }
 

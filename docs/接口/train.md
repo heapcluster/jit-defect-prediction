@@ -19,7 +19,7 @@
   "data": {
     "file_id": "file_8f3a1c2d",
     "line": "expert",
-    "columns": ["project", "commit_id", "commit_time", "author_name", "author_email", "commit_message", "ns", "nd", "nf", "entropy", "la", "ld", "lt", "fix", "ndev", "age", "nuc", "exp", "rexp", "sexp", "bug"],
+    "columns": ["commit_hash", "author_name", "author_date_unix_timestamp", "author_email", "author_date", "commit_message", "fix", "contains_bug", "ns", "nd", "nf", "entrophy", "la", "ld", "lt", "ndev", "age", "nuc", "exp", "rexp", "sexp"],
     "sample_count": 1200,
     "pos": 180,
     "neg": 1020,
@@ -35,7 +35,7 @@
 |---|---|
 | 40001 | 未选择文件、扩展名不支持 |
 | 41301 | 文件超过 100MB |
-| 42201 | 表头与专家线、语义线均不匹配，或缺列、多列、列序不符；`data.mismatch` 给出第一处不符列；提交哈希重复、非 40 位小写十六进制或出现多个 `project` |
+| 42201 | 表头与专家线、语义线均不匹配，或缺列、多列、列序不符；`data.mismatch` 给出第一处不符列；提交哈希重复、非 40 位小写十六进制、时间字段或标签非法 |
 
 ## 2 POST /api/train/precheck
 
@@ -68,7 +68,7 @@
 }
 ```
 
-错误：`40001` 参数缺失、数据源为测试集或预测结果、`40401` 不存在或不属于当前用户、`42201` 缺少 `bug` 列或特征列不完整。
+错误：`40001` 参数缺失、数据源为测试集或预测结果、`40401` 不存在或不属于当前用户、`42201` 缺少 `contains_bug` 列或特征列不完整。
 
 ## 3 POST /api/train/run
 
@@ -89,7 +89,7 @@
 
 - `source.kind` 取 `dataset` / `file`；`dataset` 时 `id=dataset_id`，`file` 时 `id=file_id`。
 - `split.mode` 取 `time` / `random`；`random` 固定使用种子 `42`，请求不接受 `seed`。
-- 时间序按 `commit_time` 升序、时间相同按 `commit_hash` 升序；训练 = `floor(n × train% / 100)`，验证 = `floor(n × valid% / 100)`，测试 = 剩余行。
+- 时间序按 `author_date_unix_timestamp` 升序、时间相同按 `commit_hash` 升序；训练 = `floor(n × train% / 100)`，验证 = `floor(n × valid% / 100)`，测试 = 剩余行。
 - `algorithms` 至少 1 个，同一模型线，不得重复 `algo`；参数只接受 `数据库/algorithm.md` 登记的键。
 
 响应 `202`：

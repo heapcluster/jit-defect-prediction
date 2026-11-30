@@ -21,12 +21,16 @@ class CollectRunRequest(BaseModel):
     repo_url: str
     branch: str
     mode: str = "expert"
+    since: str | None = None
+    until: str | None = None
 
 
 class CollectPrecheckRequest(BaseModel):
     repo_url: str
     branch: str
     mode: str = "expert"
+    since: str | None = None
+    until: str | None = None
 
 
 class CleanRunRequest(BaseModel):

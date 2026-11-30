@@ -8,25 +8,40 @@
 
     <div v-if="page.syncError" class="pill warning">进度未同步：{{ page.syncError }}</div>
 
-    <SectionCard index="01" title="仓库与解析方式" description="只支持公开仓库，无需登录；平台限流时请稍后重试。同一数据集只允许一个仓库">
+    <SectionCard index="01" title="仓库与解析方式" description="只支持公开仓库，无需登录；时间范围只筛选结果样本，SZZ 与历史特征仍使用完整分支历史">
       <el-form label-position="top">
-        <div class="grid-2">
-          <el-form-item label="仓库地址">
-            <div class="row">
-              <el-input v-model="state.form.repo_url" placeholder="https://github.com/owner/repo" :disabled="running" @keyup.enter="loadBranches" />
-              <el-button :loading="branchLoading" :disabled="running || !state.form.repo_url" @click="loadBranches">读取分支</el-button>
-            </div>
-          </el-form-item>
+        <el-form-item label="仓库地址">
+          <div class="row">
+            <el-input v-model="state.form.repo_url" placeholder="请输入公开仓库地址" :disabled="running" @keyup.enter="loadBranches" />
+            <el-button :loading="branchLoading" :disabled="running || !state.form.repo_url" @click="loadBranches">读取分支</el-button>
+          </div>
+          <div class="muted field-hint">示例：https://github.com/benjaminp/six ，请替换为你要收集的仓库</div>
+        </el-form-item>
+        <div class="grid-3">
           <el-form-item label="分支">
             <el-select v-model="state.form.branch" filterable placeholder="先读取分支" style="width: 100%" :disabled="running || !branches.length">
               <el-option v-for="item in branches" :key="item" :value="item" :label="item" />
             </el-select>
           </el-form-item>
+          <el-form-item label="开始日期">
+            <el-date-picker v-model="state.form.since" type="date" value-format="YYYY-MM-DD" placeholder="不限" style="width: 100%" :disabled="running" />
+          </el-form-item>
+          <el-form-item label="结束日期">
+            <el-date-picker v-model="state.form.until" type="date" value-format="YYYY-MM-DD" placeholder="不限" style="width: 100%" :disabled="running" />
+          </el-form-item>
+        </div>
+        <div v-if="dateError" class="form-error" role="alert">{{ dateError }}</div>
+        <div v-if="branchError" class="form-error branch-error" role="alert" aria-live="polite">
+          <span>{{ branchError }}</span>
+          <el-button v-if="branchRetryable" size="small" :disabled="branchRetryAfter > 0" @click="loadBranches">
+            {{ branchRetryAfter > 0 ? `重试（${branchRetryAfter}s）` : '重试' }}
+          </el-button>
         </div>
 
         <el-form-item label="解析方式">
           <div class="mode-grid">
             <button
+              type="button"
               class="mode"
               :class="{ active: state.form.mode === 'expert' }"
               :disabled="running"
@@ -36,6 +51,7 @@
               <span>Kamei 14 维 · 轻量快速</span>
             </button>
             <button
+              type="button"
               class="mode"
               :class="{ active: state.form.mode === 'semantic' }"
               :disabled="running"
@@ -48,21 +64,37 @@
         </el-form-item>
 
         <div class="row wrap">
-          <el-button type="primary" plain :loading="prechecking" :disabled="running || !state.form.repo_url || !state.form.branch" @click="runPrecheck">
+          <el-button type="primary" plain :loading="prechecking" :disabled="running || !state.form.repo_url || !state.form.branch || !!dateError" @click="runPrecheck">
             预检并估算耗时
           </el-button>
           <span v-if="state.precheck" class="muted">
-            提交 {{ state.precheck.commit_count }} ｜ 缺陷 issue {{ state.precheck.issue_count }} ｜ 预计 {{ estimateMinutes }} 分钟
+            窗内提交 {{ state.precheck.commit_count }} ｜ 窗内缺陷 issue {{ state.precheck.window_issue_count }} ｜ 全历史缺陷 issue {{ state.precheck.issue_count }}（用于打标） ｜ 预计 {{ estimateMinutes }} 分钟
           </span>
         </div>
 
+        <el-alert
+          v-if="state.precheck && state.precheck.commit_count === 0"
+          class="alert"
+          type="warning"
+          :closable="false"
+          title="该时间范围内没有可收集的非合并提交"
+          description="请扩大时间范围或清空日期后重新预检；窗内提交为 0 时开始收集禁用。"
+        />
+        <el-alert
+          v-if="state.precheck && state.precheck.issue_count === 0"
+          class="alert"
+          type="error"
+          :closable="false"
+          title="该仓库无可用的缺陷 issue 数据"
+          description="无法进行 SZZ 打标；开始收集禁用，请更换仓库。"
+        />
         <el-alert
           v-if="state.precheck && state.precheck.warn_level === 'yellow'"
           class="alert"
           type="warning"
           :closable="false"
           title="预估耗时较长"
-          description="可缩小分支范围或改用专家特征，实际耗时以任务面板为准。"
+          description="可缩小时间范围或改用专家特征，实际耗时以任务面板为准。"
         />
         <el-alert
           v-if="state.precheck && state.precheck.warn_level === 'red'"
@@ -70,10 +102,9 @@
           type="error"
           :closable="false"
           title="预估耗时超出红色阈值"
-          description="建议更换更小的仓库或减少时间范围，避免长时间占用任务。"
+          description="建议缩小时间范围或更换更小的仓库，避免长时间占用任务。"
         />
-        <div v-if="branchError" class="form-error">{{ branchError }}</div>
-        <div v-if="precheckError" class="form-error">{{ precheckError }}</div>
+        <div v-if="precheckError" class="form-error" role="alert">{{ precheckError }}</div>
       </el-form>
 
       <template #footer>
@@ -112,7 +143,7 @@
           show-overflow-tooltip
         >
           <template #default="{ row }">
-            <span :class="{ mono: column === 'commit_id' }">{{ cell(row[column], column) }}</span>
+            <span :class="{ mono: column === 'commit_hash' }">{{ cell(row[column], column) }}</span>
           </template>
         </el-table-column>
       </el-table>
@@ -153,7 +184,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
@@ -168,7 +199,7 @@ import { usePageState } from '../composables/usePageState'
 
 const page = usePageState('collect', () => ({
   step: 1,
-  form: { repo_url: '', branch: '', mode: 'expert' },
+  form: { repo_url: '', branch: '', mode: 'expert', since: '', until: '' },
   precheck: null,
   job_id: null,
   result_ref: null,
@@ -180,6 +211,9 @@ const state = page.state
 const branches = ref([])
 const branchLoading = ref(false)
 const branchError = ref('')
+const branchRetryable = ref(false)
+const branchRetryAfter = ref(0)
+let retryTimer = null
 const prechecking = ref(false)
 const precheckError = ref('')
 const starting = ref(false)
@@ -204,8 +238,16 @@ const estimateMinutes = computed(() => {
   return Math.max(1, Math.ceil(seconds / 60))
 })
 
+const dateError = computed(() => {
+  const { since, until } = state.form
+  if (since && until && since > until) return '开始日期不能晚于结束日期'
+  return ''
+})
+
 const canRun = computed(() =>
-  state.form.repo_url && state.form.branch && state.precheck && !running.value && !starting.value
+  state.form.repo_url && state.form.branch && state.precheck && !dateError.value &&
+  state.precheck.commit_count > 0 && state.precheck.issue_count > 0 &&
+  !running.value && !starting.value
 )
 
 const running = computed(() => isRunning.value)
@@ -214,20 +256,48 @@ function setMode(mode) {
   if (state.form.mode === mode) return
   state.form.mode = mode
   state.precheck = null
-  if (state.form.repo_url && state.form.branch) runPrecheck()
 }
+
+watch(() => state.form.repo_url, () => {
+  state.precheck = null
+  branches.value = []
+  state.form.branch = ''
+})
+
+watch(() => [state.form.branch, state.form.since, state.form.until], () => {
+  state.precheck = null
+})
+
+onUnmounted(() => {
+  if (retryTimer) clearInterval(retryTimer)
+})
 
 function cell(value, column) {
   if (value === null || value === undefined || value === '') return '—'
-  if (column === 'bug') return Number(value) === 1 ? '缺陷' : '正常'
+  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
   if (typeof value === 'number') return Number(value.toFixed(4))
   return String(value)
+}
+
+function startRetryCountdown(seconds) {
+  if (retryTimer) clearInterval(retryTimer)
+  branchRetryAfter.value = Math.max(0, Math.ceil(Number(seconds) || 0))
+  if (!branchRetryAfter.value) return
+  retryTimer = setInterval(() => {
+    branchRetryAfter.value -= 1
+    if (branchRetryAfter.value <= 0) {
+      clearInterval(retryTimer)
+      retryTimer = null
+    }
+  }, 1000)
 }
 
 async function loadBranches() {
   if (!state.form.repo_url) return
   branchLoading.value = true
   branchError.value = ''
+  branchRetryable.value = false
+  branchRetryAfter.value = 0
   branches.value = []
   try {
     const data = await getBranches(state.form.repo_url)
@@ -236,16 +306,23 @@ async function loadBranches() {
     state.precheck = null
   } catch (requestError) {
     branchError.value = humanError(requestError)
+    const detail = requestError?.response?.data?.data
+    branchRetryable.value = Boolean(detail?.reason)
+    if (detail?.reason === 'rate_limited') startRetryCountdown(detail.retry_after_seconds)
   } finally {
     branchLoading.value = false
   }
 }
 
 async function runPrecheck() {
+  if (dateError.value) return
   prechecking.value = true
   precheckError.value = ''
   try {
-    state.precheck = await precheck(state.form.repo_url, state.form.branch, state.form.mode)
+    state.precheck = await precheck(
+      state.form.repo_url, state.form.branch, state.form.mode,
+      state.form.since, state.form.until
+    )
     state.step = 2
   } catch (requestError) {
     state.precheck = null
@@ -265,7 +342,13 @@ async function startCollect() {
   state.saved = false
   state.datasetName = state.datasetName || defaultName()
   try {
-    const data = await run({ repo_url: state.form.repo_url, branch: state.form.branch, mode: state.form.mode })
+    const data = await run({
+      repo_url: state.form.repo_url,
+      branch: state.form.branch,
+      mode: state.form.mode,
+      since: state.form.since || null,
+      until: state.form.until || null
+    })
     state.job_id = data.job_id
     state.step = 3
     track(data.job_id, data.total || 0)
@@ -386,15 +469,16 @@ async function restore() {
   if (state.form.repo_url && !branches.value.length) {
     loadBranches()
   }
-  if (!state.result_ref?.job_id) return
+  const jobId = state.result_ref?.job_id || state.job_id
+  if (!jobId) return
   try {
-    const data = await getJob(state.result_ref.job_id)
+    const data = await getJob(jobId)
     if (data.status === 'success') {
       job.value = data
       applySuccess()
     } else if (['queued', 'running'].includes(data.status)) {
-      state.job_id = data.job_id
-      track(data.job_id, data.total)
+      state.job_id = jobId
+      track(jobId, data.total)
     } else {
       state.result_ref = null
       state.job_id = null
@@ -448,6 +532,25 @@ onMounted(async () => {
   box-shadow: 0 8px 20px rgba(15, 118, 110, 0.08);
 }
 
+.grid-3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.branch-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .alert {
   margin-top: 12px;
 }
@@ -456,6 +559,11 @@ onMounted(async () => {
   color: var(--danger);
   font-size: 12.5px;
   margin-top: 8px;
+}
+
+.field-hint {
+  font-size: 12px;
+  margin-top: 6px;
 }
 
 .pager {

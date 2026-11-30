@@ -26,11 +26,28 @@
 
 错误：
 
-| code | 场景 |
-|---|---|
-| 40001 | 地址为空、域名不支持、格式无法归一化 |
-| 40401 | 仓库不存在或非公开 |
-| 50301 | 平台接口不可用或触发限流 |
+| code | 场景 | 页面主文案 |
+|---|---|---|
+| 40001 | 地址为空、域名不支持、格式无法归一化 | 指出地址具体错误，不提供重试 |
+| 40401 | 仓库不存在或非公开 | “仓库不存在或不是公开仓库，请检查地址” |
+| 50301 | 平台限流、网络不可达或平台服务异常 | 按 `data.reason` 分级，临时故障提供「重试」 |
+
+`50301` 的 `data` 结构：
+
+```json
+{
+  "reason": "rate_limited",
+  "detail": "HTTP 403: rate limit exceeded",
+  "retry_after_seconds": 600
+}
+```
+
+- `reason` 取 `rate_limited` / `network_unavailable` / `platform_unavailable`。
+- `rate_limited`：主文案“平台接口限流，请稍后重试”；能取得重置时间时返回 `retry_after_seconds`，否则为 `null`。
+- `network_unavailable`：主文案“无法连接代码托管平台，请检查网络或代理后重试”。
+- `platform_unavailable`：主文案“平台服务暂时不可用，请稍后重试”。
+- `detail` 只保留必要的平台状态码、限流信息或短网络原因；不得返回完整堆栈、请求头、凭据或整段 git stderr。
+- 前端不得把三类 `50301` 合并成“平台接口不可用”或“接口失败”。
 
 ## 2 POST /api/collect/precheck
 
@@ -39,11 +56,18 @@
 请求：
 
 ```json
-{ "repo_url": "https://github.com/owner/repo", "branch": "main", "mode": "expert" }
+{
+  "repo_url": "https://github.com/owner/repo",
+  "branch": "main",
+  "since": "2024-01-01",
+  "until": "2024-12-31",
+  "mode": "expert"
+}
 ```
 
 - `mode` 取 `expert` / `semantic`，默认 `expert`；预估耗时按所选模型线计算（单条 0.3 秒 / 1.0 秒）。
-- 切换解析方式后需重新预检；前端在已选仓库与分支时自动重算。
+- `since` / `until` 均可省略或为 `null`，格式为 `YYYY-MM-DD`；按 UTC author date 过滤，起止日期均包含当天，规则见功能点第 4.4 节。
+- 修改分支、时间窗或解析方式后旧预检失效；预检为纯手动，仅用户点击「预检并估算耗时」时请求，前端不自动重算。
 
 响应：
 
@@ -53,18 +77,22 @@
   "message": "ok",
   "data": {
     "platform": "github",
+    "since": "2024-01-01",
+    "until": "2024-12-31",
     "commit_count": 1200,
     "issue_count": 86,
+    "window_issue_count": 40,
     "estimate_seconds": 540,
     "warn_level": "yellow"
   }
 }
 ```
 
+- `commit_count` 为时间窗内、排除分支根提交后的非合并样本数；`issue_count` 为分支全历史可用的缺陷 issue 数，不随时间窗缩小（SZZ 需用窗外修复提交标窗内引入提交）；`window_issue_count` 为创建时间落在窗内的缺陷 issue 数，仅作展示参考，不参与打标与开始判定。
 - `warn_level` 取 `none` / `yellow` / `red`，阈值取当前用户配置。
-- `estimate_seconds` 为单一预估数值，不返回区间。
-- `issue_count` 为 0 时仍返回，由前端提示无法打标。
-- 错误：`40001` 地址非法或 `mode` 不在枚举内、`40401` 仓库不存在或非公开、`50301` 平台接口不可用或触发限流。
+- `estimate_seconds = 30 + issue_count × 0.05 + commit_count × 单条耗时`，为单一预估数值，不返回区间。
+- `commit_count=0` 时正常返回预检结果，但前端禁止开始；`issue_count=0` 时提示无法打标并禁止开始。
+- 错误：`40001` 地址、日期或 `mode` 非法（含 `since > until`）、`40401` 仓库不存在或非公开、`50301` 按第 1 节返回分级平台错误。
 
 ## 3 POST /api/collect/run
 
@@ -73,11 +101,18 @@
 请求：
 
 ```json
-{ "repo_url": "https://github.com/owner/repo", "branch": "main", "mode": "expert" }
+{
+  "repo_url": "https://github.com/owner/repo",
+  "branch": "main",
+  "since": "2024-01-01",
+  "until": "2024-12-31",
+  "mode": "expert"
+}
 ```
 
+- 请求参数必须与最近一次成功预检一致；时间窗只过滤结果样本，issue 拉取、修复提交关联、SZZ 回溯与历史特征仍使用完整分支历史。
 - `mode` 取 `expert` / `semantic`。
-- 只支持公开仓库，无需登录、不需要页面提供 Token；平台接口限流时返回 `50301`，提示稍后重试。
+- 只支持公开仓库，无需登录、不需要页面提供 Token。
 
 响应 `202`：
 
@@ -89,10 +124,10 @@
 
 | code | 场景 |
 |---|---|
-| 40001 | 参数非法、模式不在枚举内、分支为空 |
-| 40901 | 分支无提交、仓库无缺陷 issue、全部缺陷 issue 均未关联到修复提交、SZZ 未标记出缺陷提交 |
+| 40001 | 参数非法、模式不在枚举内、分支为空、日期非法或起止倒置 |
+| 40901 | 时间窗内无样本、仓库无缺陷 issue、全部缺陷 issue 均未关联到修复提交，或参数与成功预检不一致 |
 | 42901 | 当前用户已有运行中任务 |
-| 50301 | 平台接口不可用或触发限流 |
+| 50301 | 平台限流、网络不可达或平台服务异常，`data.reason` 同第 1 节 |
 
 ## 4 GET /api/collect/results/{job_id}/rows
 
@@ -110,7 +145,7 @@
   "message": "ok",
   "data": {
     "summary": { "total": 1200, "pos": 180, "neg": 1020 },
-    "columns": ["commit_id", "commit_time", "author_name", "bug", "ns", "nd", "nf", "entropy", "la", "ld"],
+    "columns": ["commit_hash", "author_date", "author_name", "contains_bug", "fix", "ns", "nd", "nf", "entrophy", "la"],
     "items": [],
     "total": 1200,
     "page": 1,
@@ -120,6 +155,8 @@
 ```
 
 - 结果来自产物文件，不要求先入库；按结果行顺序返回。
+- `contains_bug` 与 `fix` 在 JSON 中为布尔值；导出 CSV / Excel 时为 `True` / `False`。
+- 语义线核心字段为 `commit_hash`、`author_date`、`author_name`、`contains_bug`、`f_0001`…`f_0006`。
 - 非本人任务返回 `40401`。
 
 ## 5 GET /api/collect/results/{job_id}/export
@@ -133,10 +170,12 @@
 
 - 返回文件流，`Content-Disposition` 带文件名。
 - CSV 为 UTF-8 BOM，逗号分隔；Excel 首行为表头。
-- 列名与顺序严格按字段契约，不附加归属与追溯列。
+- 专家线固定为公开核心 21 列，语义线为 775 列；列名与顺序严格按字段契约，不附加 `project`、归属与追溯列。
+- 导出文件可直接作为清洗、训练或预测输入；原始 Kamei 27 列文件的适配规则见功能点第 4.3 节。
 
 ## 6 状态与幂等
 
-- 未重置时重新执行覆盖当前未保存结果；重置或开始新流程后再执行才产生新结果。再次保存时按 `collect|repo_name 小写|branch|line` 的 SHA-256 覆盖键定位已保存数据集，命中则更新，否则新建；仅重新执行不写库。
-- 覆盖不检查下游引用；已训练模型与预测结果保留，模型权重不变。
+- 未重置时重新执行覆盖当前未保存结果；重置或开始新流程后再执行才产生新结果。
+- 再次保存时按 `collect|repo_name 小写|branch|line|since|until` 的 SHA-256 覆盖键定位已保存数据集，空日期以空串参与规范化；命中则更新，否则新建。不同时间窗不得覆盖同一数据集，仅重新执行不写库。
+- 时间窗随任务参数持久化，并在数据集详情返回；覆盖不检查下游引用，已训练模型与预测结果保留，模型权重不变。
 - 保存数据集走 `POST /api/datasets`，`job_id` 幂等。

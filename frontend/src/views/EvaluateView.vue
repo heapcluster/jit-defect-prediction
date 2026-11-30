@@ -3,10 +3,10 @@
     <PageHeader title="模型评估" subtitle="对带标签的预测结果计算指标、生成图表并留存历史" eyebrow="Pipeline 05">
       <template #actions>
         <div class="seg" role="tablist">
-          <button class="seg-item" :class="{ active: state.mode === 'new' }" role="tab" :aria-selected="state.mode === 'new'" @click="setMode('new')">
+          <button type="button" class="seg-item" :class="{ active: state.mode === 'new' }" role="tab" :aria-selected="state.mode === 'new'" @click="setMode('new')">
             新建评估
           </button>
-          <button class="seg-item" :class="{ active: state.mode === 'history' }" role="tab" :aria-selected="state.mode === 'history'" @click="setMode('history')">
+          <button type="button" class="seg-item" :class="{ active: state.mode === 'history' }" role="tab" :aria-selected="state.mode === 'history'" @click="setMode('history')">
             历史评估
           </button>
         </div>
@@ -54,7 +54,7 @@
               <el-button :loading="importing" :disabled="running" @click="fileInput?.click()">选择文件</el-button>
               <el-input v-model="state.importLabel" placeholder="显示名（默认外部预测结果）" style="max-width: 230px" :disabled="running" />
             </div>
-            <div class="hint">文件表头为原始数据集列（含 `bug`）加 `risk_score`、`predicted_label`、`threshold`。</div>
+            <div class="hint">文件表头为原始数据集列（含 `contains_bug`）加 `risk_score`、`predicted_label`、`threshold`。</div>
             <div v-if="sourceError" class="form-error">{{ sourceError }}</div>
           </div>
         </div>

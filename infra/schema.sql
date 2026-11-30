@@ -54,15 +54,17 @@ CREATE TABLE IF NOT EXISTS commit (
 	commit_id CHAR(36) NOT NULL,
 	commit_hash CHAR(40) NOT NULL,
 	repo_name VARCHAR(128) NOT NULL,
-	author_name VARCHAR(128) NOT NULL,
+	author_name VARCHAR(512) NOT NULL,
 	author_email VARCHAR(128),
 	committed_at DATETIME NOT NULL,
+	authored_at DATETIME NULL,
 	message TEXT NOT NULL,
 	parent_hash CHAR(40),
 	PRIMARY KEY (commit_id),
 	UNIQUE KEY uk_commit_repo_hash (repo_name, commit_hash),
 	INDEX ix_commit_hash (commit_hash),
-	INDEX ix_commit_committed_at (committed_at)
+	INDEX ix_commit_committed_at (committed_at),
+	INDEX ix_commit_authored_at (authored_at)
 );
 
 CREATE TABLE IF NOT EXISTS commit_feature (
@@ -156,9 +158,10 @@ CREATE TABLE IF NOT EXISTS dataset_commit (
 	commit_hash CHAR(40) NOT NULL,
 	repo_url VARCHAR(512),
 	branch VARCHAR(128),
-	author_name VARCHAR(128),
+	author_name VARCHAR(512),
 	author_email VARCHAR(128),
 	committed_at DATETIME,
+	authored_at DATETIME,
 	message TEXT,
 	parent_hash CHAR(40),
 	is_bug_inducing TINYINT(1),

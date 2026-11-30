@@ -26,8 +26,8 @@
 
 - 成功时 `code` 为 `0`，`data` 为业务数据；无数据时 `data` 为 `null`。
 - `GET /api/health` 无需登录，返回 `{ "code": 0, "message": "ok", "data": { "status": "ok" } }`。
-- 失败时 HTTP 状态非 2xx，`data` 为 `null`，`message` 为可直接展示的中文原因。
-- 业务错误可在 `data` 中带明细，如不符列、非法行号。
+- 失败时 HTTP 状态非 2xx，`message` 为可直接展示的中文原因；无明细时 `data` 为 `null`。
+- 业务错误可在 `data` 中带明细，如不符列、非法行号、平台错误 `reason` 与 `retry_after_seconds`。
 
 ## 4 错误码
 
@@ -77,14 +77,15 @@
 
 ## 9 数据表输入校验
 
-- 所有外部 CSV / Excel 与已保存数据集作为输入时，按对应字段契约逐列校验列名、顺序与数量。
+- 所有外部 CSV / Excel 与已保存数据集作为输入时，按 [../功能点/02-数据收集.md](../功能点/02-数据收集.md) 第 4 节逐列校验列名、顺序与数量。
 - Excel 只读第一个工作表，首行作为表头。
-- 缺列、多列、列序不符、表头为空或两线均不匹配时拒绝，返回 `42201`，`data.mismatch` 给出第一处不符列：`{ "column_index": 8, "expected": "nd", "actual": "num_dir" }`。
-- 标签值非法时返回 `42201`，`data.invalid_rows` 给出前若干行号。
-- 不允许部分导入、自动补列或跳过校验；校验失败不能进入下一步。
-- 唯一例外：预测输入允许不含 `bug` 列，其余元数据与特征列必须完整匹配。
-- 同一数据集或预测输入只允许一个 `project`（仓库）；出现多个 `project` 时拒绝，因为提交标识按仓库唯一。
-- `commit_hash` 统一为 40 位小写十六进制；格式不符按 `42201` 拒绝。
+- 缺列、多列、列序不符、表头为空或两线均不匹配时拒绝，返回 `42201`，`data.mismatch` 给出第一处不符列：`{ "column_index": 10, "expected": "nd", "actual": "num_dir" }`。
+- 原始 Kamei 27 列专家文件是唯一多列例外：只丢弃字段契约列出的六个公开实验辅助列，其余字段仍须完整、顺序正确。其他未知列不得静默忽略。
+- `fix` / `contains_bug` 接受公开文件常用的 `True` / `False`（大小写不敏感）与 `1` / `0`，归一化导出统一为 `True` / `False`；其他值或空标签返回 `42201`，`data.invalid_rows` 给出前若干行号。
+- 除上述公开格式适配与预测输入可省略 `contains_bug` 外，不允许部分导入、自动补列或跳过校验；校验失败不能进入下一步。
+- 行内不再使用 `project`；一个文件或一个已保存数据集就是一个项目。收集来源取 `dataset.repo_name=owner/repo`，外部文件保存时取 `external/<file_sha256>`。
+- `commit_hash` 统一为 40 位小写十六进制；格式不符或数据集内重复按 `42201` 拒绝。
+- `author_date_unix_timestamp` 为非负 Unix 秒级整数；与 `author_date` 不一致时返回 `42201`。
 - 已保存数据集在保存前已完成校验；再次作为输入时仍按当前字段契约重新校验。
 
 ## 10 保存与自动入库
@@ -99,12 +100,11 @@
 
 | 场景 | 字段 | 含义 |
 |---|---|---|
-| 外部 CSV / Excel 列，导入与导出 | `commit_id` | Git 提交哈希 |
-| JSON 接口字段 | `commit_hash` | Git 提交哈希 |
+| 外部 CSV / Excel 与 JSON 接口 | `commit_hash` | Git 提交哈希 |
 | 表 `commit` / `commit_feature` | `commit_id` | 内部 UUID 主键 |
 | 表 `commit` / `dataset_commit` / `prediction` | `commit_hash` | Git 提交哈希 |
 
-- 除直接透传的外部表数据外，JSON 接口一律用 `commit_hash`；数据库内部 `commit_id` 不得出现在接口响应中。
+- 数据库内部 `commit_id` 不得出现在接口响应或导出文件中。
 - 路由参数 `/commits/{commit_hash}` 同样指 Git 哈希。
 - `commit_hash` 统一转小写后存储、比较与作为主键。
 

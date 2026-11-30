@@ -21,7 +21,7 @@ def test_save_dataset_and_members(user_client):
     assert detail["neg_count"] == 20
     assert detail["source_type"] == "git_repo"
     assert detail["columns"][:7] == [
-        "project", "commit_id", "commit_time", "author_name", "author_email", "commit_message", "ns"
+        "commit_hash", "author_name", "author_date_unix_timestamp", "author_email", "author_date", "commit_message", "fix"
     ]
     members = detail["members"]
     assert members["total"] == 40
@@ -50,7 +50,7 @@ def test_dataset_overwrite_by_source(user_client):
 def test_dataset_duplicate_hash_rejected(user_client):
     uid = _uid(user_client)
     rows = expert_rows(10)
-    rows[1]["commit_id"] = rows[0]["commit_id"]
+    rows[1]["commit_hash"] = rows[0]["commit_hash"]
     job_id = make_job(uid, "collect", rows)
     response = user_client.post("/api/datasets", json={"job_id": job_id, "name": "bad"})
     assert response.status_code == 409

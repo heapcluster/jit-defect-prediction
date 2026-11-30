@@ -28,6 +28,7 @@
       <button
         v-for="item in sections"
         :key="item.key"
+        type="button"
         class="segment"
         :class="{ active: section === item.key }"
         role="tab"

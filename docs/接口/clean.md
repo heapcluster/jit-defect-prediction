@@ -20,7 +20,7 @@
     "line": "expert",
     "row_count": 1200,
     "column_count": 21,
-    "columns": ["project", "commit_id", "commit_time", "author_name", "author_email", "commit_message", "ns", "nd", "nf", "entropy", "la", "ld", "lt", "fix", "ndev", "age", "nuc", "exp", "rexp", "sexp", "bug"],
+    "columns": ["commit_hash", "author_name", "author_date_unix_timestamp", "author_email", "author_date", "commit_message", "fix", "contains_bug", "ns", "nd", "nf", "entrophy", "la", "ld", "lt", "ndev", "age", "nuc", "exp", "rexp", "sexp"],
     "preview": []
   }
 }
@@ -32,9 +32,10 @@
 |---|---|---|
 | 40001 | 文件为空、格式不支持 | — |
 | 41301 | 超过大小上限 | — |
-| 42201 | 表头与字段契约不一致：缺列、多列、列序不符；提交哈希非 40 位小写十六进制或出现多个 `project` | `data.mismatch` 给出第一处不符列 |
+| 42201 | 表头与字段契约不一致：缺列、多列、列序不符；提交哈希非 40 位小写十六进制、重复或标签非法 | `data.mismatch` / `data.invalid_rows` |
 
 - `line` 由表头自动识别为 `expert` 或 `semantic`；两者都不匹配时按 `42201` 返回第一处不符。
+- 原始 Kamei 27 列文件按公开适配规则归一化为 21 列；响应的 `columns` 始终返回归一化后的列。
 
 ## 2 POST /api/clean/run
 
@@ -57,7 +58,7 @@
 - `op` 取 `dedup` / `missing` / `outlier` / `label` / `balance`。
 - `operations` 为空返回 `40001`；数组顺序即执行顺序；参数默认值见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节，未填参数按默认值补齐。
 - 样本平衡只接受 `under`；传 `over` 或其他值返回 `40001`。
-- 语义线只允许操作元数据列与 `bug`，向量列不可作为目标。
+- 语义线只允许操作元数据列与 `contains_bug`，向量列不可作为目标。
 
 响应 `202`：
 
@@ -104,7 +105,7 @@
 | `filename` | 必填，不含扩展名 |
 | `format` | `csv` / `excel` |
 
-- 列名、顺序、数量与输入完全一致。
+- 列名、顺序、数量与归一化后的输入一致；原始 Kamei 27 列导入后统一导出公开核心 21 列。
 
 ## 6 幂等与覆盖
 

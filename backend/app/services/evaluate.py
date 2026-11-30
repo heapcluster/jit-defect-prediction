@@ -14,7 +14,7 @@ from app.errors import AppError
 from app.models import Dataset, Evaluation, EvaluationFigure, Prediction, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import expected_columns
+from app.services.validation import expected_columns, label_int
 from app.utils import iso, loads, new_id, now, valid_name
 from data_model import charts, metrics as metric_lib
 
@@ -129,10 +129,10 @@ def _load_source(db, user: User, source: dict) -> dict:
 def _labels_scores(rows: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     labels, scores = [], []
     for row in rows:
-        bug = str(row.get("bug", "")).strip()
-        if bug not in ("0", "1"):
+        label = label_int(row)
+        if label is None:
             raise AppError(42201, "预测结果缺少真实标签")
-        labels.append(int(bug))
+        labels.append(label)
         scores.append(float(row.get("risk_score", 0) or 0))
     return np.array(labels, dtype=int), np.array(scores, dtype=float)
 

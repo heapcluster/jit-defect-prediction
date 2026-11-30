@@ -76,7 +76,7 @@ def test_train_predict_evaluate_pipeline(user_client):
     rows = client.get(f"/api/predict/results/{predict_job}/rows", params={"page_size": 100}).json()["data"]
     assert rows["total"] == 40
     assert set(rows["items"][0]) == {
-        "commit_hash", "commit_message", "author_name", "commit_time", "bug", "risk_score", "predicted_label"
+        "commit_hash", "commit_message", "author_name", "author_date", "contains_bug", "risk_score", "predicted_label"
     }
     commit_hash = rows["items"][0]["commit_hash"]
 
@@ -145,10 +145,11 @@ def test_import_model_roundtrip(user_client):
     import numpy as np
 
     from app.constants import EXPERT_FEATURES
+    from app.services.validation import label_int
 
     rows = expert_rows(30)
     X = np.array([[float(row[name]) for name in EXPERT_FEATURES] for row in rows])
-    y = np.array([int(row["bug"]) for row in rows])
+    y = np.array([label_int(row) for row in rows])
     model = LogisticRegression(max_iter=300).fit(X, y)
     folder = Path(config.TEMP_ROOT) / "tests"
     folder.mkdir(parents=True, exist_ok=True)
