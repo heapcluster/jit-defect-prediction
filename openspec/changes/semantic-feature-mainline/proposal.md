@@ -1,5 +1,7 @@
 # 语义特征提升为模型线主线（Kamei 14 降为基线对照）
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > Sprint 2 启动 ｜ 起草 2026-10-13 ｜ 起草人 蒋励（模型线负责人）
 > 关联契约：`docs/database/commit_feature.md`（契约二）、`docs/api/README.md`（契约三）、`docs/database/README.md`（契约一）
 > 关联变更：本 change **顶替** `feature-addons-sprint3` 中的 G1-4（预训练语义特征建模），该条从「可选附加 · Sprint 3 · 立项不实现」移出。

@@ -1,5 +1,7 @@
 # model-delivery Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 把模型产物交付给后端：expert 在线权重与 14 维列序随包交付，两线评估图和测试集预测由 `data_model/evaluation/` 生成，数据库结构与当前 `docs/database/` 12 张表一致。运行时预测与离线测试集导入分开验收。
 

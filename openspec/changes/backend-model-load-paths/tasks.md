@@ -1,9 +1,11 @@
 # backend-model-load-paths — 任务清单
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/predict-api/spec.md`
 > 负责人：backend 吕建江 ｜ 创建：2026-10-23 ｜ 更新：2026-10-24
 > 关联需求：无（工程化）；支撑契约三 POST /api/predict 与四接口 SQLite 联调
-> 状态：进行中（8/11；已 rebase 到 main `f5ca61d` 并叠加在 #96 清单加载之上，SQLite 验证完成，PR #99 head `d806e73` 待复审，真实环境验收与清单范围裁定待收口）
+> 当时状态：进行中（8/11；已 rebase 到 main `f5ca61d` 并叠加在 #96 清单加载之上，SQLite 验证完成，PR #99 head `d806e73` 待复审，真实环境验收与清单范围裁定待收口）
 
 ## 1. 模型加载与配置说明
 

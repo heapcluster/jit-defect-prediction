@@ -1,5 +1,7 @@
 # db-schema Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 把 `docs/database/` 的 12 张表及 14 维特征列序落地为可执行建库与实时同步入库，为查询接口、在线预测和模型图集提供数据落点。
 

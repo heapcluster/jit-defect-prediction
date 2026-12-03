@@ -1,8 +1,10 @@
 # sync-api Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 
-规定批量同步的当前 HTTP 入口和异步状态口径；参数与响应字段见下列 Requirements。
+记录旧版批量同步的 HTTP 入口与异步状态口径，包括请求参数、任务进度轮询和并发触发限制，供追溯历史版本的行为与测试要求。
 
 ## Requirements
 

@@ -1,3 +1,5 @@
+# single-commit-features — 规格增量（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 单条提交复用 v1 特征口径

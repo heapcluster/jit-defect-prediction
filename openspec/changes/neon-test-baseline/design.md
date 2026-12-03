@@ -1,5 +1,7 @@
 # neon-test-baseline — 设计决策
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## 1 · 端点清单用源码静态对照，不用 `/openapi.json`
 
 **取舍**：本机没有可用的后端运行时（系统 Python 为 WindowsApps 占位程序；conda base 与 moonlit_venv 均缺 `sqlalchemy`，无法 `import app.main`）。运行时契约是权威分母，但拿不到。

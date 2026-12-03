@@ -83,5 +83,6 @@ docs 按对象分包，每个包只描述一类设计。不设全局总纲；跨
 
 ## 7 历史归档
 
-- `openspec/` 与仓库内旧版 README / 部署说明只用于追溯历史，不作为实现或验收依据。
+- [OpenSpec 历史档案](../openspec/README.md)保存旧版规格与变更记录。按[变更索引](../openspec/changes/index.md)查阅历史草案、归档和撤回说明。
+- 仓库内旧版 README / 部署说明仅供历史追溯。
 - 实现与本文冲突时，以 `docs/` 与 `infra/schema.sql` 为准。
