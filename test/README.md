@@ -122,4 +122,4 @@ npm run test:unit
 
 系统与验收测试的复验版本、人员分工、需要补交的证据见[收尾交接](acceptance_test/verification_handoff.md)。
 
-最新统计见[验收总结](acceptance_test/acceptance_report.md)与[主分支回归](acceptance_test/2026-12-04-release-recheck.md)。
+主分支补测后，系统 21 项通过，验收 16 项通过。最新统计见[验收总结](acceptance_test/acceptance_report.md)与[主分支回归](acceptance_test/2026-12-04-release-recheck.md)。
