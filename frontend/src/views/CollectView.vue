@@ -138,7 +138,7 @@
           v-for="column in result.columns"
           :key="column"
           :prop="column"
-          :label="column"
+          :label="columnLabel(column)"
           min-width="130"
           show-overflow-tooltip
         >
@@ -271,6 +271,33 @@ watch(() => [state.form.branch, state.form.since, state.form.until], () => {
 onUnmounted(() => {
   if (retryTimer) clearInterval(retryTimer)
 })
+
+const COLUMN_LABELS = {
+  commit_hash: '提交哈希',
+  author_date: '提交时间',
+  author_name: '作者',
+  contains_bug: '真实标签',
+  fix: '是否修复提交',
+  ns: '修改子系统数',
+  nd: '修改目录数',
+  nf: '修改文件数',
+  entrophy: '修改分布熵',
+  la: '新增行数',
+  ld: '删除行数',
+  lt: '修改前文件行数',
+  ndev: '历史开发者数',
+  age: '文件平均年龄(天)',
+  nuc: '历史修改次数',
+  exp: '开发者经验',
+  rexp: '近期开发者经验',
+  sexp: '子系统开发者经验'
+}
+
+function columnLabel(column) {
+  if (COLUMN_LABELS[column]) return COLUMN_LABELS[column]
+  if (/^f_\d{4}$/.test(column)) return `语义维度 ${Number(column.slice(2))}`
+  return column
+}
 
 function cell(value, column) {
   if (value === null || value === undefined || value === '') return '—'
