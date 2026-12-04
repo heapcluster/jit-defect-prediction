@@ -121,3 +121,5 @@ npm run test:unit
 系统测试、集成测试与验收测试的执行记录和截图放入对应目录。
 
 系统与验收测试的复验版本、人员分工、需要补交的证据见[收尾交接](acceptance_test/verification_handoff.md)。
+
+最新统计见[验收总结](acceptance_test/acceptance_report.md)与[主分支回归](acceptance_test/2026-12-04-release-recheck.md)。

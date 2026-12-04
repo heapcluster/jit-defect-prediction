@@ -1,0 +1,60 @@
+{
+  "main": "02964b18fc5bc9e95cf5886672473c65ad1115be",
+  "sample": "https://github.com/python-attrs/attrs",
+  "ref_commit": "cfc9a33b8f8624b8d02075b18a1984fa2f367377",
+  "dates": "UTC 整日，复用已确定的本地公开仓库快照，缺陷 issue 在本轮实际读取一次",
+  "cases": {
+    "reversed": {
+      "code": 40001,
+      "date_input": [
+        "2025-01-01",
+        "2023-01-01"
+      ],
+      "message": "since 不能晚于 until"
+    },
+    "empty": {
+      "code": 0,
+      "date_input": [
+        "2000-01-01",
+        "2000-01-02"
+      ],
+      "precheck_count": 0,
+      "independent_git_count": 0,
+      "match": true,
+      "historical_issues": 79
+    },
+    "start_only": {
+      "code": 0,
+      "date_input": [
+        "2024-01-01",
+        null
+      ],
+      "precheck_count": 470,
+      "independent_git_count": 470,
+      "match": true,
+      "historical_issues": 79
+    },
+    "end_only": {
+      "code": 0,
+      "date_input": [
+        null,
+        "2023-01-01"
+      ],
+      "precheck_count": 1220,
+      "independent_git_count": 1220,
+      "match": true,
+      "historical_issues": 79
+    },
+    "two_sided": {
+      "code": 0,
+      "date_input": [
+        "2023-01-01",
+        "2025-01-01"
+      ],
+      "precheck_count": 378,
+      "independent_git_count": 378,
+      "match": true,
+      "historical_issues": 79
+    }
+  }
+}

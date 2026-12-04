@@ -22,3 +22,6 @@
 | AT-30 | [浏览器执行记录](2026-12-04/followup-browser.json) | [错列序](2026-12-04/AT-30-01-wrong-order.png) · [空标签](2026-12-04/AT-30-02-empty-label.png) · [单类禁用](2026-12-04/AT-30-03-single-class.png) · [刷新](2026-12-04/AT-30-04-refresh.png) · [重登](2026-12-04/AT-30-05-relogin.png) · [重置](2026-12-04/AT-30-06-reset.png) |
 
 验收用例的状态与判定以[验收用例表](../acceptance_cases.xlsx)为准。测试链路的评估原件归档在[本轮证据目录](2026-12-04/)。
+
+
+[主分支回归记录](../2026-12-04-release-recheck.md)包含 AT-06、AT-20、AT-27、AT-28 的补充证据，以及 ST-BUG-01 的失败回归。
