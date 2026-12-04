@@ -1,3 +1,7 @@
+# test-set-eval-figures — 测试集评估图集
+
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Why
 
 `docs/database/model_figure.md`、`docs/web_page/evaluate.md`、`docs/api/figures.md` 已定义「测试集评估看板」的图索引与明细展示，但数据侧尚未实现：没有 `model_figure` 表数据、没有按模型拆分的图，`figure_type` 枚举也缺少 JIT 缺陷预测最核心的 effort-aware 曲线。本次补齐数据侧交付物。

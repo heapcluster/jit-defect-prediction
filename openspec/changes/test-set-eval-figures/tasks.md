@@ -1,9 +1,11 @@
 # test-set-eval-figures — 任务清单
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > 提案：`proposal.md` ｜ 规格：`specs/model-figure/spec.md`
 > 负责人：model 蒋励 ｜ 创建：2026-11-01
 > 关联需求：测试集评估图集；现行页面见 `docs/web_page/evaluate.md`
-> 状态：实现已交付，待按现行五表设计复核并归档
+> 当时状态：实现已交付，待按现行五表设计复核并归档
 
 ## 1. 规格与文档
 

@@ -1,5 +1,7 @@
 # 附加功能 — 设计要点
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## 缺陷可视化定位
 - 数据源：复用 `python -m pipelines.expert.predict` 产出的 `prediction_result.csv` 与 SHAP 归因结果。
 - 前端：提交详情页在「风险分 + SHAP 归因」区下方新增「定位」子页，按文件聚合 SHAP 绝对值，

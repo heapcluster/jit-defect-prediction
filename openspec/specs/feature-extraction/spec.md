@@ -1,5 +1,7 @@
 # feature-extraction Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 把样本集中的每次提交转为 Kamei 14 项特征向量，供模型训练与在线 expert 推理消费。当前落库字段见 `docs/database/commit_feature.md`，在线列序见 `data_model/pipelines/expert/models/feature_order.txt`；运行统计须由本次生成的报告证明。
 

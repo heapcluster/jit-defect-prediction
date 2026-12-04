@@ -1,5 +1,7 @@
 # 公开缺陷数据集加载与质量治理（回应课程附加功能 (3)）
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > Sprint 2 启动 ｜ 起草 2026-10-13 ｜ 起草人 蒋励（模型线负责人）
 > 关联契约：`docs/database/README.md`（契约一）、`docs/database/commit_feature.md`（契约二）
 > 关联变更：本 change **顶替** `feature-addons-sprint3` 中的 G1-3。

@@ -1,5 +1,7 @@
 # query-api Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 
 定义当前提交查询的只读行为。接口字段和筛选参数以 `docs/api/commits.md` 为准；模型级联清单见 `docs/api/models.md`。

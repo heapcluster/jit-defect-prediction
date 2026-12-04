@@ -1,5 +1,7 @@
 # model-training Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 把带标签样本集训练成可用的 JIT 缺陷预测模型：按 `committed_at` 时间序切分，`expert`、`semantic` 两条分类器线各按默认集合训练 8 个分类器，产出 Effort-unaware 与 Effort-aware 两类评估指标，全部结果可复现。模型线总览见 `docs/overview.md` 与 `docs/project-structure.md`。
 

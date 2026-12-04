@@ -1,5 +1,7 @@
 # ui Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 
 规定当前七页 Web 界面的共同边界。每页的字段和交互细节分别以 `docs/web_page/` 为准，接口以 `docs/api/` 为准。

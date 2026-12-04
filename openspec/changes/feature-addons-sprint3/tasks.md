@@ -1,9 +1,11 @@
 # feature-addons-sprint3 — 任务清单
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/defect-visualization/spec.md`、`specs/fix-suggestion/spec.md`
 > 负责人：跨线（蒋励统稿） ｜ 创建：2026-10-11
 > 关联需求：G1-1 / G1-2（G1-3 / G1-4 已移出）
-> 状态：进行中（以任务勾选和证据为准）
+> 当时状态：进行中（以任务勾选和证据为准）
 
 ## 1. 立项与看板
 - [x] 1.1 看板新增 Sprint 3 两行（缺陷可视化定位 `reczz28LeOxoj2h2` / 高质量修复建议 `reczz28LeOxolfuA`），「规格变更或任务」列填 `feature-addons-sprint3`，可点开；迭代=Sprint 3、状态=未开始、优先级=中

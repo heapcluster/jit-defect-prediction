@@ -1,9 +1,11 @@
 # semantic-feature-mainline — 任务清单
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/semantic-features/spec.md`
 > 负责人：model 蒋励 ｜ 创建：2026-10-13
 > 关联需求：C1-1（特征工程）/ C2-1（模型训练）/ A2-3（两类评估指标）—— 语义特征为 C1-1 的新增特征路线
-> 状态：进行中（Sprint 2 启动，Sprint 1 收口后立即开工）
+> 当时状态：进行中（Sprint 2 启动，Sprint 1 收口后立即开工）
 
 ## 1. 立项与规格同步（跨线：苏哲勋看板 / 蒋励统稿）
 - [ ] 1.1 本 change 进 `openspec/changes/semantic-feature-mainline/`（propose → apply），看板「规格变更或任务」列可点回

@@ -1,5 +1,7 @@
 # ci-quality-gate Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 
 用一个稳定的 `CI` 检查报告当前提交的基础运行结果；检查范围由变更文件选择，纯文档 PR 不执行不相关的业务测试。

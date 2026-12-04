@@ -1,3 +1,5 @@
+# model-coverage — 规格增量（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
+
 ## MODIFIED Requirements
 
 ### Requirement: 交付模型 MUST 保持不变
