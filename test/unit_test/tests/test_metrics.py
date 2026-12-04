@@ -1,12 +1,11 @@
 # === AI 辅助说明 ===
 # 本文件共 5 条测试用例（参数化展开后统计）
-# [AI生成]：3 条（用例骨架与参数化数据由大模型生成，人工逐条复核断言后原样采纳）
-# [AI生成-人工修改]：2 条（人工补充零预测列的 precision/recall 边界与混合指标名断言，
-#   并修正"空数组"与实际用例内容不符的注释）
+# [AI生成]：3 条（AI 写的骨架，人工核对后原样保留）
+# [AI生成-人工修改]：2 条（人工补了"一个正样本都没有"的场景，并改正了写错的注释）
 # [手写]：0 条
 # 使用工具：CodeBuddy（Claude Opus 6）
 # 提示词见：prompts/unit_backend_metrics_predict_01.md
-# 人工审核：2026-12-03 逐条对照 metrics.py 复核，记录见 ../review_record.md
+# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 """预测评估指标单元测试。"""
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ def test_binary_predictions_uses_inclusive_threshold():
 
 
 # [AI生成-人工修改] 正常输入：核心分类指标数值正确
-# 人工修改：补充"无正类预测"时的零除边界（zero_division=0 必须给出 0 而非异常）。
+# 人工补了"一个正样本都没有"的场景：几个指标应该给 0，不能抛异常。
 def test_compute_metrics_returns_expected_values():
     y_true = [0, 1, 1, 0]
     y_score = [0.1, 0.9, 0.4, 0.2]
@@ -57,7 +56,7 @@ def test_confusion_counts_tn_fp_fn_tp():
 
 
 # [AI生成-人工修改] 异常输入：未识别的指标名被跳过，合法指标仍正常返回
-# 人工修改：原注释写的是"空数组"，与实际用例（未知指标名）不符，按实际行为改正并补断言。
+# 原注释写的是"空数组"，实际测的是指标名不认识，已改正并补断言。
 def test_compute_metrics_ignores_unknown_metric_names():
     assert compute_metrics([0, 1], [0.2, 0.8], 0.5, ["unknown"]) == {}
     assert compute_metrics([0, 1], [0.2, 0.8], 0.5, ["accuracy", "unknown"]) == {"accuracy": 1.0}

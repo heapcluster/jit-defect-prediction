@@ -64,7 +64,7 @@ test/
 
 使用的 AI 工具：CodeBuddy（Claude Opus 6）。
 
-AI 辅助说明：单元测试用例骨架、参数化数据、Mock/Stub 配置与覆盖率脚本由 AI 辅助生成，核心断言已由负责人逐条人工复核并更新来源标签（记录见 `test/unit_test/review_record.md`）；提示词按模块归档于 `test/unit_test/prompts/`。本机离线未安装 pytest-cov，覆盖率报告使用 Python 标准库 trace 生成。
+AI 辅助说明：单元测试的用例骨架和假数据是用 AI 生成的，关键断言已经人工逐条对着源码核过并改好，过程记在 `test/unit_test/review_record.md`；提示词按模块存在 `test/unit_test/prompts/`。这台机器离线装不上 pytest-cov，覆盖率报告是用 Python 自带的工具统计的。
 
 ## 来源标注要求
 

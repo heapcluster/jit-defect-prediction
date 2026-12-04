@@ -6,16 +6,16 @@
 
 ## 范围与被测模块
 
-| 模块 | 被测文件 | 核心函数 | 用例数 | 行覆盖率 |
+| 模块 | 被测文件 | 测了什么 | 用例数 | 行覆盖率 |
 |---|---|---|---:|---:|
-| 数据校验与预处理 | `backend/app/services/validation.py` | `parse_time_utc`、`parse_bool`、`label_int`、`author_timestamp`、`normalize_table`、`detect_line`、`expected_columns`、`normalize_feature_rows` | 24 | 91.38% |
-| 数据清洗 | `backend/app/services/clean.py` | `_stats`、`_normalize_operations`、`_dedup`、`_to_float`、`_missing`、`_quantile`、`_outlier`、`_label`、`_balance`、`_apply` | 24 | 92.65% |
-| 通用工具 | `backend/app/utils.py` | `is_commit_hash`、`valid_name`、`safe_filename`、`sha256_hex`、`canonical_json`、`loads`、`dumps` | 12 | 未纳入函数统计 |
-| 特征提取 | `data_model/features.py` | `_is_fix`、`_subsystem`、`_entropy`、`_History.update`、`_History.recent_count`、`_features_from_state`、`feature_vector` | 14 | 100% |
-| SZZ 打标 | `data_model/szz.py` | `_removed_ranges`、`introducing_commits`、`label_commits` | 6 | 95.35% |
-| 评估指标 | `data_model/metrics.py` | `binary_predictions`、`compute_metrics`、`confusion` | 5 | 100% |
-| 预测逻辑 | `backend/app/services/predict.py` | `_features`、`_feature_count`、`preflight`、`run_predict`、`public_row` | 12 | 82.65% |
-| 前端纯函数 | `frontend/src/utils/format.js` | `statusType`、`formatTime`、`formatPercent`、`formatNumber`、`maskHash`、`shortId`、`errorDetailText`、`humanError` | 9 | 未纳入 Python trace |
+| 数据校验与预处理 | `backend/app/services/validation.py` | 时间解析、布尔标签、时间戳一致性、表头和数据集规范化 | 24 | 91.38% |
+| 数据清洗 | `backend/app/services/clean.py` | 去重、缺失值、异常值、标签过滤、样本平衡 | 24 | 92.65% |
+| 通用工具 | `backend/app/utils.py` | 提交哈希、名称、文件名、哈希计算和 JSON 读写 | 12 | 未纳入函数统计 |
+| 特征提取 | `data_model/features.py` | 修复关键词、路径归类、熵、14 维特征计算 | 14 | 100% |
+| SZZ 打标 | `data_model/szz.py` | 删除行区间、引入提交回溯、样本打标 | 6 | 95.35% |
+| 评估指标 | `data_model/metrics.py` | 阈值判定、准确率等指标、混淆矩阵 | 5 | 100% |
+| 预测逻辑 | `backend/app/services/predict.py` | 特征列、模型校验、预检、预测流程、结果展示 | 12 | 82.65% |
+| 前端纯函数 | `frontend/src/utils/format.js` | 状态、时间、百分比、数字、哈希缩写、错误提示 | 9 | 未纳入 Python trace |
 
 - 后端用例：97 条，全部通过。
 - 前端用例：9 条，全部通过。
@@ -27,20 +27,20 @@
 
 | 路径 | 内容 |
 |---|---|
-| `tests/test_*.py` | 后端 pytest 测试代码，文件头含来源标注 |
-| `tests/format.test.mjs` | 前端纯函数测试代码，文件头含来源标注 |
-| `tests/helpers.py` | 测试数据构造器与 JobContext / Session Stub |
-| `conftest.py` | 路径注入与 Git / GitOps Stub |
-| `pytest.ini` | 本目录专用 pytest 配置 |
-| `coverage_run.py` | 覆盖率统计与 HTML/JSON/TXT/PDF 报告生成脚本 |
-| `coverage_report/` | 覆盖率报告产物 |
+| `tests/test_*.py` | 后端 pytest 测试代码，文件头写了来源 |
+| `tests/format.test.mjs` | 前端测试代码，文件头写了来源 |
+| `tests/helpers.py` | 测试数据构造，以及假的任务上下文和数据库会话 |
+| `conftest.py` | 路径设置，以及 Git 的假实现 |
+| `pytest.ini` | pytest 配置 |
+| `coverage_run.py` | 覆盖率统计和报告生成脚本 |
+| `coverage_report/` | 覆盖率报告 |
 | `prompts/` | AI 提示词归档 |
-| `review_record.md` | 人工审核与复核记录（逐条核对依据、问题清单、复跑结果） |
-| `run_all.ps1` | 一键执行全部测试并生成覆盖率报告 |
+| `review_record.md` | 人工审核记录：发现的问题、核对依据、重跑结果 |
+| `run_all.ps1` | 一键跑完所有测试并生成报告 |
 
 ## 用例来源统计
 
-这批用例由 CodeBuddy（Claude Opus 6）生成骨架、参数化数据和 Mock 配置，之后由人工逐条审核：核对每条断言与被测源码实现是否一致，改掉不成立或不可靠的用例，再补齐 AI 漏掉的边界与异常分支。下表是审核后的最终口径。
+用例骨架和假数据由 CodeBuddy（Claude Opus 6）生成，之后我逐条对着源码看了一遍：期望值算得对不对、断言有没有测到点上、换台机器会不会跑不过。有问题的改掉了，漏掉的边界补上了。下表是审核之后的最终口径。
 
 | 模块 | 用例总数 | AI 生成 | AI 生成-人工修改 | 手写 |
 |---|---:|---:|---:|---:|
@@ -54,19 +54,18 @@
 | 前端纯函数 | 9 | 8 | 1 | 0 |
 | **合计** | **106** | **81** | **20** | **5** |
 
-- AI 生成用例（含人工修改后采纳）101 条，占 95.3%；其中原样采纳 81 条，采纳率 76.4%。
-- 人工新增 5 条，都落在 AI 原先没覆盖的分支上：`_quantile` 分位插值、`recent_count` 的 90 天窗口、RAW_KAMEI 表头辅助列剥离、blame 失败跳过、模型类型非法。
-- 提示词归档：`prompts/` 下 5 个 Markdown 文件，按模块拆开存，末尾的“人工审核与修改记录”已按实际审核结果填写。
-- 审核与复核过程：逐条核对依据、发现的问题清单（11 项）、修改明细和复跑结果都记在 `review_record.md`。
+- AI 用例一共 101 条，其中 81 条原样采纳，采纳率 76.4%，不是照单全收。
+- 自己写了 5 条，都是 AI 完全没覆盖的地方：分位数插值、90 天窗口边界、公开表头去辅助列、提交回溯失败、模型类型填错。
+- 提示词按模块存在 `prompts/` 里，共 5 份，末尾都写了实际审核结果。
+- 发现的问题（11 处）、怎么核对的、重跑结果都记在 `review_record.md`。
 
 ### 审核改了什么
 
-| 类型 | 说明 | 涉及数量 |
-|---|---|---:|
-| 修正不成立的用例 | `naive_datetime` 用例在 UTC 机器上会误判通过，改成跨时区稳定；`semantic_vector_column` 用例实际没触达语义线分支，改用 `f_0001` | 2 |
-| 补核心断言 | "不覆盖已有标签"没被真正验证、落盘 `threshold` 取值没断言、零预测时 precision 边界缺、非法配置只查错误码不查文案 | 4 |
-| 补边界用例 | `maskHash` 的 12/13 位边界、`safe_filename` 的 120 字符截断、`_quantile` 插值、`recent_count` 90 天窗口 | 4 |
-| 修文档口径 | 文件头统计数与实际用例数不符、注释与用例内容不符 | 8 个文件 |
+- **两条用例换台机器就会挂**：时间用例在 UTC 机器上会误判通过，改成任何时区都成立的数据；打标用例注释说"不覆盖已有标签"，其实根本没走到那个判断，补成两个修复提交指向同一处。
+- **三条用例看着在测、其实没测到点上**：清洗用例填错了列名、指标用例注释和用例内容对不上、预测用例只检查了有没有阈值这一列却没检查值。都改了。
+- **九条非法输入只检查"报错了"**：现在每条都核对具体报的是什么错。
+- **补了边界和漏掉的分支**：文件名截断、哈希缩写分界、一个正样本都没有、只看最近 90 天、分位数插值等。
+- **文档口径统一**：8 个测试文件的开头统计和注释都跟实际对上了。
 
 ## 运行命令
 
@@ -95,4 +94,4 @@ python -m pytest -q --cov=app --cov=../data_model --cov-report=html:../test/unit
 
 ## 环境说明
 
-本机是 Python 3.12.9 + pytest 9.1.1，数值计算依赖 numpy 2.5.3 和 scikit-learn 1.9.1。因为这台机器离线，`pytest-cov` 装不上，所以覆盖率报告是用 Python 自带的 `trace` 跑出来的；统计范围只算核心被测函数，没有把需要数据库或网络的集成型函数混进来。前端测试直接用 Node 24 自带的 `node:test`，不依赖 Vitest 配置，省得再装插件。
+本机是 Python 3.12.9 加 pytest 9.1.1，数值计算用 numpy 2.5.3 和 scikit-learn 1.9.1。机器离线，装不上 pytest-cov，覆盖率报告就用 Python 自带的工具跑出来了；统计只算核心被测函数，需要数据库或网络的没混进来。前端用 Node 24 自带的测试工具，不用额外装插件。

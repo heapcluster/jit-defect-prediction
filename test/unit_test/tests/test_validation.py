@@ -1,11 +1,11 @@
 # === AI 辅助说明 ===
 # 本文件共 24 条测试用例（参数化展开后统计）
-# [AI生成]：18 条（用例骨架与参数化数据由大模型生成，人工逐条复核断言后原样采纳）
-# [AI生成-人工修改]：5 条（人工修正时区相关测试数据，并补充 unlabeled 列契约断言）
-# [手写]：1 条（RAW_KAMEI 表头剥离分支由人工补充）
+# [AI生成]：18 条（AI 写的骨架，人工核对后原样保留）
+# [AI生成-人工修改]：5 条（人工改了时间测试数据，补了无标签表头的检查）
+# [手写]：1 条（公开表头去掉辅助列，人工补的用例）
 # 使用工具：CodeBuddy（Claude Opus 6）
 # 提示词见：prompts/unit_backend_validation_clean_01.md
-# 人工审核：2026-12-03 逐条对照 validation.py 复核，记录见 ../review_record.md
+# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 """数据契约与预处理校验单元测试。"""
 from __future__ import annotations
 
@@ -74,9 +74,9 @@ def test_author_timestamp_accepts_consistent_row():
     assert author_timestamp(valid_expert_row()) == TIMESTAMP
 
 
-# [AI生成-人工修改] 人工修正：原 naive_datetime 用例取 2024-01-02T00:00:00（无时区），
-# 在 UTC 机器上会与 TIMESTAMP 相等导致用例失败。改为相差一天的无时区时间，
-# 任何本地时区（最大 ±14h）下都必然与 UTC 时间戳不一致，断言的时区无关性由人工确认。
+# [AI生成-人工修改] 边界输入：时间戳和作者时间必须一致（人工改过测试数据）
+# 原来取的时间没写时区，在 UTC 机器上会误判通过。改成相差一天后，
+# 不管本机是什么时区，都判为不一致。
 @pytest.mark.parametrize(
     "overrides",
     [
@@ -167,7 +167,7 @@ def test_normalize_feature_rows_with_non_numeric_value_raises():
         normalize_feature_rows([{"ns": "not-a-number"}], "expert")
 
 
-# [AI生成-人工修改] 正常/异常：表头识别与预期列映射（人工补 expert 无标签列断言）
+# [AI生成-人工修改] 正常/异常：表头识别与预期列映射（人工补了无标签表头的检查）
 def test_detect_line_and_expected_columns():
     assert detect_line(list(EXPERT_COLUMNS)) == "expert"
     assert detect_line(list(SEMANTIC_COLUMNS)) == "semantic"

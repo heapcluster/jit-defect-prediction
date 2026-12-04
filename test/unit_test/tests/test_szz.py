@@ -1,11 +1,11 @@
 # === AI 辅助说明 ===
 # 本文件共 6 条测试用例（参数化展开后统计）
-# [AI生成]：4 条（用例骨架与 Git Stub 配置由大模型生成，人工逐条复核断言后原样采纳）
-# [AI生成-人工修改]：1 条（人工补充"已有标签不被后一个修复提交覆盖"的核心断言）
-# [手写]：1 条（blame 抛 GitCommandError 时跳过该区间的异常分支由人工补充）
+# [AI生成]：4 条（AI 写的骨架，人工核对后原样保留）
+# [AI生成-人工修改]：1 条（人工补了"已有标签不被覆盖"的检查）
+# [手写]：1 条（提交查询失败时该怎么处理，人工补的用例）
 # 使用工具：CodeBuddy（Claude Opus 6）
 # 提示词见：prompts/unit_backend_features_predict_01.md
-# 人工审核：2026-12-03 逐条对照 szz.py 复核，记录见 ../review_record.md
+# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 """SZZ 打标单元测试（Git 仓库使用 Stub，禁止访问真实仓库）。"""
 from __future__ import annotations
 
@@ -91,8 +91,7 @@ def test_introducing_commits_returns_empty_for_invalid_or_root_commit():
 
 
 # [AI生成-人工修改] 正常/边界：只对样本内提交打标且不覆盖已有标签
-# 人工修改：原来的用例只有单个修复提交，无法验证"已有标签不被覆盖"这句注释，
-# 现改为两个修复提交都回溯到同一引入提交，断言标签保留首个修复提交。
+# 人工改成两个修复提交指向同一处，确认已有标签不会被后一个覆盖。
 def test_label_commits_marks_bug_inducing_commits(monkeypatch):
     second_fix = "1" * 40
     monkeypatch.setattr(

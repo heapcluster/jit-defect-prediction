@@ -25,10 +25,9 @@
 生成了 3 个测试文件：用 Stub commit/history 验证 14 维专家特征计算；用 FakeRepo/FakeGit 验证 SZZ 回溯与打标；用 Mock Session、Mock 模型与 Mock 推理验证预测预检、阈值判定、风险分数范围与统一错误包装。
 
 ## 人工审核与修改记录
-- 审核结果：修改后采纳（2026-12-03 逐条对照 `features.py`、`szz.py`、`predict.py` 复核）
-- 修改内容：
-  - `test_features.py`：逐个核对 14 维特征输出（`ns/nd/nf/la/ld/lt/fix/ndev/age/nuc/exp/rexp/sexp`）与 `_features_from_state` 实现一致，确认 `_History` 只喂入前序提交；新增 `recent_count` 的 90 天窗口右边界用例。
-  - `test_szz.py`：原用例注释写"不覆盖已有标签"但只给 1 个修复提交，未触发 `is_bug_inducing == 0` 判断，改为两个修复提交回溯到同一引入提交并断言保留首个；新增 blame 抛 `GitCommandError` 时跳过的异常分支用例。
-  - `test_predict.py`：见 `unit_backend_metrics_predict_01.md`。
-- 弃用原因：无。
-- 详见：`../review_record.md` 第 3.4–3.5 节、问题清单 R-04/R-11。
+- 审核结果：修改后采纳。2026-12-03 逐条对着源码核了一遍。
+- 改了什么：
+  - 特征提取：14 个值一项一项对过，并确认历史里只放了当前提交之前的内容；补了只看最近 90 天时的窗口边界用例。
+  - SZZ 打标：注释说"不覆盖已有标签"，原来只给一个修复提交根本测不到，改成两个修复提交指向同一处；补了提交查询失败时应该跳过的用例。
+  - 预测部分的修改见另一份提示词归档。
+- 没有弃用的用例。详细过程见 `../review_record.md`。

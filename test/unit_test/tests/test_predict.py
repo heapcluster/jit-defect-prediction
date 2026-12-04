@@ -1,11 +1,11 @@
 # === AI 辅助说明 ===
 # 本文件共 12 条测试用例（参数化展开后统计）
-# [AI生成]：10 条（用例骨架与 Mock 配置由大模型生成，人工逐条复核核心预测断言后原样采纳）
-# [AI生成-人工修改]：1 条（人工补充输出行 threshold 列取值与请求阈值一致的断言）
-# [手写]：1 条（模型类型非法的预检分支由人工补充）
+# [AI生成]：10 条（AI 写的骨架，人工核对后原样保留）
+# [AI生成-人工修改]：1 条（人工补了落盘阈值取值的检查）
+# [手写]：1 条（模型类型填错时的预检，人工补的用例）
 # 使用工具：CodeBuddy（Claude Opus 6）
 # 提示词见：prompts/unit_backend_metrics_predict_01.md
-# 人工审核：2026-12-03 逐条对照 predict.py 复核，记录见 ../review_record.md
+# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 """模型预测逻辑单元测试（数据库、模型文件与推理全部 Mock）。"""
 from __future__ import annotations
 
@@ -143,7 +143,7 @@ def test_public_row_normalizes_types_and_missing_values():
 
 
 # [AI生成-人工修改] 正常输入：阈值判定、风险分数范围与汇总数量正确
-# 人工修改：补充 threshold 列落盘取值断言（原来只断言列名存在，没有断言取值）。
+# 人工补了落盘阈值的取值检查，原来只看了有没有这一列。
 def test_run_predict_applies_threshold_and_isolates_dependencies(monkeypatch, tmp_path):
     captured: dict = {}
     _patch_run_dependencies(monkeypatch, tmp_path, [0.49, 0.75], captured)
