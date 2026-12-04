@@ -92,32 +92,61 @@ def read_table(path: Path) -> tuple[list[str], list[dict]]:
     return columns, rows
 
 
+_BINARY_COLUMNS = {"fix", "contains_bug", "is_bug_inducing", "predicted_label", "actual_label"}
+_INT_COLUMNS = {"author_date_unix_timestamp"}
+
+
+def _cell(name: str, value) -> object:
+    if name in _BINARY_COLUMNS:
+        if isinstance(value, bool):
+            return int(value)
+        if isinstance(value, (int, float)) and value in (0, 1):
+            return int(value)
+        text = str(value).strip().lower()
+        if text in ("true", "1", "1.0"):
+            return 1
+        if text in ("false", "0", "0.0"):
+            return 0
+    if name in _INT_COLUMNS:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return value
+        if number.is_integer():
+            return int(number)
+    return value
+
+
+def _ordered_row(columns: list[str], row: dict) -> dict:
+    return {name: _cell(name, row.get(name, "")) for name in columns}
+
+
 def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         for row in rows:
-            writer.writerow({name: row.get(name, "") for name in columns})
+            writer.writerow(_ordered_row(columns, row))
 
 
 def write_excel(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    frame = pd.DataFrame([{name: row.get(name, "") for name in columns} for row in rows], columns=columns)
+    frame = pd.DataFrame([_ordered_row(columns, row) for row in rows], columns=columns)
     frame.to_excel(path, index=False, engine="openpyxl")
 
 
 def table_bytes(columns: list[str], rows: list[dict], fmt: str) -> bytes:
     if fmt == "excel":
         buffer = io.BytesIO()
-        frame = pd.DataFrame([{name: row.get(name, "") for name in columns} for row in rows], columns=columns)
+        frame = pd.DataFrame([_ordered_row(columns, row) for row in rows], columns=columns)
         frame.to_excel(buffer, index=False, engine="openpyxl")
         return buffer.getvalue()
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=columns, extrasaction="ignore")
     writer.writeheader()
     for row in rows:
-        writer.writerow({name: row.get(name, "") for name in columns})
+        writer.writerow(_ordered_row(columns, row))
     return ("\ufeff" + buffer.getvalue()).encode("utf-8")
 
 
