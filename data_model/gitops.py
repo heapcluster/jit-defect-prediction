@@ -54,14 +54,17 @@ def cache_dir(info: dict) -> Path:
 def _proxy_env() -> dict:
     import os
 
-    proxy = os.getenv("GIT_PROXY", "").strip()
-    if not proxy:
-        return {}
-    return {
-        "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy,
-        "http_proxy": proxy, "https_proxy": proxy,
-        "GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "30",
+    env = {
+        "GIT_HTTP_LOW_SPEED_LIMIT": "1000",
+        "GIT_HTTP_LOW_SPEED_TIME": "30",
     }
+    proxy = os.getenv("GIT_PROXY", "").strip()
+    if proxy:
+        env.update({
+            "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy,
+            "http_proxy": proxy, "https_proxy": proxy,
+        })
+    return env
 
 
 def ensure_repo(info: dict, update: bool = True) -> Repo:

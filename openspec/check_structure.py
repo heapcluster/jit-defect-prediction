@@ -36,6 +36,41 @@ LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 REQUIREMENT = re.compile(r"^### Requirement: (.+)$", re.MULTILINE)
 DOC_TOKEN = re.compile(r"`(docs/[^`\n]+)`")
 
+# 文档体系重构（中文目录）后，历史 openspec 仍引用旧路径；检查器按改名映射解析，
+# 不改动归档文本本身。映射目标必须真实存在，否则仍报缺失。
+LEGACY_DOC_ALIASES = {
+    "docs/api/README.md": "docs/接口/index.md",
+    "docs/database/README.md": "docs/数据库/index.md",
+    "docs/web_page/README.md": "docs/界面/index.md",
+    "docs/overview.md": "docs/index.md",
+    "docs/project-structure.md": "docs/约束/directories.md",
+    "docs/database/model_figure.md": "docs/数据库/evaluation_figure.md",
+    "docs/api/models.md": "docs/接口/storage.md",
+    "docs/api/figures.md": "docs/接口/evaluate.md",
+    "docs/api/sync.md": "docs/接口/collect.md",
+    "docs/api/health.md": "docs/接口/conventions.md",
+    "docs/api/commits.md": "docs/接口/datasets.md",
+    "docs/web_page/evaluate.md": "docs/界面/模型评估页.md",
+    "docs/web_page/model_performance.md": "docs/界面/模型评估页.md",
+    "docs/web_page/predict_detail.md": "docs/界面/预测详情页.md",
+    "docs/web_page/storage.md": "docs/界面/数据存储页.md",
+    "docs/web_page/collect.md": "docs/界面/数据收集页.md",
+}
+LEGACY_DOC_PREFIXES = (
+    ("docs/database/", "docs/数据库/"),
+    ("docs/api/", "docs/接口/"),
+    ("docs/web_page/", "docs/界面/"),
+)
+
+
+def resolve_legacy_doc(token: str) -> str:
+    if token in LEGACY_DOC_ALIASES:
+        return LEGACY_DOC_ALIASES[token]
+    for old, new in LEGACY_DOC_PREFIXES:
+        if token.startswith(old):
+            return new + token[len(old):]
+    return token
+
 
 def check_headings(text: str, headings: tuple[str, ...], source: Path) -> list[str]:
     positions = [text.find(heading) for heading in headings]
@@ -57,7 +92,7 @@ def checked_paths(block: str) -> list[str]:
             continue
         if ":" in token:
             token = token.split(":", 1)[0]
-        if not (ROOT / token).exists():
+        if not (ROOT / resolve_legacy_doc(token)).exists():
             result.append(token)
     return sorted(set(result))
 
@@ -121,7 +156,7 @@ def check_doc_references(path: Path) -> list[str]:
             candidate = token.split("#", 1)[0].split("§", 1)[0].strip().rstrip("/")
             if any(char in candidate for char in "*<>|{} []"):
                 continue
-            if not (ROOT / candidate).exists():
+            if not (ROOT / resolve_legacy_doc(candidate)).exists():
                 errors.append(f"{path}:{number}: missing docs path {token}")
     return errors
 
