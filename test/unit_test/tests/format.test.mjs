@@ -1,11 +1,11 @@
 // === AI 辅助说明 ===
 // 本文件共 9 条测试用例（参数化断言按用例统计）
-// [AI生成]：8 条（用例骨架与参数化数据由大模型生成，人工逐条复核断言后原样采纳）
-// [AI生成-人工修改]：1 条（人工补充 maskHash 的 head+4 截断边界：12 位不截断、13 位截断）
+// [AI生成]：8 条（AI 写的骨架，人工核对后原样保留）
+// [AI生成-人工修改]：1 条（人工补了哈希缩写的截断分界：12 位不动、13 位截断）
 // [手写]：0 条
 // 使用工具：CodeBuddy（Claude Opus 6）
 // 提示词见：prompts/unit_frontend_format_01.md
-// 人工审核：2026-12-03 逐条对照 format.js 复核，记录见 ../review_record.md
+// 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -35,7 +35,7 @@ describe('format helpers', () => {
     assert.equal(formatNumber(undefined), '—')
   })
 
-  // [AI生成-人工修改] 正常/边界：长哈希截断与短哈希原样返回（人工补 12/13 位边界）
+  // [AI生成-人工修改] 正常/边界：长哈希截断与短哈希原样返回（人工补了截断分界）
   it('masks long commit hashes only', () => {
     assert.equal(maskHash('a'.repeat(40), 8), 'aaaaaaaa…')
     assert.equal(maskHash('a'.repeat(12), 8), 'aaaaaaaaaaaa')

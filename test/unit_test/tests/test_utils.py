@@ -1,11 +1,11 @@
 # === AI 辅助说明 ===
 # 本文件共 12 条测试用例（参数化展开后统计）
-# [AI生成]：11 条（用例骨架与参数化数据由大模型生成，人工逐条复核断言后原样采纳）
-# [AI生成-人工修改]：1 条（人工补充 safe_filename 的 120 字符截断与首尾空白边界）
+# [AI生成]：11 条（AI 写的骨架，人工核对后原样保留）
+# [AI生成-人工修改]：1 条（人工补了文件名长度上限的检查）
 # [手写]：0 条
 # 使用工具：CodeBuddy（Claude Opus 6）
 # 提示词见：prompts/unit_backend_validation_clean_01.md
-# 人工审核：2026-12-03 逐条对照 utils.py 复核，记录见 ../review_record.md
+# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 """通用工具函数单元测试。"""
 from __future__ import annotations
 

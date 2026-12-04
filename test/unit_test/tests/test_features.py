@@ -1,11 +1,11 @@
 # === AI 辅助说明 ===
 # 本文件共 14 条测试用例（参数化展开后统计）
-# [AI生成]：13 条（用例骨架与 Git Stub 配置由大模型生成，人工逐条复核断言后原样采纳）
+# [AI生成]：13 条（AI 写的骨架，人工核对后原样保留）
 # [AI生成-人工修改]：0 条
-# [手写]：1 条（_History.recent_count 的 90 天窗口边界由人工补充）
+# [手写]：1 条（90 天历史窗口的边界，人工补的用例）
 # 使用工具：CodeBuddy（Claude Opus 6）
 # 提示词见：prompts/unit_backend_features_predict_01.md
-# 人工审核：2026-12-03 逐条对照 features.py 复核，记录见 ../review_record.md
+# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
 """特征提取纯逻辑单元测试（Git 依赖全部 Stub）。"""
 from __future__ import annotations
 
