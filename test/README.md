@@ -4,6 +4,34 @@
 
 > `test/docs/软件缺陷预测系统测试考核说明.md` 是只读依据，禁止修改。原 PDF 讲义已转换为 `test/docs/` 下的 Markdown，PDF 原件已移除。
 
+## 系统测试与验收交付位置
+
+提交到飞书小组文件夹时，`system_test/`、`acceptance_test/` 与组员负责的 `unit_test/`、`integration_test/` 平级。本说明放在小组文件夹根目录。考核及提交要求见[考核说明](docs/软件缺陷预测系统测试考核说明.md)第 4.3、5.3 和 8 节。
+
+### 系统测试
+
+| 交付物 | 文件或目录 | 当前状态 |
+| --- | --- | --- |
+| 系统测试计划 | [test_plan.md](system_test/test_plan.md) | 已整理范围和环境，人工策略与风险待填写 |
+| 系统测试用例 | [test_cases.xlsx](system_test/test_cases.xlsx) | 已录入 29 项、执行状态和可核实的来源 |
+| Bug 清单 | [bug_list.xlsx](system_test/bug_list.xlsx) | 已录入 ST-BUG-01 的来源、人工复测结果和截图路径 |
+| 性能测试报告 | [performance/performance_report.md](system_test/performance/performance_report.md) | 已归档性能冒烟、Locust 两档报告与截图，组内性能门槛待确认 |
+| 系统测试总结 | [summary_report.md](system_test/summary_report.md) | 已补录用例统计和缺陷事实，人工结论待填写。参见[系统实测记录](system_test/2026-12-04-execution.md) |
+| 系统执行证据 | [执行证据索引](system_test/execution_records/README.md) | 原始日志、复现样本、缺陷和复测截图已按日期放置 |
+| 提示词归档 | [prompts/](system_test/prompts/) | 已归档可核实的提示词，原消息日期、其他提示词和人工审核记录待核对 |
+
+### 验收测试
+
+| 交付物 | 文件或目录 | 当前状态 |
+| --- | --- | --- |
+| 验收测试方案 | [acceptance_plan.md](acceptance_test/acceptance_plan.md) | 已整理范围和考核条件，验收人、正式检验集及门槛待确认 |
+| 验收测试用例 | [acceptance_cases.xlsx](acceptance_test/acceptance_cases.xlsx) | 已录入 30 项及来源，阶段状态和正式判定见各自列 |
+| 需求追溯 | [requirements_trace.md](acceptance_test/requirements_trace.md) | 在候选版本中定位条款及需要补验的范围 |
+| 验收执行证据 | [execution_records/](acceptance_test/execution_records/README.md) | 现有截图、导出文件和任务记录已归档，缺失证据按用例补齐 |
+| 缺陷遗留评估 | [defect_residual.md](acceptance_test/defect_residual.md) | 已归集缺陷、影响、证据和复测要求，负责人及修复提交待登记 |
+| 验收测试总结 | [acceptance_report.md](acceptance_test/acceptance_report.md) | 已补录分组执行统计和实测事实，人工结论待填写。参见[验收实测记录](acceptance_test/2026-12-04-execution.md) |
+| 提示词归档 | [prompts/](acceptance_test/prompts/) | 已归档可核实的提示词，原消息日期、其他提示词和人工审核记录待核对 |
+
 ## 目录结构
 
 ```text
@@ -53,18 +81,20 @@ test/
 | 系统测试 | 30% | 端到端业务流程与非功能质量 |
 | 验收测试 | 20% | 从用户视角确认系统可交付 |
 
-## AI 使用情况统计（待填写）
+## 测试用例及来源统计
 
 | 测试类型 | 用例总数 | AI 生成 | AI 生成-人工修改 | 手写 |
 |---|---:|---:|---:|---:|
 | 单元测试 | 106 | 81 | 20 | 5 |
-| 集成测试 | — | — | — | — |
-| 系统测试 | — | — | — | — |
-| 验收测试 | — | — | — | — |
+| 集成测试 | 156 | 138 | 13 | 5 |
+| 系统测试 | 29 | 29 | 0 | 0 |
+| 验收测试 | 30 | 30 | 0 | 0 |
 
-使用的 AI 工具：CodeBuddy（Claude Opus 6）。
+使用的 AI 工具包括 CodeBuddy（Claude Opus 6）和 ChatGPT（Codex）。
 
 AI 辅助说明：单元测试的用例骨架和假数据是用 AI 生成的，关键断言已经人工逐条对着源码核过并改好，过程记在 `test/unit_test/review_record.md`；提示词按模块存在 `test/unit_test/prompts/`。这台机器离线装不上 pytest-cov，覆盖率报告是用 Python 自带的工具统计的。
+
+集成测试的用例来源与人工复核见[集成测试说明](integration_test/README.md)。系统及验收测试使用 AI 辅助整理用例、复测脚本与证据，人工执行情况按各自证据索引登记。
 
 ## 来源标注要求
 
@@ -89,3 +119,5 @@ npm run test:unit
 ```
 
 系统测试、集成测试与验收测试的执行记录和截图放入对应目录。
+
+系统与验收测试的复验版本、人员分工、需要补交的证据见[收尾交接](acceptance_test/verification_handoff.md)。

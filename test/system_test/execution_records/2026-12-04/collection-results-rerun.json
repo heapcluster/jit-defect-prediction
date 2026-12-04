@@ -1,0 +1,17 @@
+[
+  {
+    "ids": "ST-08 / AT-19 (unsupported platform)",
+    "status": "pass",
+    "evidence": "仅支持 github.com / gitee.com 的公开仓库"
+  },
+  {
+    "ids": "ST-07 / AT-04 (precheck)",
+    "status": "fail",
+    "evidence": "AssertionError: POST /collect/precheck: expected 200, got 503 {\"code\":50301,\"message\":\"无法连接代码托管平台，请检查网络或代理后重试\",\"data\":{\"reason\":\"network_unavailable\",\"detail\":\"Cmd('git') failed due to: exit code(128)\\n  cmdline: git clone -v --no-single-branch -- https://github.com/pallets/itsdangerous.git [本地用户目录]\\\\.codex\\\\visualizations\\\\2026\\\\10\\\\10\\\\01a12583-8477-7041-96\",\"retry_after_seconds\":null}}"
+  },
+  {
+    "ids": "ST-07 / AT-04 (collection and exports)",
+    "status": "blocked",
+    "evidence": "KeyError: 'collect_input'"
+  }
+]

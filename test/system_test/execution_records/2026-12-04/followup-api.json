@@ -1,0 +1,307 @@
+{
+  "FIXTURE": {
+    "state": "pass",
+    "training": "job_ac9ee7bfea704d294c78fd870b8a0bc4",
+    "models": [
+      "expert-lr-ac9ee7bf",
+      "expert-dt-ac9ee7bf"
+    ],
+    "prediction": "job_9d6824bacccc6140d49016314ef6cca4",
+    "prediction_rows": 60,
+    "saved_evaluation": "eva_625ad8a76bdc351034d6d5504746f523"
+  },
+  "ST-11": {
+    "state": "partial",
+    "duplicate_job": "job_a3e316b7f219e73bc7fce8828d8712b6",
+    "duplicate_stage": "运行阶段提前拒绝，未到预期的保存校验",
+    "duplicate_message": "提交哈希重复，请先按 commit_hash 去重",
+    "duplicate_save_code": 40001,
+    "zero_positive_save_code": 40901,
+    "zero_positive_message": "结果正样本为 0，不可保存为可训练数据集",
+    "asset_count_before_and_after": 3
+  },
+  "ST-15": {
+    "state": "pass",
+    "job": "job_1a21981a1f25e90c076e41232ee23759",
+    "status": "cancelled",
+    "result_code": 40901,
+    "save_code": 40901
+  },
+  "ST-17": {
+    "state": "pass",
+    "duplicate_http": 422,
+    "duplicate_message": "提交哈希重复，请先按 commit_hash 去重",
+    "mismatch_http": 400,
+    "mismatch_message": "模型线与数据线不一致",
+    "mismatch_business_code": 40001,
+    "asset_count_before_and_after": 3
+  },
+  "ST-21": {
+    "state": "partial",
+    "observed": "接口已对照 A→B→A，待页面复核",
+    "sequence": [
+      {
+        "hash": "0000000000000000000000000000000000000001",
+        "risk_score": 0.03644,
+        "model": "expert-lr-ac9ee7bf",
+        "explanation": [
+          {
+            "feature": "fix",
+            "contribution": 0.019002,
+            "direction": "positive"
+          },
+          {
+            "feature": "ns",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "nd",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "nf",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "entrophy",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "la",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "ld",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "lt",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "ndev",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "age",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "nuc",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "exp",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "rexp",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "sexp",
+            "contribution": -0.012011,
+            "direction": "negative"
+          }
+        ],
+        "location": "该结果缺少仓库信息，无法定位"
+      },
+      {
+        "hash": "0000000000000000000000000000000000000002",
+        "risk_score": 0.33138,
+        "model": "expert-lr-ac9ee7bf",
+        "explanation": [
+          {
+            "feature": "ns",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "nd",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "nf",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "entrophy",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "la",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "ld",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "lt",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "ndev",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "age",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "nuc",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "exp",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "rexp",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "sexp",
+            "contribution": -0.009216,
+            "direction": "negative"
+          },
+          {
+            "feature": "fix",
+            "contribution": 0.0,
+            "direction": "positive"
+          }
+        ],
+        "location": "该结果缺少仓库信息，无法定位"
+      },
+      {
+        "hash": "0000000000000000000000000000000000000001",
+        "risk_score": 0.03644,
+        "model": "expert-lr-ac9ee7bf",
+        "explanation": [
+          {
+            "feature": "fix",
+            "contribution": 0.019002,
+            "direction": "positive"
+          },
+          {
+            "feature": "ns",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "nd",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "nf",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "entrophy",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "la",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "ld",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "lt",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "ndev",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "age",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "nuc",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "exp",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "rexp",
+            "contribution": -0.012011,
+            "direction": "negative"
+          },
+          {
+            "feature": "sexp",
+            "contribution": -0.012011,
+            "direction": "negative"
+          }
+        ],
+        "location": "该结果缺少仓库信息，无法定位"
+      }
+    ]
+  },
+  "AT-30": {
+    "state": "partial",
+    "wrong_order": {
+      "code": 42201,
+      "message": "表头与字段契约不一致",
+      "data": {
+        "mismatch": {
+          "column_index": 9,
+          "expected": "ns",
+          "actual": "nd"
+        }
+      }
+    },
+    "empty_label": {
+      "code": 42201,
+      "message": "数据行不符合契约",
+      "data": {
+        "invalid_rows": [
+          1
+        ]
+      }
+    },
+    "single_stats": [
+      6,
+      0
+    ],
+    "observed": "输入校验通过，浏览器状态恢复待核对"
+  }
+}

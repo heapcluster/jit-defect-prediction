@@ -1,0 +1,136 @@
+[
+  {
+    "ids": "ST-01 / ST-02 / AT-01 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "invalid_password": 40101,
+      "logged_out_cookie": 40101,
+      "accounts": "A/B"
+    }
+  },
+  {
+    "ids": "ST-03 / ST-N03 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "owner_readback": true,
+      "other_user_isolated": true,
+      "reset": true
+    }
+  },
+  {
+    "ids": "ST-10 / ST-06 / AT-03 / AT-06 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "upload_rows": 60,
+      "clean_rows": 60,
+      "job": "job_98d601d53e1cf728f6569d5679fe489a",
+      "dataset": "ds_48020deda27fec2ee92265f024fc231c",
+      "seconds": 0.593,
+      "when_saved": "explicit"
+    }
+  },
+  {
+    "ids": "ST-12 / ST-N03 / AT-07 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "wrong_order": {
+        "column_index": 9,
+        "expected": "ns",
+        "actual": "nd"
+      },
+      "bad_extension": 40001
+    }
+  },
+  {
+    "ids": "AT-22 (raw 27 columns)",
+    "status": "pass",
+    "evidence": {
+      "input_columns": 27,
+      "identified": "expert"
+    }
+  },
+  {
+    "ids": "ST-04 / ST-05 / AT-02 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "foreign_asset": 40401,
+      "foreign_download": 40401,
+      "own_download_size": 11196
+    }
+  },
+  {
+    "ids": "ST-13 / AT-08 / AT-25 (expert HTTP)",
+    "status": "pass",
+    "evidence": {
+      "job": "job_3aa2c9e482631127caa42301f93014b5",
+      "models": [
+        "expert-lr-3aa2c9e4",
+        "expert-dt-3aa2c9e4"
+      ],
+      "split": {
+        "train": 42,
+        "valid": 9,
+        "test": 9
+      },
+      "seconds": 1.11,
+      "test_set": "ds_6fe47f5908f691b1ac12fa4c31bad855",
+      "download_bytes": 2202
+    }
+  },
+  {
+    "ids": "ST-14 / AT-26 (split ratio)",
+    "status": "pass",
+    "evidence": "三段比例必须为正且合计 100"
+  },
+  {
+    "ids": "ST-16 / AT-10 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "job": "job_488b856db34bf5238650d78debcdef2a",
+      "total": 60,
+      "dataset": "ds_4b652ed6604d7233600dd9d471a0d1f9",
+      "seconds": 0.657,
+      "first_risk": 0.03644,
+      "csv_columns": 24
+    }
+  },
+  {
+    "ids": "ST-20 / AT-12 (no repository)",
+    "status": "pass",
+    "evidence": {
+      "job": "job_488b856db34bf5238650d78debcdef2a",
+      "commit": "0000000000000000000000000000000000000001",
+      "feature_count": 14,
+      "localization": "该结果缺少仓库信息，无法定位"
+    }
+  },
+  {
+    "ids": "ST-18 / AT-11 / AT-27 (threshold and independent save)",
+    "status": "pass",
+    "evidence": {
+      "threshold": 0.03644,
+      "score": 0.03644,
+      "label": 1,
+      "separate_ids": [
+        "ds_4b652ed6604d7233600dd9d471a0d1f9",
+        "ds_a60af527c5da5570db9fa55a8ed4a66f"
+      ],
+      "seconds": 0.64
+    }
+  },
+  {
+    "ids": "ST-22 / AT-13 / AT-14 (history readback)",
+    "status": "fail",
+    "evidence": "AssertionError: "
+  },
+  {
+    "ids": "ST-24 / AT-13 (threshold comparison)",
+    "status": "blocked",
+    "evidence": "KeyError: 'eval_payload'"
+  },
+  {
+    "ids": "AT-29 (metrics download)",
+    "status": "blocked",
+    "evidence": "KeyError: 'evaluation'"
+  }
+]

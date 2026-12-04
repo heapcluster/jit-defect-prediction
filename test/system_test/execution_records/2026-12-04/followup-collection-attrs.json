@@ -1,0 +1,102 @@
+{
+  "sample": {
+    "repo_url": "https://github.com/python-attrs/attrs",
+    "branch": "main",
+    "mode": "expert",
+    "since": "2023-01-01",
+    "until": "2025-01-01"
+  },
+  "cache": "同一公开仓库完整缓存，局部 Git HTTPS 使用 OpenSSL 与 HTTP/1.1",
+  "precheck": {
+    "http": 200,
+    "payload": {
+      "code": 0,
+      "message": "ok",
+      "data": {
+        "platform": "github",
+        "since": "2023-01-01",
+        "until": "2025-01-01",
+        "commit_count": 378,
+        "issue_count": 79,
+        "window_issue_count": 8,
+        "estimate_seconds": 148,
+        "warn_level": "none"
+      }
+    }
+  },
+  "start": {
+    "http": 202,
+    "payload": {
+      "code": 0,
+      "message": "ok",
+      "data": {
+        "job_id": "job_a3dfa6a57bd26e58f9b5619cf5e07612"
+      }
+    }
+  },
+  "terminal": {
+    "job_id": "job_a3dfa6a57bd26e58f9b5619cf5e07612",
+    "kind": "collect",
+    "status": "success",
+    "params": {
+      "repo_url": "https://github.com/python-attrs/attrs",
+      "branch": "main",
+      "mode": "expert",
+      "since": "2023-01-01",
+      "until": "2025-01-01"
+    },
+    "done": 378,
+    "total": 378,
+    "current_stage": "完成",
+    "error_message": null,
+    "created_at": "2026-12-04T20:34:42+08:00",
+    "started_at": "2026-12-04T20:34:42+08:00",
+    "finished_at": "2026-12-04T20:41:35+08:00"
+  },
+  "preview": {
+    "rows": 378,
+    "positive": 15,
+    "negative": 363,
+    "preview_rows_matched": 20
+  },
+  "exports": {
+    "csv": {
+      "record_count": 378,
+      "column_order": [
+        "commit_hash",
+        "author_name",
+        "author_date_unix_timestamp",
+        "author_email",
+        "author_date",
+        "commit_message",
+        "fix",
+        "contains_bug",
+        "ns",
+        "nd",
+        "nf",
+        "entrophy",
+        "la",
+        "ld",
+        "lt",
+        "ndev",
+        "age",
+        "nuc",
+        "exp",
+        "rexp",
+        "sexp"
+      ],
+      "size_bytes": 121488
+    },
+    "xlsx": {
+      "record_count": 378,
+      "same_column_order": true,
+      "size_bytes": 80579
+    },
+    "all_export_hashes_and_labels_match": true
+  },
+  "save": {
+    "dataset_id": "ds_0d713b9750f5440b7ed0596330ff646b",
+    "read_back": true,
+    "sample_count": 378
+  }
+}

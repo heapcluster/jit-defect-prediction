@@ -1,0 +1,50 @@
+{
+  "prediction_job": "job_22a5c405f15df58c2f1a1c4192aad700",
+  "model": "expert-lr-3aa2c9e4",
+  "source_dataset": "ds_0d713b9750f5440b7ed0596330ff646b",
+  "prediction_state": {
+    "job_id": "job_22a5c405f15df58c2f1a1c4192aad700",
+    "kind": "predict",
+    "status": "success",
+    "params": {
+      "source": {
+        "kind": "dataset",
+        "id": "ds_0d713b9750f5440b7ed0596330ff646b"
+      },
+      "model": {
+        "kind": "saved",
+        "name": "expert-lr-3aa2c9e4"
+      },
+      "threshold": 0.5
+    },
+    "done": 378,
+    "total": 378,
+    "current_stage": "完成",
+    "error_message": null,
+    "created_at": "2026-12-04T20:45:03+08:00",
+    "started_at": "2026-12-04T20:45:03+08:00",
+    "finished_at": "2026-12-04T20:45:03+08:00"
+  },
+  "repository": "https://github.com/python-attrs/attrs",
+  "repository_cache_checked": true,
+  "commit_hash": "98aa688501ca65d7ab83f0b0f1b7ce0b3302a0bf",
+  "files": [
+    {
+      "path": "src/attr/_make.py",
+      "sample_line_number": 2821
+    },
+    {
+      "path": "docs/api.rst",
+      "sample_line_number": 88
+    }
+  ],
+  "detail_commit_hash": "98aa688501ca65d7ab83f0b0f1b7ce0b3302a0bf",
+  "detail_model": "expert-lr-3aa2c9e4",
+  "explain_keys": [
+    "items",
+    "note",
+    "technique"
+  ],
+  "explain_items": 14,
+  "state": "passed"
+}

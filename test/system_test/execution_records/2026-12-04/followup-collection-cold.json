@@ -1,0 +1,22 @@
+{
+  "sample": {
+    "repo_url": "https://github.com/pallets/itsdangerous",
+    "branch": "main",
+    "mode": "expert",
+    "since": "2024-04-01",
+    "until": "2024-05-01"
+  },
+  "cache": "应用常规启动",
+  "precheck": {
+    "http": 503,
+    "payload": {
+      "code": 50301,
+      "message": "无法连接代码托管平台，请检查网络或代理后重试",
+      "data": {
+        "reason": "network_unavailable",
+        "detail": "Cmd('git') failed due to: exit code(128)\n  cmdline: git clone -v --no-single-branch -- https://github.com/pallets/itsdangerous.git [本地用户目录]\\.codex\\visualizations\\2026\\10\\10\\01a12583-8477-7041-96",
+        "retry_after_seconds": null
+      }
+    }
+  }
+}
