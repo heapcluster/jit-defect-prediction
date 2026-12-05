@@ -1,3 +1,5 @@
+# query-api — 规格增量（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
+
 ## MODIFIED Requirements
 
 ### Requirement: 提交详情查询

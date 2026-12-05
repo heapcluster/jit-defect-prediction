@@ -1,3 +1,7 @@
+# backend-model-load-paths — 后端模型加载路径与失败汇总
+
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Context
 
 基线为 main `f5ca61d`（已含 #96 清单加载、#97 单条提交现算特征、#100 `infra/schema.sql`）。`backend/app/model_registry.py` 的 `load_models()` 现在先经 `_delivery_models()` 读 `MODEL_DIR/feature_order.txt`，再逐个加载清单声明的权重并校验14维；单文件异常已有 `logger.exception`，但没有一次加载的失败模型名汇总。同时后端从 `backend/` 启动时 `sys.path` 不含仓库 `data_model/`，按规范包路径序列化的权重无法反序列化。设计涉及 Python 模块解析与错误信息边界，因此保留 design。

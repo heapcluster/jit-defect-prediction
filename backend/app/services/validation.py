@@ -65,9 +65,9 @@ def parse_bool(value) -> int | None:
     if isinstance(value, (int, float)):
         return int(value) if value in (0, 1) else None
     text = str(value).strip().lower()
-    if text in ("true", "1"):
+    if text in ("true", "1", "1.0"):
         return 1
-    if text in ("false", "0"):
+    if text in ("false", "0", "0.0"):
         return 0
     return None
 
@@ -78,10 +78,17 @@ def label_int(row: dict, name: str = "contains_bug") -> int | None:
 
 def author_timestamp(row: dict) -> int:
     raw = row.get("author_date_unix_timestamp")
+    text = str(raw).strip()
     try:
-        timestamp = int(str(raw).strip())
+        timestamp = int(text)
     except (TypeError, ValueError):
-        raise AppError(42201, "author_date_unix_timestamp 必须为非负整数")
+        try:
+            number = float(text)
+        except (TypeError, ValueError):
+            raise AppError(42201, "author_date_unix_timestamp 必须为非负整数") from None
+        if not number.is_integer():
+            raise AppError(42201, "author_date_unix_timestamp 必须为非负整数")
+        timestamp = int(number)
     if timestamp < 0:
         raise AppError(42201, "author_date_unix_timestamp 必须为非负整数")
     author_date = parse_time_utc(row.get("author_date"))

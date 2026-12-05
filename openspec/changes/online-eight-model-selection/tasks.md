@@ -1,9 +1,11 @@
 # online-eight-model-selection — 任务清单
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/model-coverage/spec.md`、`specs/predict-api/spec.md`
 > 负责人：repo 苏哲勋（跨线契约协调）｜ 创建：2026-10-24
 > 关联需求：owner 要求——八个已训练模型均可在线切换（已由组长裁定落地）
-> 状态：待补证据（旧交付路径已删除；未复核前不得视为完成）
+> 当时状态：待补证据（旧交付路径已删除；未复核前不得视为完成）
 
 ## 1. 冻结口径变更（契约评审）
 

@@ -1,9 +1,11 @@
 # on-demand-commit-prediction — 任务清单
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 > 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/predict-api/spec.md`、`specs/query-api/spec.md`
 > 负责人：backend 吕建江（PO 苏哲勋联调把关）｜ 创建：2026-10-23
 > 关联需求：新提交现算 14 维特征并通过已加载模型在线预测
-> 状态：进行中（合成联调通过，真实环境待验收）
+> 当时状态：进行中（合成联调通过，真实环境待验收）
 
 ## 1. 接口接入
 

@@ -1,3 +1,5 @@
+# model-figure — 规格增量（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 模型效果图类型包含 effort

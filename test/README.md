@@ -20,6 +20,7 @@ test/
 │   ├── README.md             # 单元测试说明
 │   ├── tests/                # 测试代码，文件头含 AI 来源标注
 │   ├── coverage_report/      # 覆盖率报告
+│   ├── review_record.md      # 人工审核与复核记录
 │   └── prompts/              # AI 提示词归档
 ├── integration_test/         # 集成测试（25 分）
 │   ├── postman/              # Postman Collection
@@ -56,14 +57,14 @@ test/
 
 | 测试类型 | 用例总数 | AI 生成 | AI 生成-人工修改 | 手写 |
 |---|---:|---:|---:|---:|
-| 单元测试 | — | — | — | — |
+| 单元测试 | 106 | 81 | 20 | 5 |
 | 集成测试 | — | — | — | — |
 | 系统测试 | — | — | — | — |
 | 验收测试 | — | — | — | — |
 
-使用的 AI 工具：待填写。
+使用的 AI 工具：CodeBuddy（Claude Opus 6）。
 
-AI 辅助说明：待填写（在哪些环节使用 AI、采纳率、人工审核方式、遇到的问题）。
+AI 辅助说明：单元测试的用例骨架和假数据是用 AI 生成的，关键断言已经人工逐条对着源码核过并改好，过程记在 `test/unit_test/review_record.md`；提示词按模块存在 `test/unit_test/prompts/`。这台机器离线装不上 pytest-cov，覆盖率报告是用 Python 自带的工具统计的。
 
 ## 来源标注要求
 

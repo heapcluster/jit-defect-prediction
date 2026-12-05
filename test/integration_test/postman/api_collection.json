@@ -1,0 +1,117 @@
+{
+  "info": {
+    "name": "JIT 缺陷预测系统 - 集成测试接口集",
+    "description": "接口集成测试用例集。每条请求 description 含来源标注；AI 生成的请求已人工逐条核对。批量执行请用同目录的 pytest 用例，Postman 用于手工复查与演示。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://127.0.0.1:8000"},
+    {"key": "jobId", "value": ""},
+    {"key": "datasetId", "value": ""},
+    {"key": "evaluationId", "value": ""},
+    {"key": "fileName", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "系统",
+      "item": [
+        {"name": "健康检查", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/health"}, "description": "[AI生成] 正常：返回统一信封，data.status 为 ok"},
+        {"name": "算法清单", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/algorithms?line=expert"}, "description": "[AI生成] 正常：列表非空，按线筛选"}
+      ]
+    },
+    {
+      "name": "认证",
+      "item": [
+        {"name": "登录", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"tester\",\"password\":\"pass123\"}"}, "url": "{{baseUrl}}/api/auth/login"}, "description": "[AI生成] 正常：拿到会话并作为后续请求前提"},
+        {"name": "当前用户", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/auth/me"}, "description": "[AI生成] 正常：返回用户名与统计数量"},
+        {"name": "退出登录", "request": {"method": "POST", "header": [], "url": "{{baseUrl}}/api/auth/logout"}, "description": "[AI生成] 正常：退出后会话立即失效"}
+      ]
+    },
+    {
+      "name": "配置与页面",
+      "item": [
+        {"name": "读取配置", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/config"}, "description": "[AI生成] 正常：返回配置项字典"},
+        {"name": "写入配置", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"items\":{\"estimate_warn_minutes\":5}}"}, "url": "{{baseUrl}}/api/config"}, "description": "[AI生成] 正常：合法配置能落库"},
+        {"name": "写入非法配置", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"items\":{\"not_a_key\":3}}"}, "url": "{{baseUrl}}/api/config"}, "description": "[AI生成] 异常：未知配置项返回 40001"},
+        {"name": "保存页面进度", "request": {"method": "PUT", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"step\":2,\"done\":true}"}, "url": "{{baseUrl}}/api/page-state/predict"}, "description": "[AI生成-人工修改] 人工按真实响应结构改正断言"},
+        {"name": "读取页面进度", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/page-state/predict"}, "description": "[AI生成] 正常：未保存过返回空，保存过返回进度"},
+        {"name": "清空页面进度", "request": {"method": "DELETE", "header": [], "url": "{{baseUrl}}/api/page-state/predict"}, "description": "[AI生成] 正常：清空后再读为空"}
+      ]
+    },
+    {
+      "name": "数据集与资产",
+      "item": [
+        {"name": "数据集列表", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/datasets?q=&page=1&page_size=20"}, "description": "[AI生成] 正常：列表、搜索、分页"},
+        {"name": "数据集详情", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/datasets/{{datasetId}}"}, "description": "[AI生成] 正常：列契约与成员分页"},
+        {"name": "保存数据集", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"job_id\":\"\",\"name\":\"新数据集\"}"}, "url": "{{baseUrl}}/api/datasets"}, "description": "[AI生成-人工修改] 人工改正空任务号返回 404"},
+        {"name": "删除数据集", "request": {"method": "DELETE", "header": [], "url": "{{baseUrl}}/api/datasets/{{datasetId}}"}, "description": "[AI生成] 正常：删除后详情返回 404"},
+        {"name": "资产列表", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/storage/files?type=dataset"}, "description": "[AI生成] 正常：按类型筛选"},
+        {"name": "资产下载", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/storage/files/{{fileName}}/download"}, "description": "[AI生成] 异常：不存在的资产返回错误"}
+      ]
+    },
+    {
+      "name": "数据清洗",
+      "item": [
+        {"name": "上传清洗数据", "request": {"method": "POST", "header": [], "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": "data.csv"}]}, "url": "{{baseUrl}}/api/clean/import"}, "description": "[AI生成] 正常：返回列契约与预览"},
+        {"name": "启动清洗任务", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"source\":{\"kind\":\"file\",\"id\":\"{{fileName}}\"},\"operations\":[{\"op\":\"label\",\"params\":{}}]}"}, "url": "{{baseUrl}}/api/clean/run"}, "description": "[AI生成] 正常：返回 job_id"},
+        {"name": "查清洗步骤", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/clean/results/{{jobId}}/steps"}, "description": "[AI生成] 正常：步骤数与结果行数"},
+        {"name": "查清洗结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/clean/results/{{jobId}}/rows?page=1&page_size=20"}, "description": "[AI生成] 正常：分页与行结构"},
+        {"name": "导出清洗结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/clean/results/{{jobId}}/export?filename=cleaned&format=csv"}, "description": "[手写] 人工补了中文文件名边界"}
+      ]
+    },
+    {
+      "name": "训练",
+      "item": [
+        {"name": "上传训练数据", "request": {"method": "POST", "header": [], "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": "train.csv"}]}, "url": "{{baseUrl}}/api/train/import"}, "description": "[AI生成-人工修改] 人工补足训练所需样本量"},
+        {"name": "训练预检", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"dataset_id\":\"{{datasetId}}\"}"}, "url": "{{baseUrl}}/api/train/precheck"}, "description": "[AI生成] 正常：样本数与可用算法"},
+        {"name": "启动训练", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"source\":{\"kind\":\"file\",\"id\":\"{{fileName}}\"},\"algorithms\":[{\"algo\":\"lr\"}],\"split\":{\"mode\":\"time\",\"ratios\":{\"train\":70,\"valid\":15,\"test\":15}}}"}, "url": "{{baseUrl}}/api/train/run"}, "description": "[AI生成] 正常：返回 job_id"},
+        {"name": "查训练结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/train/results/{{jobId}}"}, "description": "[AI生成] 正常：模型列表与切分数量"},
+        {"name": "下载模型产物", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/train/outputs/{{jobId}}/{{modelName}}"}, "description": "[AI生成] 正常：文件非空"},
+        {"name": "导出测试集", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/train/results/{{jobId}}/test-set/export?filename=test-set&format=csv"}, "description": "[AI生成] 正常：包含真实标签列"},
+        {"name": "保存模型", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"job_id\":\"{{jobId}}\",\"model_names\":[],\"save_test\":false}"}, "url": "{{baseUrl}}/api/train/save"}, "description": "[AI生成] 异常：空模型列表返回 40001"}
+      ]
+    },
+    {
+      "name": "预测",
+      "item": [
+        {"name": "上传预测数据", "request": {"method": "POST", "header": [], "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": "predict.csv"}]}, "url": "{{baseUrl}}/api/predict/import"}, "description": "[AI生成] 正常：允许无标签列"},
+        {"name": "预测预检", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"dataset_id\":\"{{datasetId}}\"}"}, "url": "{{baseUrl}}/api/predict/precheck"}, "description": "[AI生成] 正常：返回数据线与样本数"},
+        {"name": "上传模型", "request": {"method": "POST", "header": [], "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": "model.pkl"}, {"key": "line", "type": "text", "value": "expert"}]}, "url": "{{baseUrl}}/api/predict/import-model"}, "description": "[AI生成] 正常：返回模型引用与特征数"},
+        {"name": "启动预测", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"source\":{\"kind\":\"file\",\"id\":\"{{fileName}}\"},\"model\":{\"kind\":\"uploaded\",\"model_ref\":\"{{modelRef}}\"},\"threshold\":0.5}"}, "url": "{{baseUrl}}/api/predict/run"}, "description": "[AI生成] 正常：返回 job_id"},
+        {"name": "查预测结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/predict/results/{{jobId}}/rows"}, "description": "[AI生成] 正常：风险分数在 0 到 1 之间，标签与阈值一致"},
+        {"name": "导出预测结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/predict/results/{{jobId}}/export?filename=predictions&format=csv"}, "description": "[AI生成] 正常：包含风险分数列"},
+        {"name": "保存预测结果", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"job_id\":\"{{jobId}}\",\"name\":\"预测结果集\"}"}, "url": "{{baseUrl}}/api/predict/save"}, "description": "[AI生成] 正常：落库为预测结果数据集"},
+        {"name": "单提交详情", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/predict/results/{{jobId}}/commits/{{commitHash}}"}, "description": "[AI生成] 正常：包含阈值与风险分数"},
+        {"name": "模型解释", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"job_id\":\"{{jobId}}\",\"commit_hash\":\"{{commitHash}}\",\"technique\":\"permutation\"}"}, "url": "{{baseUrl}}/api/predict/explain"}, "description": "[AI生成-人工修改] 人工核对前置条件不足时的 409"},
+        {"name": "缺陷定位", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"job_id\":\"{{jobId}}\",\"commit_hash\":\"{{commitHash}}\"}"}, "url": "{{baseUrl}}/api/predict/localize"}, "description": "[AI生成-人工修改] 人工核对前置条件不足时的 409"}
+      ]
+    },
+    {
+      "name": "评估",
+      "item": [
+        {"name": "上传预测结果", "request": {"method": "POST", "header": [], "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": "predictions.csv"}]}, "url": "{{baseUrl}}/api/evaluate/import"}, "description": "[AI生成] 正常：必须带三列预测字段"},
+        {"name": "评估预检", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"dataset_id\":\"{{datasetId}}\"}"}, "url": "{{baseUrl}}/api/evaluate/precheck"}, "description": "[AI生成-人工修改] 人工改正预检返回码"},
+        {"name": "启动评估", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"source\":{\"kind\":\"file\",\"id\":\"{{fileName}}\"},\"metrics\":[\"accuracy\",\"precision\",\"recall\",\"f1\"],\"threshold\":0.5}"}, "url": "{{baseUrl}}/api/evaluate/run"}, "description": "[AI生成] 正常：返回图表数量"},
+        {"name": "查评估结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/results/{{jobId}}"}, "description": "[AI生成] 正常：指标在 0 到 1 之间"},
+        {"name": "下载图表", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/results/{{jobId}}/figures/roc"}, "description": "[AI生成] 正常：返回 PNG"},
+        {"name": "导出指标", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/results/{{jobId}}/export?filename=metrics&format=csv"}, "description": "[AI生成] 正常：包含 accuracy"},
+        {"name": "保存评估记录", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"job_id\":\"{{jobId}}\",\"name\":\"评估记录\"}"}, "url": "{{baseUrl}}/api/evaluate/save"}, "description": "[AI生成] 正常：返回 evaluation_id"},
+        {"name": "评估历史", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/history"}, "description": "[AI生成] 正常：分页列表"},
+        {"name": "历史详情", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/history/{{evaluationId}}"}, "description": "[AI生成] 正常：名称与指标"},
+        {"name": "历史图表", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/history/{{evaluationId}}/figures/roc"}, "description": "[AI生成] 正常：PNG 文件"},
+        {"name": "历史导出", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/evaluate/history/{{evaluationId}}/export?filename=history&format=csv"}, "description": "[AI生成] 正常：包含指标列"},
+        {"name": "删除历史", "request": {"method": "DELETE", "header": [], "url": "{{baseUrl}}/api/evaluate/history/{{evaluationId}}"}, "description": "[AI生成] 正常：删除后详情 404"}
+      ]
+    },
+    {
+      "name": "缺陷采集",
+      "item": [
+        {"name": "分支列表", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/collect/branches?repo_url=https://github.com/demo/repo"}, "description": "[AI生成] 正常：返回分支数组"},
+        {"name": "采集预检", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"repo_url\":\"https://github.com/demo/repo\",\"branch\":\"main\",\"mode\":\"expert\"}"}, "url": "{{baseUrl}}/api/collect/precheck"}, "description": "[AI生成-人工修改] 人工补了非法模式校验"},
+        {"name": "启动采集", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"repo_url\":\"https://github.com/demo/repo\",\"branch\":\"main\",\"mode\":\"expert\"}"}, "url": "{{baseUrl}}/api/collect/run"}, "description": "[AI生成] 异常：未预检返回 409"},
+        {"name": "查采集结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/collect/results/{{jobId}}/rows"}, "description": "[AI生成] 正常：汇总与分页"},
+        {"name": "导出采集结果", "request": {"method": "GET", "header": [], "url": "{{baseUrl}}/api/collect/results/{{jobId}}/export?filename=collected&format=csv"}, "description": "[AI生成] 正常：csv 与 excel 两种格式"}
+      ]
+    }
+  ]
+}

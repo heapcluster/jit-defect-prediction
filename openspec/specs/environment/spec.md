@@ -1,5 +1,7 @@
 # environment Specification
 
+> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Purpose
 
 统一两条模型线（expert / semantic）的 Python 运行环境来源：`data_model/environment.yml` 是唯一权威清单，仓库内不再保留各自的 `requirements.txt`。

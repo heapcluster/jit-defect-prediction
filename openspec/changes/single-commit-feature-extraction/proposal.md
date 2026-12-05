@@ -1,5 +1,7 @@
 # 单条提交特征抽取
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Why
 
 现有 `data_model/preparation/03_extract_features.py` 只能从预生成 `commits.csv` 批量抽取。新提交尚未入库时，后端无法拿到 14 维特征，`POST /api/predict` 返回 40400。演示交付已确定以三个已登记模型为在线集，并要求新提交可以现算特征；本 change 先提供复用冻结 v1 口径的单条入口。

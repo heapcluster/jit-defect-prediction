@@ -1,3 +1,5 @@
+# semantic-features — 规格增量（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 代码专用预训练语义特征提取

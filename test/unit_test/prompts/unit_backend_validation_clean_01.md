@@ -1,0 +1,32 @@
+# 提示词：生成后端数据校验与清洗单元测试
+
+## 基本信息
+- 使用工具：CodeBuddy（Claude Opus 6）
+- 使用日期：2026-12-01
+- 关联测试文件：`tests/test_validation.py`、`tests/test_clean.py`、`tests/test_utils.py`
+
+## 提示词原文
+你是一名软件测试工程师。请基于仓库 `test/docs/软件缺陷预测系统测试考核说明.md` §2 的要求，为以下后端纯函数编写 pytest 单元测试：
+
+- `backend/app/services/validation.py`：`parse_time_utc`、`parse_bool`、`label_int`、`author_timestamp`、`normalize_table`、`detect_line`、`expected_columns`、`normalize_feature_rows`
+- `backend/app/services/clean.py`：`_stats`、`_normalize_operations`、`_dedup`、`_to_float`、`_missing`、`_quantile`、`_outlier`、`_label`、`_balance`、`_apply`
+- `backend/app/utils.py`：`is_commit_hash`、`valid_name`、`safe_filename`、`sha256_hex`、`canonical_json`、`loads`、`dumps`
+
+约束：
+1. 每个核心函数至少覆盖正常输入、边界输入、异常输入三类场景，使用等价类划分与边界值分析，不允许随机用例。
+2. 禁止连接真实数据库、网络、Git 仓库或模型文件；所有外部依赖使用 Mock/Stub。
+3. 断言必须针对业务逻辑核心输出，禁止 `assert True` 类无意义断言。
+4. 使用 `@pytest.mark.parametrize` 减少重复，命名采用 `test_函数名_场景`。
+5. 每个测试文件头部按考核说明要求标注 AI 来源比例，每条用例前标注 `[AI生成]` / `[AI生成-人工修改]` / `[手写]`。
+6. 输出完整 Python 测试代码，不要修改被测代码。
+
+## 大模型输出摘要
+生成了 3 个pytest测试文件，覆盖时间解析、表头契约、提交哈希校验、数据行规范化、缺失值填充、IQR 异常值处理、标签过滤与欠采样等逻辑；提供参数化数据和 AppError 断言。
+
+## 人工审核与修改记录
+- 审核结果：修改后采纳。2026-12-03 逐条对着源码核了一遍，106 条全部通过。
+- 改了什么：
+  - 时间校验：有条用例在 UTC 机器上会误判通过，换掉了测试数据；另外补了专家线无标签表头的检查，还补了一条公开数据集表头去掉辅助列的用例。
+  - 数据清洗：有个用例叫"语义线向量列"，填的却是专家线的列，换成正确列名；9 条非法配置原来只查错误码，现在逐条查错误提示；补了分位数怎么插值的边界用例。
+  - 通用工具：文件名超过长度上限要截断这件事没测，补上了。
+- 没有整条弃用的用例，有问题的都改完保留了。详细过程见 `../review_record.md`。

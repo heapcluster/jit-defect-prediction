@@ -1,4 +1,4 @@
-# model-training-scope
+# model-training-scope（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
 
 ## ADDED Requirements
 

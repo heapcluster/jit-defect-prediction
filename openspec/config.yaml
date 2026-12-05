@@ -1,29 +1,7 @@
-# 历史归档：本目录仅用于追溯，不作为实现或验收依据。现行设计见 docs/index.md。
+# OpenSpec 历史档案。现行设计、实现和验收入口为 docs/index.md。
 schema: spec-driven
 
 context: |
-  历史归档规格，仅用于追溯。现行设计以 docs/ 为唯一真源，入口 docs/index.md。
-  本文件中的 12 表、7 页面、16 个在线模型、docs/api/ 路径、X-API-Key 等口径均已废弃。
-  实现与验收不得引用 openspec/specs 或 openspec/changes。
-  飞书看板是任务负责人、状态与时间的权威；todo/ 只是临时拆解，不得据此宣布任务完成。
-  改代码须同步改规格；技术契约变更须显式记录 change，并与对应 docs 一起评审。
-  不得提交数据集、权重、.env 或密钥；不得直接推送 main。
-
-rules:
-  proposal:
-    - 说明为什么做、改变什么、不做什么；范围变化指向 docs/overview.md。
-  specs:
-    - 每条 Requirement 用稳定标题和 SHALL/MUST，至少写正常及必要的异常或边界 Scenario；MODIFIED 标题须与活规格完全相同。
-  design:
-    - 只记录技术决策与取舍，不复制 proposal；AI 生成的图标明工具与原始提示词。
-  tasks:
-    - 按 openspec/TASKS_TEMPLATE.md 写文件头、连续编号、可验收交付和末尾五节「测试与验证」。
-    - 跨线任务写明接收人、输入与输出；未执行的验证如实记录，不能先勾选。
-
-operations:
-  apply:
-    guidance:
-      - 实现前核对 docs/ 对应现行技术契约；提交时附运行命令和实测证据。
-  archive:
-    guidance:
-      - 归档前核对活规格、代码和 docs/ 一致，Scenario 有证据，飞书状态已更新。
+  openspec/specs 和 openspec/changes 保存旧版规格、草案及归档，仅用于追溯。
+  当前需求、接口和验收条件从 docs/index.md 查阅，新需求直接更新 docs/ 的对应文档。
+  本目录不发起新 change，不将旧增量应用到当前实现或现行文档。

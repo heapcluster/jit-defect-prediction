@@ -1,4 +1,8 @@
-# <change-id> — 任务清单
+# OpenSpec 旧版任务模板
+
+> 历史模板。用于阅读旧任务记录，现行写作与验收入口见[文档索引](../docs/index.md)。
+
+## <change-id> — 任务清单
 
 > 提案：`proposal.md` ｜ 设计决策：`design.md`（如有）｜ 规格：`specs/<capability>/spec.md`
 > 负责人：<姓名 / 代码线> ｜ 创建：<YYYY-MM-DD>

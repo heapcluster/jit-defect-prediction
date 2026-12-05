@@ -1,3 +1,5 @@
+# predict-api — 规格增量（历史草案，现行口径见[文档索引](../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 八模型交付清单与在线选择

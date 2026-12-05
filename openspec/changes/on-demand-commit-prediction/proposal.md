@@ -1,5 +1,7 @@
 # 新提交现算特征并在线预测
 
+> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+
 ## Why
 
 原预测接口只读取 `commit` 与 `commit_feature` 表；新提交未入库时返回 40400，无法满足“新提交即可在线预测”。模型线的 `single-commit-feature-extraction` 已提供单条入口，本 change 把它接入后端，并要求详情通过显式 `model_name` 查看所选模型的预测。
