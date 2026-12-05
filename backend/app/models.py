@@ -192,6 +192,7 @@ class DatasetCommit(Base):
     is_bug_inducing: Mapped[int | None] = mapped_column(Integer)
     label_method: Mapped[str | None] = mapped_column(String(32))
     fix_commit_hash: Mapped[str | None] = mapped_column(CHAR(40))
+    patch_id: Mapped[str | None] = mapped_column(CHAR(64))
     feature_json: Mapped[dict | None] = mapped_column(JSON)
     row_no: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 

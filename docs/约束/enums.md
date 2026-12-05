@@ -35,14 +35,11 @@
 
 | 枚举 | 取值 |
 |---|---|
-| 操作 `op` | `dedup` / `missing` / `outlier` / `label` / `balance` |
-| 去重键 | `full`（完全重复行） / `commit_hash` |
-| 缺失值方式 | `drop` / `mean` / `mode` |
-| 异常值方式 | `iqr_clip` / `iqr_drop` |
-| 平衡方式 | `under`（只提供欠采样） |
+| 操作 `op` | `dedup` / `missing` |
 
-- `missing` 使用 `mean` 时目标列必须是数值列，使用 `mode` 时目标列必须是类别列。
-- 语义线只允许把元数据列与 `contains_bug` 作为目标列。
+- `dedup` 按改动内容指纹去重，不带参数；指纹口径见 [../功能点/02-数据收集.md](../功能点/02-数据收集.md) 第 4.7 节。
+- `missing` 固定为删除含缺失的行，不带参数；判定范围为该线允许清洗的全部列。
+- 语义线只允许把元数据列与 `contains_bug` 作为目标列，768 维向量列原样保留。
 
 ## 5 导出
 

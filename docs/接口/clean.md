@@ -47,18 +47,20 @@
 {
   "source": { "kind": "dataset", "id": "ds_..." },
   "operations": [
-    { "op": "dedup", "params": { "key": "commit_hash" } },
-    { "op": "missing", "params": { "mode": "drop", "columns": ["ns"] } }
+    { "op": "dedup" },
+    { "op": "missing" }
   ]
 }
 ```
 
 - `source.kind` 取 `dataset` / `file`；`dataset` 时 `id=dataset_id`，`file` 时 `id=file_id`。
 - `dataset` 来源仅接受 `git_repo` / `upload` / `clean`，测试集与预测结果不可作为清洗输入。
-- `op` 取 `dedup` / `missing` / `outlier` / `label` / `balance`。
-- `operations` 为空返回 `40001`；数组顺序即执行顺序；参数默认值见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节，未填参数按默认值补齐。
-- 样本平衡只接受 `under`；传 `over` 或其他值返回 `40001`。
-- 语义线只允许操作元数据列与 `contains_bug`，向量列不可作为目标。
+- `op` 只取 `dedup` / `missing`；其余值返回 `40001`。
+- `operations` 为空返回 `40001`；数组顺序即执行顺序。
+- `dedup` 与 `missing` 均不接受任何参数，传参返回 `40001`；`missing` 固定为删除含缺失的行，判定范围为该线允许清洗的全部列。
+- `dedup` 按改动内容指纹去重，保留指纹首次出现的那一行；指纹口径见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节。
+- 勾选 `dedup` 但数据源不含改动内容指纹时返回 `40001`：上传文件没有指纹；未采集指纹的旧数据集提示重新收集。
+- 语义线只允许操作元数据列与 `contains_bug`，向量列原样保留。
 
 响应 `202`：
 
@@ -70,7 +72,7 @@
 
 | code | 场景 |
 |---|---|
-| 40001 | 操作未知、参数未知或越界、目标列不存在 |
+| 40001 | 操作未知、参数未知或越界、目标列不存在、数据源缺少改动内容指纹 |
 | 40401 | 数据集或导入记录不存在、不属于当前用户 |
 | 42901 | 当前用户已有运行中任务 |
 
@@ -94,7 +96,7 @@
 
 ## 4 GET /api/clean/results/{job_id}/rows
 
-分页预览清洗结果，字段同 [collect.md](collect.md) 第 4 节，只返回核心字段。
+分页预览清洗结果，字段与规则同 [collect.md](collect.md) 第 5 节：专家线 4 个元数据列加全部 14 维特征，语义线只有 4 个元数据列。
 
 ## 5 GET /api/clean/results/{job_id}/export
 
@@ -110,6 +112,6 @@
 ## 6 幂等与覆盖
 
 - 未重置时重新执行覆盖当前结果；保存时按覆盖键定位：基于已保存数据集用 `clean|parent_dataset_id|ops_hash`，基于上传文件用 `upload|file_sha256|ops_hash`；键相同则覆盖原数据集，不同则新建。
-- `file_sha256` 取导入文件在 `import.json` 中登记的哈希；`ops_hash` 为操作按名称排序并补齐默认参数后的 JSON 哈希。
+- `file_sha256` 取导入文件在 `import.json` 中登记的哈希；`ops_hash` 为操作按名称排序并补齐默认参数后的 JSON 哈希，两项操作均无参数。
 - 覆盖不检查下游引用；已训练模型与预测结果保留。
 - 保存数据集走 `POST /api/datasets`，`job_id` 幂等。

@@ -11,7 +11,7 @@ from app.api.deps import current_user, export_filename
 from app.db import get_db
 from app.errors import AppError, ok
 from app.models import Job, Model, ModelArtifact, User
-from app.schemas import TrainPrecheckRequest, TrainRunRequest, TrainSaveRequest
+from app.schemas import TrainPrecheckRequest, TrainRunRequest, TrainSaveRequest, TrainSplitPreviewRequest
 from app.services import artifacts, datasets, jobs, train, uploads
 from app.services.validation import label_int
 from app.utils import dumps, iso, loads, new_id, now, valid_name
@@ -45,6 +45,15 @@ def precheck(
     db: Session = Depends(get_db),
 ) -> dict:
     return ok(train.precheck(user, payload.dataset_id, db))
+
+
+@router.post("/split-preview")
+def split_preview(
+    payload: TrainSplitPreviewRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return ok(train.split_preview(user, payload.source.model_dump(), payload.split, db))
 
 
 @router.post("/run", status_code=202)

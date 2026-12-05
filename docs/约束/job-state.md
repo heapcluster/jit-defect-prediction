@@ -65,6 +65,7 @@ queued ──► running ──► success
 | `evaluate` | 计划生成的图数 | 已生成图数 |
 
 - 前端轮询间隔 3 秒；进入终态后停止轮询。
+- 已用时间由后端时间字段推导：`started_at`（缺省用 `created_at`）到 `finished_at`（运行中取当前时间）。前端不得用本地秒表累计，切换页面或刷新后不得从 0 重新计。
 - 取消成功返回 `data: { "status": "cancelled" }`；任务已进入 `success` / `failed` / `cancelled` 时返回 `40901`。
 - 进度数字必须来自后端真实计数，不允许前端自行估算。
 

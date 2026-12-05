@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 from datetime import datetime, timedelta
@@ -176,6 +177,32 @@ def file_diff_stats(commit) -> dict[str, tuple[int, int, int]]:
                 old_total = 0
         stats[path] = (added, deleted, old_total)
     return stats
+
+
+def patch_fingerprint(commit) -> str:
+    """改动内容指纹：只取文件路径与增删行内容，忽略行号与上下文。
+
+    同一改动被 cherry-pick 或回移到别的分支时行号会变，指纹不变；空 diff（打标签、关分支）
+    也给固定指纹，因此它们会归为同一组。
+    """
+    parts: list[str] = []
+    if commit.parents:
+        try:
+            diff = commit.parents[0].diff(commit, create_patch=True)
+        except GitCommandError:
+            diff = []
+        for item in diff:
+            path = item.b_path or item.a_path
+            if not path:
+                continue
+            patch = item.diff.decode("utf-8", errors="replace") if isinstance(item.diff, bytes) else (item.diff or "")
+            body = [
+                raw for raw in patch.splitlines()
+                if (raw.startswith("+") or raw.startswith("-"))
+                and not raw.startswith("+++") and not raw.startswith("---")
+            ]
+            parts.append(f"{path}\n" + "\n".join(body))
+    return hashlib.sha256("\n".join(sorted(parts)).encode("utf-8")).hexdigest()
 
 
 def history_for_path(repo: Repo, rev: str, path: str) -> list:
