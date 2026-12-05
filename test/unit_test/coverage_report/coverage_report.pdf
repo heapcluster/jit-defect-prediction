@@ -19,15 +19,15 @@ BT
 50 792 Td
 (Unit Test Coverage Report) Tj
 0 -22 Td
-/F1 11 Tf (Overall line coverage: 91.81%) Tj
+/F1 11 Tf (Overall line coverage: 91.73%) Tj
 0 -22 Td
 /F1 11 Tf (Scope: core unit-testable functions) Tj
 0 -22 Td
 /F1 11 Tf () Tj
 0 -22 Td
-/F1 11 Tf (backend/app/services/validation.py: 91.38%) Tj
+/F1 11 Tf (backend/app/services/validation.py: 89.34%) Tj
 0 -22 Td
-/F1 11 Tf (backend/app/services/clean.py: 92.65%) Tj
+/F1 11 Tf (backend/app/services/clean.py: 100.0%) Tj
 0 -22 Td
 /F1 11 Tf (backend/app/services/predict.py: 82.65%) Tj
 0 -22 Td

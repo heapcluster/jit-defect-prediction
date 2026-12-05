@@ -26,8 +26,7 @@ TARGETS = {
         "normalize_table", "detect_line", "expected_columns", "normalize_feature_rows",
     ],
     BACKEND / "app" / "services" / "clean.py": [
-        "_stats", "_normalize_operations", "_dedup", "_to_float", "_missing",
-        "_quantile", "_outlier", "_label", "_balance", "_apply",
+        "_allowed_clean_columns", "_stats", "_normalize_operations", "_dedup", "_missing", "_apply",
     ],
     BACKEND / "app" / "services" / "predict.py": [
         "_features", "_feature_count", "preflight", "run_predict", "public_row",

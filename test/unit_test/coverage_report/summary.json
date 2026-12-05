@@ -1,46 +1,38 @@
 {
-  "generated_at": "2026-12-03T22:38:51",
+  "generated_at": "2026-12-05T18:58:59",
   "tool": "Python stdlib trace",
   "note": "pytest-cov 未安装且离线，采用标准库 trace 统计核心被测函数行覆盖率",
-  "overall_line_coverage_percent": 91.81,
-  "covered_lines": 437,
-  "executable_lines": 476,
+  "overall_line_coverage_percent": 91.73,
+  "covered_lines": 355,
+  "executable_lines": 387,
   "files": [
     {
       "file": "backend/app/services/validation.py",
-      "executable_lines": 116,
-      "covered_lines": 106,
+      "executable_lines": 122,
+      "covered_lines": 109,
       "missed_lines": [
         36,
         89,
-        124,
-        125,
-        130,
+        90,
+        91,
+        96,
         131,
-        159,
-        160,
-        164,
-        165
+        132,
+        137,
+        138,
+        166,
+        167,
+        171,
+        172
       ],
-      "line_coverage_percent": 91.38
+      "line_coverage_percent": 89.34
     },
     {
       "file": "backend/app/services/clean.py",
-      "executable_lines": 136,
-      "covered_lines": 126,
-      "missed_lines": [
-        53,
-        63,
-        113,
-        132,
-        141,
-        176,
-        186,
-        188,
-        190,
-        194
-      ],
-      "line_coverage_percent": 92.65
+      "executable_lines": 41,
+      "covered_lines": 41,
+      "missed_lines": [],
+      "line_coverage_percent": 100.0
     },
     {
       "file": "backend/app/services/predict.py",
