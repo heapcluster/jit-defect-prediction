@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-04",
+  "case": "AT-28",
+  "scope": "未保存预测结果在刷新、重新登录与重置时的行为",
+  "reported_result": "通过",
+  "evidence": "执行人在对话中回复“通过”，按上一条明确列出的恢复步骤登记。",
+  "screenshot_status": "用户未附该子项的截图",
+  "overall": "不通过",
+  "open_defect": "ST-BUG-02"
+}

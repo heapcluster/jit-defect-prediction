@@ -1,0 +1,56 @@
+{
+  "sample": {
+    "repo_url": "https://github.com/pallets/itsdangerous",
+    "branch": "main",
+    "mode": "expert",
+    "since": "2024-04-01",
+    "until": "2024-05-01"
+  },
+  "cache": "测试缓存由同一公开仓库完整克隆，其局部 Git HTTPS 使用 OpenSSL 与 HTTP/1.1",
+  "precheck": {
+    "http": 200,
+    "payload": {
+      "code": 0,
+      "message": "ok",
+      "data": {
+        "platform": "github",
+        "since": "2024-04-01",
+        "until": "2024-05-01",
+        "commit_count": 16,
+        "issue_count": 0,
+        "window_issue_count": 0,
+        "estimate_seconds": 35,
+        "warn_level": "none"
+      }
+    }
+  },
+  "start": {
+    "http": 202,
+    "payload": {
+      "code": 0,
+      "message": "ok",
+      "data": {
+        "job_id": "job_efe3c4fb5f0ee9a19050cf9762729786"
+      }
+    }
+  },
+  "terminal": {
+    "job_id": "job_efe3c4fb5f0ee9a19050cf9762729786",
+    "kind": "collect",
+    "status": "failed",
+    "params": {
+      "repo_url": "https://github.com/pallets/itsdangerous",
+      "branch": "main",
+      "mode": "expert",
+      "since": "2024-04-01",
+      "until": "2024-05-01"
+    },
+    "done": 0,
+    "total": 16,
+    "current_stage": "拉取 issue",
+    "error_message": "该仓库无可用的缺陷 issue 数据",
+    "created_at": "2026-12-04T17:18:38+08:00",
+    "started_at": "2026-12-04T17:18:38+08:00",
+    "finished_at": "2026-12-04T17:18:39+08:00"
+  }
+}

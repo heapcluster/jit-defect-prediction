@@ -1,0 +1,11 @@
+{
+  "case": "AT-14",
+  "status": "通过",
+  "manual": "执行人确认完成保存、查看和删除",
+  "deleted_record": "eva_c7071d3da5d65b9a792c745fc4e1b2e9",
+  "delete_http": 200,
+  "deleted_record_readback": 404,
+  "existing_history_readback": 200,
+  "other_test_record_readback": 200,
+  "screenshot": "待归档"
+}

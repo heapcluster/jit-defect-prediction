@@ -1,0 +1,76 @@
+{
+  "compatibility": [
+    {
+      "browser": "Chrome",
+      "checks": [
+        "登录",
+        "预测详情",
+        "评估历史图集",
+        "收集预检受外部环境阻断",
+        "登出"
+      ],
+      "version": "158.0.8127.37",
+      "collect_branch_http": 200,
+      "collect_precheck_http": 503,
+      "collect_message": "无法连接代码托管平台，请检查网络或代理后重试"
+    },
+    {
+      "browser": "Edge",
+      "checks": [
+        "登录",
+        "预测详情",
+        "评估历史图集",
+        "收集预检受外部环境阻断",
+        "登出"
+      ],
+      "version": "158.0.4370.45",
+      "collect_branch_http": 200,
+      "collect_precheck_http": 503,
+      "collect_message": "无法连接代码托管平台，请检查网络或代理后重试"
+    },
+    {
+      "browser": "Firefox",
+      "checks": [
+        "登录",
+        "预测详情",
+        "评估历史图集",
+        "收集预检受外部环境阻断",
+        "登出"
+      ],
+      "version": "153.0",
+      "collect_branch_http": 200,
+      "collect_precheck_http": 503,
+      "collect_message": "无法连接代码托管平台，请检查网络或代理后重试"
+    }
+  ],
+  "cases": {
+    "ST-21": {
+      "state": "pass",
+      "order": [
+        "0000000000000000000000000000000000000001",
+        "0000000000000000000000000000000000000002",
+        "0000000000000000000000000000000000000001"
+      ],
+      "risk": [
+        0.03644,
+        0.33138,
+        0.03644
+      ],
+      "model": "expert-lr-ac9ee7bf",
+      "explanation_items": 14
+    },
+    "AT-30": {
+      "state": "pass",
+      "checks": [
+        "wrong_order_rejected",
+        "blank_label_rejected",
+        "single_class_auc_ap_disabled",
+        "refresh_restored",
+        "relogin_restored",
+        "reset_removed_draft",
+        "saved_history_retained"
+      ],
+      "job": "job_8fb66c67c833f7d56f5df14121909533"
+    }
+  }
+}

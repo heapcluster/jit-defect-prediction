@@ -1,0 +1,11 @@
+{
+  "version": "02964b1",
+  "case": "ST-N03",
+  "check": "清洗数据文件上传上限",
+  "bytes": 104857601,
+  "max_bytes": 104857600,
+  "http": 413,
+  "business": 41301,
+  "message": "文件超过 100MB 上限",
+  "asset_count_unchanged": true
+}

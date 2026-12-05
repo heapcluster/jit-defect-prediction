@@ -1,0 +1,19 @@
+{
+  "candidate_main": "b8ded41",
+  "tested_checkout": "641c1b5",
+  "verification": "组员页面操作并截图，随后查询同 ID 的后端任务",
+  "cases": [
+    "ST-25",
+    "AT-07",
+    "AT-24"
+  ],
+  "defect_id": "ST-BUG-01",
+  "job_id": "job_9ec61283aa2ad94ae9027e0407c70e13",
+  "started_at": "2026-12-04T15:27:27+08:00",
+  "operation": "dedup",
+  "key": "commit_hash",
+  "status": "failed",
+  "done": 0,
+  "error_message": "提交哈希重复，请先按 commit_hash 去重",
+  "screenshot": "ST-BUG-01-人工复测.png"
+}

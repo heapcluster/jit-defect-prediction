@@ -1,0 +1,51 @@
+{
+  "collection": [
+    {
+      "browser": "Chrome",
+      "preview": {
+        "rows": 378,
+        "positive": 15,
+        "negative": 363
+      },
+      "method": "从同一成功收集任务恢复真实页面结果",
+      "downloads": [
+        {
+          "name": "AT-04-attrs.csv",
+          "bytes": 121488
+        },
+        {
+          "name": "AT-04-attrs.xlsx",
+          "bytes": 80579
+        }
+      ],
+      "savedLabel": true,
+      "state": "pass"
+    },
+    {
+      "browser": "Edge",
+      "preview": {
+        "rows": 378,
+        "positive": 15,
+        "negative": 363
+      },
+      "method": "从同一成功收集任务恢复真实页面结果",
+      "state": "pass"
+    },
+    {
+      "browser": "Firefox",
+      "preview": {
+        "rows": 378,
+        "positive": 15,
+        "negative": 363
+      },
+      "method": "从同一成功收集任务恢复真实页面结果",
+      "state": "pass"
+    }
+  ],
+  "location": {
+    "state": "pass",
+    "file": "src/attr/_make.py",
+    "line": 2821,
+    "commit": "98aa688501ca65d7ab83f0b0f1b7ce0b3302a0bf"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "base": "02964b18fc5bc9e95cf5886672473c65ad1115be",
+  "working_commit": "83e4a1fe786bda7fc904cb549c9f09db8d5f423d",
+  "environment": "FastAPI 应用进程内 HTTP 客户端，独立 SQLite 文件库，真实数据处理与模型任务；未连接组员的数据。",
+  "checks": {
+    "ST-BUG-01": {
+      "status": "fail",
+      "backend_job_status": "failed",
+      "done": 0,
+      "error": "提交哈希重复，请先按 commit_hash 去重"
+    },
+    "AT-06": {
+      "status": "pass",
+      "original_rows": 60,
+      "child_rows": 60,
+      "original_remains_readable": true,
+      "child_reference_matches": true
+    },
+    "prediction_fixture": {
+      "status": "pass",
+      "rows": 60,
+      "prediction_fields": [
+        "commit_hash",
+        "commit_message",
+        "author_name",
+        "author_date",
+        "contains_bug",
+        "risk_score",
+        "predicted_label"
+      ]
+    },
+    "ST-BUG-02": {
+      "status": "pass",
+      "methods": {
+        "shap": {
+          "http": 200,
+          "code": 0,
+          "technique": "shap",
+          "items": 14,
+          "note": null
+        },
+        "lime": {
+          "http": 200,
+          "code": 0,
+          "technique": "lime",
+          "items": 14,
+          "note": "LIME 不可用，已回退置换重要性"
+        },
+        "permutation": {
+          "http": 200,
+          "code": 0,
+          "technique": "permutation",
+          "items": 14,
+          "note": null
+        }
+      }
+    },
+    "AT-27": {
+      "status": "pass",
+      "unlabeled_rows": 60,
+      "preview_columns": 7,
+      "export_columns": 23,
+      "wrong_order_http": 422,
+      "wrong_order_business": 42201
+    }
+  }
+}

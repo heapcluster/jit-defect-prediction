@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-04",
+  "build": "641c1b5",
+  "case": "AT-28",
+  "defect": "ST-BUG-02",
+  "run_by": "人工页面操作，随后使用同一任务和提交接口复验",
+  "prediction": {
+    "status_code": 200,
+    "job_id": "job_5fa430cd068935a33611fb5ecca15e55",
+    "kind": "predict",
+    "status": "success",
+    "params": {
+      "source": {
+        "kind": "file",
+        "id": "file_0f8de44bd001e7d43828c93ba8c65587"
+      },
+      "model": {
+        "kind": "saved",
+        "name": "expert-dt-3aa2c9e4"
+      },
+      "threshold": 0.5
+    },
+    "done": 60,
+    "total": 60,
+    "created_at": "2026-12-04T21:20:34+08:00",
+    "finished_at": "2026-12-04T21:20:34+08:00",
+    "detail": {
+      "commit_hash": "000000000000000000000000000000000000000f",
+      "line": "expert",
+      "model": "expert-dt-3aa2c9e4",
+      "risk_score": 0.625
+    },
+    "recheck": {
+      "shap": {
+        "http_status": 500,
+        "business_code": 50001
+      },
+      "lime": {
+        "http_status": 500,
+        "business_code": 50001
+      },
+      "permutation": {
+        "http_status": 500,
+        "business_code": 50001
+      }
+    }
+  },
+  "trace": "backend/app/services/explain.py:113 ValueError: could not convert string to float: 'True'",
+  "cause": "解释服务为专家线构造输入向量时直接将布尔文本特征 fix 转为 float，异常发生在分派三个解释方法之前。",
+  "remaining": "预测列表的刷新、重新登录及重置尚缺逐项结果。"
+}

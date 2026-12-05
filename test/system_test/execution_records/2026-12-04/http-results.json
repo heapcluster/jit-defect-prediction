@@ -1,0 +1,83 @@
+[
+  {
+    "ids": "ST-01 / ST-02 / AT-01 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "invalid_password": 40101,
+      "logged_out_cookie": 40101,
+      "accounts": "A/B"
+    }
+  },
+  {
+    "ids": "ST-03 / ST-N03 (HTTP)",
+    "status": "pass",
+    "evidence": {
+      "owner_readback": true,
+      "other_user_isolated": true,
+      "reset": true
+    }
+  },
+  {
+    "ids": "ST-10 / ST-06 / AT-03 / AT-06 (HTTP)",
+    "status": "fail",
+    "evidence": "AssertionError: clean job_77287dc1907fa449f8687c68295a0910: {'job_id': 'job_77287dc1907fa449f8687c68295a0910', 'kind': 'clean', 'status': 'failed', 'params': {'source': {'kind': 'file', 'id': 'file_b4e3276415b4c756383683425fbfa689'}, 'operations': [{'op': 'dedup', 'params': {'key': 'commit_hash'}}]}, 'done': 0, 'total': 0, 'current_stage': None, 'error_message': '提交哈希重复，请先按 commit_hash 去重', 'created_at': '2026-12-04T14:49:11+08:00', 'started_at': '2026-12-04T14:49:12+08:00', 'finished_at': '2026-12-04T14:49:12+08:00'}"
+  },
+  {
+    "ids": "ST-12 / ST-N03 / AT-07 (HTTP)",
+    "status": "fail",
+    "evidence": "AssertionError: POST /clean/import: expected 422, got 400 {\"code\":40001,\"message\":\"仅支持 .csv / .xlsx\",\"data\":null}"
+  },
+  {
+    "ids": "AT-22 (raw 27 columns)",
+    "status": "pass",
+    "evidence": {
+      "input_columns": 27,
+      "identified": "expert"
+    }
+  },
+  {
+    "ids": "ST-04 / ST-05 / AT-02 (HTTP)",
+    "status": "blocked",
+    "evidence": "KeyError: 'dataset'"
+  },
+  {
+    "ids": "ST-13 / AT-08 / AT-25 (expert HTTP)",
+    "status": "blocked",
+    "evidence": "KeyError: 'dataset'"
+  },
+  {
+    "ids": "ST-14 / AT-26 (split ratio)",
+    "status": "blocked",
+    "evidence": "KeyError: 'train_input'"
+  },
+  {
+    "ids": "ST-16 / AT-10 (HTTP)",
+    "status": "blocked",
+    "evidence": "KeyError: 'dataset'"
+  },
+  {
+    "ids": "ST-20 / AT-12 (no repository)",
+    "status": "blocked",
+    "evidence": "KeyError: 'predict_job'"
+  },
+  {
+    "ids": "ST-18 / AT-11 / AT-27 (threshold and independent save)",
+    "status": "blocked",
+    "evidence": "KeyError: 'predict_input'"
+  },
+  {
+    "ids": "ST-22 / AT-13 / AT-14 (history readback)",
+    "status": "blocked",
+    "evidence": "KeyError: 'prediction'"
+  },
+  {
+    "ids": "ST-24 / AT-13 (threshold comparison)",
+    "status": "blocked",
+    "evidence": "KeyError: 'eval_payload'"
+  },
+  {
+    "ids": "AT-29 (metrics download)",
+    "status": "blocked",
+    "evidence": "KeyError: 'evaluation'"
+  }
+]
