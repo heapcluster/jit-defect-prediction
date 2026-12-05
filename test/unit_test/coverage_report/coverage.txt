@@ -1,7 +1,7 @@
-backend/app/services/validation.py: 89.34%
-backend/app/services/clean.py: 100.0%
+backend/app/services/validation.py: 91.38%
+backend/app/services/clean.py: 92.65%
 backend/app/services/predict.py: 82.65%
 data_model/metrics.py: 100.0%
 data_model/features.py: 100.0%
 data_model/szz.py: 95.35%
-TOTAL: 91.73%
+TOTAL: 91.81%
