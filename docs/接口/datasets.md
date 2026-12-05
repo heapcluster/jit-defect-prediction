@@ -82,7 +82,7 @@
 - 新任务再次保存时按 `(owner_user_id, dedupe_key)` 覆盖：`git_repo` 用 `collect|repo_name 小写|branch|line|since|until`，`clean` 用 `clean|parent_dataset_id|ops_hash`，`upload` 用 `upload|file_sha256|ops_hash`；命中则更新原数据集（`dataset_id` 与 `created_at` 不变），否则新建。
 - 覆盖键取规范化来源串的 SHA-256（64 位小写十六进制），空日期用空串；`ops_hash` 为操作按名称排序并补齐默认参数后的规范 JSON（键名升序、无空格）哈希，默认参数见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节。保存时从任务参数读取来源键元素：collect 需 `repo_name` / `branch` / `line` / `since` / `until`，clean 需 `parent_dataset_id` 或 `file_sha256`，以及 `ops_hash`。
 - `split` / `prediction` 没有覆盖键，每次保存独立成条。
-- 保存要求结果内 `commit_hash` 唯一；存在重复行时拒绝，提示先按提交哈希去重。仅执行任务不写库。
+- 保存要求结果内 `commit_hash` 唯一；存在重复行时拒绝，提示同一提交只能出现一次。仅执行任务不写库。
 - 行内不再有 `project`：仓库收集从任务取 `repo_name`，外部文件保存时使用 `external/<file_sha256>`。
 - `source_type` 由任务来源推导，不接受前端传入：
   - `kind=collect` → `git_repo`；

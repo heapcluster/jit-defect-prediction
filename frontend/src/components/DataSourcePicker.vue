@@ -42,7 +42,7 @@
           </div>
         </el-option>
       </el-select>
-      <div v-if="!datasets.length" class="hint">暂无可选数据集，可先到数据收集或数据清洗页保存。</div>
+      <div v-if="!datasets.length" class="hint">暂无可选数据集，可先到数据收集或数据清洗与预处理页保存。</div>
     </div>
 
     <div v-else class="control">
@@ -62,10 +62,10 @@
 
     <div v-else-if="info" class="result">
       <span class="pill primary">{{ lineLabel(info.line) }}</span>
-      <span class="pill">{{ info.sample_count }} 行</span>
+      <span class="pill">总行数 {{ info.sample_count }}</span>
       <template v-if="info.has_label">
-        <span class="pill success">正 {{ info.pos ?? 0 }}</span>
-        <span class="pill">负 {{ info.neg ?? 0 }}</span>
+        <span class="pill success">正样本（缺陷提交）{{ info.pos ?? 0 }}</span>
+        <span class="pill">负样本（正常提交）{{ info.neg ?? 0 }}</span>
       </template>
       <span v-else class="pill warning">无真实标签</span>
       <span v-if="info.kind === 'file'" class="code-chip">{{ info.label }}</span>

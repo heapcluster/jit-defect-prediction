@@ -66,7 +66,7 @@ const icon = (paths) =>
 const nav = [
   { to: '/storage', label: '数据存储', icon: icon('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>') },
   { to: '/collect', label: '数据收集', icon: icon('<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>') },
-  { to: '/clean', label: '数据清洗', icon: icon('<path d="M4 6h16"/><path d="M7 6l1 13h8l1-13"/><path d="M10 10v6M14 10v6"/>') },
+  { to: '/clean', label: '数据清洗与预处理', icon: icon('<path d="M4 6h16"/><path d="M7 6l1 13h8l1-13"/><path d="M10 10v6M14 10v6"/>') },
   { to: '/train', label: '模型训练', icon: icon('<path d="M4 7h10M18 7h2"/><circle cx="15" cy="7" r="2.4"/><path d="M4 17h4M12 17h8"/><circle cx="9" cy="17" r="2.4"/>') },
   { to: '/predict', label: '模型预测', icon: icon('<path d="M4 18V9M9 18V5M14 18v-6M19 18V8"/>') },
   { to: '/evaluate', label: '模型评估', icon: icon('<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/>') }

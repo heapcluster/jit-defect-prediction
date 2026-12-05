@@ -155,7 +155,7 @@ def train_model(
             net.fit(
                 transformed,
                 y_train,
-                epochs=int(p.get("epochs", 50)),
+                max_epochs=int(p.get("epochs", 50)),
                 batch_size=int(p.get("batch_size", 256)),
                 virtual_batch_size=min(128, max(8, len(transformed) // 4 or 8)),
                 drop_last=False,

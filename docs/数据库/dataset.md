@@ -48,7 +48,7 @@
 - `split` / `prediction` 不设覆盖键，每次保存独立成条。
 - 覆盖时保留原 `dataset_id` 与 `created_at`，更新名称、仓库与样本实际时间范围、`head_hash`、样本统计、`status`（置 `ready`）、`job_id`、`manifest_path`、`feature_version`；收集任务的 `since` / `until` 随 `job.params` 保存。先删除原数据集的 `dataset_commit` 成员，再写入新成员。
 - 覆盖在单事务内完成；删除旧成员或写入新成员任一步失败时回滚，旧成员与旧统计保留。
-- 保存要求同一数据集内 `commit_hash` 唯一；存在重复行时拒绝保存，由调用方先去重。
+- 保存要求同一数据集内 `commit_hash` 唯一；存在重复行时拒绝保存。按改动内容去重不会消除哈希重复，重复哈希只能由调用方在输入侧修正。
 
 ## 来源类型
 

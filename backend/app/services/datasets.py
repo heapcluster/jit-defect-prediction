@@ -106,17 +106,18 @@ def _write_dataset_asset(dataset_id: str, data_path: str, manifest: dict) -> str
     return artifacts.rel(target / "manifest.json")
 
 
-def _insert_members(db: Session, dataset: Dataset, rows: list[dict], line: str) -> None:
+def _insert_members(db: Session, dataset: Dataset, rows: list[dict], line: str, patch_ids: dict[str, str] | None = None) -> None:
     repo_name = dataset.repo_name
     if not repo_name:
         raise AppError(40901, "结果缺少数据集级 repo_name")
+    patch_ids = patch_ids or {}
     seen: set[str] = set()
     for index, row in enumerate(rows):
         commit_hash = str(row.get("commit_hash", "")).strip().lower()
         if not is_commit_hash(commit_hash):
             raise AppError(42201, "提交哈希非法", {"invalid_rows": [index + 1]})
         if commit_hash in seen:
-            raise AppError(40901, "结果存在重复 commit_hash，请先去重")
+            raise AppError(40901, "结果存在重复 commit_hash，同一提交只能出现一次")
         seen.add(commit_hash)
         commit_id = ensure_commit(db, repo_name, row, commit_hash)
         authored_at = parse_time(row.get("author_date"))
@@ -136,6 +137,7 @@ def _insert_members(db: Session, dataset: Dataset, rows: list[dict], line: str) 
                 is_bug_inducing=label_int(row),
                 label_method=row.get("label_method") or ("szz" if dataset.source_type == "git_repo" else None),
                 fix_commit_hash=row.get("fix_commit_hash") or None,
+                patch_id=patch_ids.get(commit_hash),
                 feature_json=_feature_list(row, line),
                 row_no=index,
             )
@@ -208,7 +210,7 @@ def save_from_job(db: Session, user: User, job_id: str, name: str) -> Dataset:
             db.add(dataset)
         db.flush()
         dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["data_path"], ref.get("manifest") or {"columns": expected_columns(line), "row_count": len(rows)})
-        _insert_members(db, dataset, rows, line)
+        _insert_members(db, dataset, rows, line, ref.get("patch_ids"))
         db.commit()
     except Exception:
         db.rollback()
@@ -375,7 +377,8 @@ def member_page(db: Session, dataset: Dataset, page: int, page_size: int) -> dic
         for index, name in enumerate(features):
             row[name] = values[index] if index < len(values) else 0
         items.append(row)
-    return {"items": items, "total": total, "page": page, "page_size": page_size}
+    patch_ids = {member.commit_hash: member.patch_id for member in members if member.patch_id}
+    return {"items": items, "total": total, "page": page, "page_size": page_size, "patch_ids": patch_ids}
 
 
 def export_rows(db: Session, dataset: Dataset) -> tuple[list[str], list[dict]]:

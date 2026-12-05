@@ -49,7 +49,37 @@
 - `detail` 只保留必要的平台状态码、限流信息或短网络原因；不得返回完整堆栈、请求头、凭据或整段 git stderr。
 - 前端不得把三类 `50301` 合并成“平台接口不可用”或“接口失败”。
 
-## 2 POST /api/collect/precheck
+## 2 GET /api/collect/commit-range
+
+查询所选分支上可收集提交的时间范围，供页面约束起止日期。
+
+| 参数 | 位置 | 说明 |
+|---|---|---|
+| `repo_url` | query | 必填，GitHub / Gitee 公开仓库地址 |
+| `branch` | query | 必填，分支名 |
+
+响应：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "platform": "github",
+    "branch": "master",
+    "min_date": "2010-11-20",
+    "max_date": "2026-02-23",
+    "commit_count": 503
+  }
+}
+```
+
+- 口径与预检一致：取该分支全部非合并提交并排除分支根提交，`min_date` / `max_date` 是这些提交 author date 按 UTC 折算后的最早、最晚日期。
+- 分支没有可收集提交时 `min_date` 与 `max_date` 为 `null`，`commit_count` 为 0；页面此时不约束日期。
+- 该端点需要克隆仓库并遍历分支历史，耗时与预检同量级；仓库按共享缓存复用，不按用户重复克隆。
+- 错误同第 1 节：`40001` 地址或分支非法、`40401` 仓库不存在或非公开、`50301` 按 `data.reason` 分级。
+
+## 3 POST /api/collect/precheck
 
 统计规模并给出预估，不启动任务。
 
@@ -67,6 +97,7 @@
 
 - `mode` 取 `expert` / `semantic`，默认 `expert`；预估耗时按所选模型线计算（单条 0.3 秒 / 1.0 秒）。
 - `since` / `until` 均可省略或为 `null`，格式为 `YYYY-MM-DD`；按 UTC author date 过滤，起止日期均包含当天，规则见功能点第 4.4 节。
+- `since` 早于分支最早提交日或 `until` 晚于分支最晚提交日时返回 `40001`，边界取自第 2 节的 `min_date` / `max_date`；边界当日合法。
 - 修改分支、时间窗或解析方式后旧预检失效；预检为纯手动，仅用户点击「预检并估算耗时」时请求，前端不自动重算。
 
 响应：
@@ -92,9 +123,9 @@
 - `warn_level` 取 `none` / `yellow` / `red`，阈值取当前用户配置。
 - `estimate_seconds = 30 + issue_count × 0.05 + commit_count × 单条耗时`，为单一预估数值，不返回区间。
 - `commit_count=0` 时正常返回预检结果，但前端禁止开始；`issue_count=0` 时提示无法打标并禁止开始。
-- 错误：`40001` 地址、日期或 `mode` 非法（含 `since > until`）、`40401` 仓库不存在或非公开、`50301` 按第 1 节返回分级平台错误。
+- 错误：`40001` 地址、日期或 `mode` 非法（含 `since > until`，以及起止日期越出分支提交时间范围）、`40401` 仓库不存在或非公开、`50301` 按第 1 节返回分级平台错误。
 
-## 3 POST /api/collect/run
+## 4 POST /api/collect/run
 
 启动收集任务。
 
@@ -124,12 +155,12 @@
 
 | code | 场景 |
 |---|---|
-| 40001 | 参数非法、模式不在枚举内、分支为空、日期非法或起止倒置 |
+| 40001 | 参数非法、模式不在枚举内、分支为空、日期非法、起止倒置或越出分支提交时间范围 |
 | 40901 | 时间窗内无样本、仓库无缺陷 issue、全部缺陷 issue 均未关联到修复提交，或参数与成功预检不一致 |
 | 42901 | 当前用户已有运行中任务 |
 | 50301 | 平台限流、网络不可达或平台服务异常，`data.reason` 同第 1 节 |
 
-## 4 GET /api/collect/results/{job_id}/rows
+## 5 GET /api/collect/results/{job_id}/rows
 
 分页预览结果，只返回核心字段。
 
@@ -145,7 +176,7 @@
   "message": "ok",
   "data": {
     "summary": { "total": 1200, "pos": 180, "neg": 1020 },
-    "columns": ["commit_hash", "author_date", "author_name", "contains_bug", "fix", "ns", "nd", "nf", "entrophy", "la"],
+    "columns": ["commit_hash", "author_date", "author_name", "contains_bug", "fix", "ns", "nd", "nf", "entrophy", "la", "ld", "lt", "ndev", "age", "nuc", "exp", "rexp", "sexp"],
     "items": [],
     "total": 1200,
     "page": 1,
@@ -156,10 +187,10 @@
 
 - 结果来自产物文件，不要求先入库；按结果行顺序返回。
 - `contains_bug` 与 `fix` 在 JSON 中为布尔值；导出 CSV / Excel 时为 `True` / `False`。
-- 语义线核心字段为 `commit_hash`、`author_date`、`author_name`、`contains_bug`、`f_0001`…`f_0006`。
+- 专家线核心字段为 4 个元数据列加全部 14 维 Kamei 特征，共 18 列；语义线核心字段只有 `commit_hash`、`author_date`、`author_name`、`contains_bug` 四列，不返回 768 维向量列（单个维度无可读含义）。完整列只在导出文件中。
 - 非本人任务返回 `40401`。
 
-## 5 GET /api/collect/results/{job_id}/export
+## 6 GET /api/collect/results/{job_id}/export
 
 导出完整二维表。
 
@@ -173,7 +204,7 @@
 - 专家线固定为公开核心 21 列，语义线为 775 列；列名与顺序严格按字段契约，不附加 `project`、归属与追溯列。
 - 导出文件可直接作为清洗、训练或预测输入；原始 Kamei 27 列文件的适配规则见功能点第 4.3 节。
 
-## 6 状态与幂等
+## 7 状态与幂等
 
 - 未重置时重新执行覆盖当前未保存结果；重置或开始新流程后再执行才产生新结果。
 - 再次保存时按 `collect|repo_name 小写|branch|line|since|until` 的 SHA-256 覆盖键定位已保存数据集，空日期以空串参与规范化；命中则更新，否则新建。不同时间窗不得覆盖同一数据集，仅重新执行不写库。

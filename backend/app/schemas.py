@@ -48,6 +48,11 @@ class TrainPrecheckRequest(BaseModel):
     dataset_id: str
 
 
+class TrainSplitPreviewRequest(BaseModel):
+    source: SourceRef
+    split: dict[str, Any] = Field(default_factory=lambda: {"mode": "time", "ratios": {"train": 70, "valid": 15, "test": 15}})
+
+
 class TrainSaveRequest(BaseModel):
     job_id: str
     model_names: list[str] = Field(default_factory=list)

@@ -32,7 +32,7 @@
             <strong>{{ detail.actual_label === 1 ? '缺陷' : '正常' }}</strong>
           </div>
           <div><span>模型</span><strong class="mono">{{ detail.model || '—' }}</strong></div>
-          <div><span>阈值</span><strong>{{ Number(detail.threshold).toFixed(2) }}</strong></div>
+          <div><span>概率阈值</span><strong>{{ Number(detail.threshold).toFixed(2) }}</strong></div>
           <div><span>预测概率</span><strong>{{ Number(detail.risk_score).toFixed(4) }}</strong></div>
           <div>
             <span>预测结果</span>
