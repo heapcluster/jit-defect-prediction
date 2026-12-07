@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-04",
+  "build": "641c1b5",
+  "run_by": "人工页面操作，随后核对后端任务及实际下载文件",
+  "sample": "27 列模拟 Kamei 样本",
+  "clean": {
+    "status_code": 200,
+    "job_id": "job_df64f6ed67283db3f99d0a461043b05d",
+    "kind": "clean",
+    "status": "success",
+    "params": {
+      "source": {
+        "kind": "file",
+        "id": "file_fb8e1f33e11a0271815956a2d9333d9c"
+      },
+      "operations": [
+        {
+          "op": "dedup",
+          "params": {
+            "key": "commit_hash"
+          }
+        }
+      ]
+    },
+    "done": 1,
+    "total": 1,
+    "created_at": "2026-12-04T21:16:04+08:00",
+    "finished_at": "2026-12-04T21:16:04+08:00",
+    "steps": {
+      "steps": [
+        {
+          "op": "dedup",
+          "before": 60,
+          "after": 60,
+          "changed": 0,
+          "stats": {
+            "pos": 30,
+            "neg": 30
+          }
+        }
+      ]
+    },
+    "input": {
+      "name": "AT-05-Kamei-27列模拟样本.csv",
+      "columns": 27,
+      "rows": 60,
+      "sha_matches_reference": true
+    }
+  },
+  "exports": {
+    "column_count": 21,
+    "row_count": 60,
+    "positive": 30,
+    "negative": 30,
+    "full_order_matches_reference_and_both_formats": true,
+    "file_hashes": {
+      "AT-05.csv": "215b968c6751d27ba711f9d8a561628fb397a1de94d684633615995560b957e1",
+      "AT-05.xlsx": "8d0bfd2bf12a7a6376271cdd6461428f28b69781d08b83868d2a7c9ccaed4fc9"
+    }
+  }
+}

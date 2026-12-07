@@ -1,0 +1,23 @@
+{
+  "case": "AT-29",
+  "result": "通过",
+  "checked_by": "执行人页面操作并确认。CSV 与 Excel 原件、同一个任务的 ROC PNG 已核对。",
+  "job_id": "job_ccc4d007712fc3ece34c20d98fe9cacd",
+  "threshold": 0.5,
+  "sample_count": 6,
+  "metrics": {
+    "auc": 0.888888888888889,
+    "ap": 0.9166666666666665
+  },
+  "figures": [
+    "roc",
+    "pr",
+    "bar"
+  ],
+  "csv_columns": [
+    "auc",
+    "ap",
+    "threshold"
+  ],
+  "screenshot": "AT-29-指标和下载.png"
+}

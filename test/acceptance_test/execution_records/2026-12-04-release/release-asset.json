@@ -1,0 +1,16 @@
+{
+  "version": "02964b1",
+  "checks": {
+    "AT-03": {
+      "state": "pass",
+      "before": 2,
+      "after": 3,
+      "previewAndExportDidNotCreateDataset": true,
+      "name": "at-03-saved-728447",
+      "source": "upload",
+      "line": "expert",
+      "featureVersion": "kamei14-v2",
+      "sampleCount": 60
+    }
+  }
+}

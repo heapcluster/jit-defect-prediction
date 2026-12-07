@@ -1,0 +1,33 @@
+[
+  {
+    "ids": "ST-22 / AT-13 / AT-14 (history vs live)",
+    "status": "pass",
+    "evidence": {
+      "report": "eva_5afae93e61f61009bc5d098fac8d2801",
+      "metrics": {
+        "accuracy": 0.6833333333333333,
+        "precision": 0.6896551724137931,
+        "recall": 0.6666666666666666,
+        "f1": 0.6779661016949152,
+        "auc": 0.9,
+        "ap": 0.9153914835164835,
+        "mcc": 0.3668705402807885
+      },
+      "figures": [
+        "roc",
+        "pr",
+        "confusion",
+        "bar"
+      ],
+      "max_metric_difference": 1.1102230246251565e-16
+    }
+  },
+  {
+    "ids": "AT-29 (metrics download)",
+    "status": "pass",
+    "evidence": {
+      "csv": 177,
+      "excel": 4996
+    }
+  }
+]

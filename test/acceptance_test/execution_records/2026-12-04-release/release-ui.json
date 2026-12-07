@@ -1,0 +1,41 @@
+{
+  "base": "02964b18fc5bc9e95cf5886672473c65ad1115be",
+  "environment": "Chrome 浏览器连接本机独立后端，数据库仅供本轮回归",
+  "checks": {
+    "AT-06": {
+      "state": "pass",
+      "model": "expert-dt-99afa241",
+      "originalRemainsReadable": true,
+      "childHasParent": true,
+      "rowCount": 60
+    },
+    "AT-28": {
+      "state": "partial",
+      "model": "expert-dt-99afa241",
+      "commit": "000000000000000000000000000000000000000f",
+      "observed": [
+        {
+          "technique": "shap",
+          "items": 14,
+          "note": null
+        },
+        {
+          "technique": "lime",
+          "items": 14,
+          "note": "LIME 不可用，已回退置换重要性"
+        },
+        {
+          "technique": "permutation",
+          "items": 14,
+          "note": null
+        }
+      ]
+    },
+    "AT-27": {
+      "state": "pass",
+      "model": "expert-dt-99afa241",
+      "rows": 60,
+      "reason": "页面显示无真实标签，使用专家线模型完成预测并出现结果"
+    }
+  }
+}
