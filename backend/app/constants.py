@@ -108,13 +108,10 @@ CLEAN_ELIGIBLE_SOURCES = ("git_repo", "upload", "clean")
 TRAIN_ELIGIBLE_SOURCES = ("git_repo", "upload", "clean")
 PREDICT_ELIGIBLE_SOURCES = ("git_repo", "upload", "clean", "split")
 
-CLEAN_OPS = ("dedup", "missing", "outlier", "label", "balance")
+CLEAN_OPS = ("dedup", "missing")
 CLEAN_DEFAULTS = {
-    "dedup": {"key": "full"},
-    "missing": {"mode": "drop", "columns": []},
-    "outlier": {"method": "iqr_clip", "factor": 1.5, "columns": []},
-    "label": {},
-    "balance": {"method": "under", "ratio": 1.0},
+    "dedup": {},
+    "missing": {},
 }
 EVAL_METRICS = ("accuracy", "precision", "recall", "f1", "auc", "ap", "mcc")
 FIGURE_TYPES = ("roc", "pr", "confusion", "bar")

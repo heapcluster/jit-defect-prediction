@@ -182,7 +182,7 @@ def normalize_table(
     if invalid_rows:
         raise AppError(42201, "数据行不符合契约", {"invalid_rows": invalid_rows[:20]})
     if duplicate and require_unique:
-        raise AppError(42201, "提交哈希重复，请先按 commit_hash 去重", {"duplicate_commit_hash": duplicate})
+        raise AppError(42201, "提交哈希重复，同一提交只能出现一次", {"duplicate_commit_hash": duplicate})
     return line, normalized_columns, normalized_rows
 
 

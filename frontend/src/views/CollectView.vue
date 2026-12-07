@@ -24,12 +24,14 @@
             </el-select>
           </el-form-item>
           <el-form-item label="开始日期">
-            <el-date-picker v-model="state.form.since" type="date" value-format="YYYY-MM-DD" placeholder="不限" style="width: 100%" :disabled="running" />
+            <el-date-picker v-model="state.form.since" type="date" value-format="YYYY-MM-DD" placeholder="不限" style="width: 100%" :disabled="running" :disabled-date="disabledDate" />
           </el-form-item>
           <el-form-item label="结束日期">
-            <el-date-picker v-model="state.form.until" type="date" value-format="YYYY-MM-DD" placeholder="不限" style="width: 100%" :disabled="running" />
+            <el-date-picker v-model="state.form.until" type="date" value-format="YYYY-MM-DD" placeholder="不限" style="width: 100%" :disabled="running" :disabled-date="disabledDate" />
           </el-form-item>
         </div>
+        <div v-if="rangeText" class="muted field-hint">{{ rangeText }}</div>
+        <div v-if="rangeError" class="form-error" role="alert">{{ rangeError }}</div>
         <div v-if="dateError" class="form-error" role="alert">{{ dateError }}</div>
         <div v-if="branchError" class="form-error branch-error" role="alert" aria-live="polite">
           <span>{{ branchError }}</span>
@@ -128,12 +130,13 @@
 
     <SectionCard v-if="result" index="03" title="结果预览" description="核心字段预览；完整列请导出查看">
       <template #aside>
-        <span class="pill success">正 {{ resultSummary.pos }}</span>
-        <span class="pill">负 {{ resultSummary.neg }}</span>
-        <span class="pill">{{ resultSummary.total }} 行</span>
+        <span class="pill">总行数 {{ resultSummary.total }}</span>
+        <span class="pill success">正样本（缺陷提交）{{ resultSummary.pos }}</span>
+        <span class="pill">负样本（正常提交）{{ resultSummary.neg }}</span>
       </template>
 
       <el-table v-loading="rowsLoading" :data="rows" border>
+        <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
         <el-table-column
           v-for="column in result.columns"
           :key="column"
@@ -143,7 +146,7 @@
           show-overflow-tooltip
         >
           <template #default="{ row }">
-            <span :class="{ mono: column === 'commit_hash' }">{{ cell(row[column], column) }}</span>
+            <span :class="{ mono: column === 'commit_hash' }">{{ formatCell(row[column], column) }}</span>
           </template>
         </el-table-column>
       </el-table>
@@ -190,9 +193,9 @@ import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
 import JobPanel from '../components/JobPanel.vue'
 import { saveDataset as saveDatasetApi } from '../api/datasets'
-import { exportResult, getBranches, getRows, precheck, run } from '../api/collect'
+import { exportResult, getBranches, getCommitRange, getRows, precheck, run } from '../api/collect'
 import { getJob } from '../api/jobs'
-import { humanError } from '../utils/format'
+import { columnLabel, formatCell, humanError } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
@@ -214,6 +217,9 @@ const branchError = ref('')
 const branchRetryable = ref(false)
 const branchRetryAfter = ref(0)
 let retryTimer = null
+const commitRange = ref({ min_date: '', max_date: '', commit_count: 0 })
+const rangeLoading = ref(false)
+const rangeError = ref('')
 const prechecking = ref(false)
 const precheckError = ref('')
 const starting = ref(false)
@@ -231,7 +237,7 @@ const exportFormat = ref('csv')
 const exporting = ref(false)
 const saving = ref(false)
 
-const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, cancel, reset: resetJob } = useJob()
+const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, adopt, cancel, reset: resetJob } = useJob()
 
 const estimateMinutes = computed(() => {
   const seconds = state.precheck?.estimate_seconds || 0
@@ -241,8 +247,32 @@ const estimateMinutes = computed(() => {
 const dateError = computed(() => {
   const { since, until } = state.form
   if (since && until && since > until) return '开始日期不能晚于结束日期'
+  const { min_date: minDate, max_date: maxDate } = commitRange.value
+  if (since && minDate && since < minDate) return `开始日期早于该分支最早提交日 ${minDate}`
+  if (until && maxDate && until > maxDate) return `结束日期晚于该分支最晚提交日 ${maxDate}`
   return ''
 })
+
+const rangeText = computed(() => {
+  if (rangeLoading.value) return '正在读取该分支的提交时间范围…'
+  if (rangeError.value) return ''
+  const { min_date: minDate, max_date: maxDate, commit_count: count } = commitRange.value
+  if (!minDate || !maxDate) return ''
+  return `该分支提交时间范围：${minDate} 至 ${maxDate}（UTC，共 ${count} 条非合并提交）`
+})
+
+function toDateText(value) {
+  const month = String(value.getMonth() + 1).padStart(2, '0')
+  const day = String(value.getDate()).padStart(2, '0')
+  return `${value.getFullYear()}-${month}-${day}`
+}
+
+function disabledDate(value) {
+  const { min_date: minDate, max_date: maxDate } = commitRange.value
+  if (!minDate && !maxDate) return false
+  const text = toDateText(value)
+  return (minDate && text < minDate) || (maxDate && text > maxDate)
+}
 
 const canRun = computed(() =>
   state.form.repo_url && state.form.branch && state.precheck && !dateError.value &&
@@ -264,6 +294,10 @@ watch(() => state.form.repo_url, () => {
   state.form.branch = ''
 })
 
+watch(() => state.form.branch, (branch) => {
+  loadCommitRange(branch)
+})
+
 watch(() => [state.form.branch, state.form.since, state.form.until], () => {
   state.precheck = null
 })
@@ -271,40 +305,6 @@ watch(() => [state.form.branch, state.form.since, state.form.until], () => {
 onUnmounted(() => {
   if (retryTimer) clearInterval(retryTimer)
 })
-
-const COLUMN_LABELS = {
-  commit_hash: '提交哈希',
-  author_date: '提交时间',
-  author_name: '作者',
-  contains_bug: '真实标签',
-  fix: '是否修复提交',
-  ns: '修改子系统数',
-  nd: '修改目录数',
-  nf: '修改文件数',
-  entrophy: '修改分布熵',
-  la: '新增行数',
-  ld: '删除行数',
-  lt: '修改前文件行数',
-  ndev: '历史开发者数',
-  age: '文件平均年龄(天)',
-  nuc: '历史修改次数',
-  exp: '开发者经验',
-  rexp: '近期开发者经验',
-  sexp: '子系统开发者经验'
-}
-
-function columnLabel(column) {
-  if (COLUMN_LABELS[column]) return COLUMN_LABELS[column]
-  if (/^f_\d{4}$/.test(column)) return `语义维度 ${Number(column.slice(2))}`
-  return column
-}
-
-function cell(value, column) {
-  if (value === null || value === undefined || value === '') return '—'
-  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
-  if (typeof value === 'number') return Number(value.toFixed(4))
-  return String(value)
-}
 
 function startRetryCountdown(seconds) {
   if (retryTimer) clearInterval(retryTimer)
@@ -338,6 +338,30 @@ async function loadBranches() {
     if (detail?.reason === 'rate_limited') startRetryCountdown(detail.retry_after_seconds)
   } finally {
     branchLoading.value = false
+  }
+}
+
+let rangeRequestId = 0
+
+async function loadCommitRange(branch) {
+  const requestId = ++rangeRequestId
+  commitRange.value = { min_date: '', max_date: '', commit_count: 0 }
+  rangeError.value = ''
+  if (!state.form.repo_url || !branch) return
+  rangeLoading.value = true
+  try {
+    const data = await getCommitRange(state.form.repo_url, branch)
+    if (requestId !== rangeRequestId) return
+    commitRange.value = {
+      min_date: data.min_date || '',
+      max_date: data.max_date || '',
+      commit_count: data.commit_count || 0
+    }
+  } catch (requestError) {
+    if (requestId !== rangeRequestId) return
+    rangeError.value = humanError(requestError)
+  } finally {
+    if (requestId === rangeRequestId) rangeLoading.value = false
   }
 }
 
@@ -402,6 +426,10 @@ async function cancelJob() {
   } catch (requestError) {
     if (requestError !== 'cancel') ElMessage.error(humanError(requestError))
   }
+}
+
+function rowIndex(index) {
+  return (rowPage.value - 1) * rowPageSize + index + 1
 }
 
 async function loadRows() {
@@ -487,6 +515,10 @@ async function confirmReset() {
   resetJob()
   branches.value = []
   rows.value = []
+  rangeRequestId += 1
+  rangeLoading.value = false
+  rangeError.value = ''
+  commitRange.value = { min_date: '', max_date: '', commit_count: 0 }
   resultSummary.value = { total: 0, pos: 0, neg: 0 }
   rowPage.value = 1
   await page.reset()
@@ -505,7 +537,7 @@ async function restore() {
       applySuccess()
     } else if (['queued', 'running'].includes(data.status)) {
       state.job_id = jobId
-      track(jobId, data.total)
+      adopt(data)
     } else {
       state.result_ref = null
       state.job_id = null

@@ -62,14 +62,14 @@
         <div v-if="state.sourceInfo" class="recognized">
           <span class="pill primary">{{ LINE[state.sourceInfo.line] || state.sourceInfo.line }}</span>
           <span class="pill">模型 {{ modelDisplay }}</span>
-          <span class="pill">样本 {{ state.sourceInfo.sample_count }}</span>
-          <span class="pill success">正 {{ state.sourceInfo.pos }}</span>
-          <span class="pill">负 {{ state.sourceInfo.neg }}</span>
-          <span class="pill">阈值 {{ thresholdText(state.sourceInfo.threshold) }}</span>
+          <span class="pill">样本 {{ state.sourceInfo.sample_count }} 行</span>
+          <span class="pill success">正样本 {{ state.sourceInfo.pos }}</span>
+          <span class="pill">负样本 {{ state.sourceInfo.neg }}</span>
+          <span class="pill">分类阈值 {{ thresholdText(state.sourceInfo.threshold) }}</span>
         </div>
       </SectionCard>
 
-      <SectionCard index="02" title="指标与阈值" description="至少选择 1 项；单类别数据不能计算 AUC / AP">
+      <SectionCard index="02" title="指标与分类阈值" description="至少选择 1 项；单类别数据不能计算 AUC / AP">
         <div class="metric-grid">
           <label v-for="item in METRIC_OPTIONS" :key="item.value" class="metric-item" :class="{ off: singleClass && item.optional }">
             <el-checkbox
@@ -85,7 +85,7 @@
         <p v-if="!state.metrics.length" class="form-error">至少选择一个指标。</p>
 
         <div class="threshold-row">
-          <span class="field-label">阈值</span>
+          <span class="field-label">分类阈值</span>
           <el-slider v-model="state.threshold" :min="0" :max="1" :step="0.01" :disabled="running" />
           <el-input-number
             v-model="state.threshold"
@@ -97,9 +97,9 @@
             :disabled="running"
             style="width: 110px"
           />
-          <span class="muted">概率 ≥ 阈值判为缺陷</span>
+          <span class="muted">概率 ≥ 分类阈值判为缺陷</span>
         </div>
-        <p v-if="!thresholdValid" class="form-error">阈值必须位于 0–1。</p>
+        <p v-if="!thresholdValid" class="form-error">分类阈值必须位于 0–1。</p>
       </SectionCard>
 
       <SectionCard index="03" title="执行评估" description="图表按勾选条件生成；运行中锁定输入">
@@ -124,8 +124,8 @@
 
       <SectionCard v-if="result" index="04" title="评估结果" description="指标只显示本次勾选项；图表可单独下载">
         <template #aside>
-          <span class="pill">阈值 {{ Number(result.threshold).toFixed(2) }}</span>
-          <span class="pill">样本 {{ result.sample_count }}</span>
+          <span class="pill">分类阈值 {{ Number(result.threshold).toFixed(2) }}</span>
+          <span class="pill">样本 {{ result.sample_count }} 行</span>
         </template>
 
         <div class="result-grid">
@@ -209,7 +209,7 @@
                 <span class="mono">{{ row.model_label || (row.source_kind === 'file' ? '外部预测结果' : '—') }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="阈值" width="90" align="right">
+            <el-table-column label="分类阈值" width="100" align="right">
               <template #default="{ row }">{{ Number(row.threshold).toFixed(2) }}</template>
             </el-table-column>
             <el-table-column label="指标摘要" min-width="220" show-overflow-tooltip>
@@ -248,8 +248,8 @@
         <div class="row wrap">
           <span class="pill primary">{{ historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</span>
           <span class="pill">模型 {{ historyDetail.model_label || (historyDetail.source_kind === 'file' ? '外部预测结果' : '—') }}</span>
-          <span class="pill">阈值 {{ Number(historyDetail.threshold).toFixed(2) }}</span>
-          <span class="pill">样本 {{ historyDetail.sample_count }}</span>
+          <span class="pill">分类阈值 {{ Number(historyDetail.threshold).toFixed(2) }}</span>
+          <span class="pill">样本 {{ historyDetail.sample_count }} 行</span>
           <span class="pill">{{ formatTime(historyDetail.created_at) }}</span>
         </div>
 
@@ -357,7 +357,7 @@ const historyDetailError = ref('')
 const historyDetail = ref(null)
 const activeHistoryId = ref('')
 
-const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, cancel, reset: resetJob } = useJob()
+const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, adopt, cancel, reset: resetJob } = useJob()
 
 const running = computed(() => isRunning.value)
 const thresholdValid = computed(() => {
@@ -782,7 +782,7 @@ async function restore() {
       await loadResult(jobId)
     } else if (['queued', 'running'].includes(data.status)) {
       state.job_id = data.job_id
-      track(data.job_id, data.total)
+      adopt(data)
     } else {
       resetResult()
     }

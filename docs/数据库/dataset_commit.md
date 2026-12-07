@@ -22,15 +22,17 @@
 | `is_bug_inducing` | TINYINT(1) | 是 | NULL | 标签，库内 1 / 0；导出列 `contains_bug` 映射为 True / False |
 | `label_method` | VARCHAR(32) | 是 | NULL | 打标方式 |
 | `fix_commit_hash` | CHAR(40) | 是 | NULL | 关闭缺陷的修复提交 |
+| `patch_id` | CHAR(64) | 是 | NULL | 改动内容指纹，SHA-256 十六进制；口径见 `功能点/02-数据收集.md` 第 4.7 节 |
 | `feature_json` | JSON | 是 | NULL | 特征快照；专家线为按契约顺序排列的 14 个数值数组，语义线为 768 维数组 |
 | `row_no` | INT | 否 | 0 | 数据集内行序号，从 0 开始，按结果顺序写入 |
 
 ## 约束与索引
 
-- 主键 `(dataset_id, commit_hash)`；同一数据集内 `commit_hash` 必须唯一，保存前由调用方保证已去重。
+- 主键 `(dataset_id, commit_hash)`；同一数据集内 `commit_hash` 必须唯一，保存前由调用方保证。
 - 外键 `dataset_id` → `dataset.dataset_id`（`ON DELETE CASCADE`）；`commit_id` → `commit.commit_id`。
 - 元数据列（`repo_url`、`author_name`、`authored_at`、`message` 等）是保存时的快照，属于受控冗余：导出、预览与追溯直接读本表，不回查 `commit`。
-- `label_method`、`fix_commit_hash`、`parent_hash` 只存库，不进入导出文件；真实标签以 `contains_bug` 导出。
+- `label_method`、`fix_commit_hash`、`parent_hash`、`patch_id` 只存库，不进入导出文件；真实标签以 `contains_bug` 导出。
+- `patch_id` 由收集与清洗保存时写入；上传文件来源与未采集指纹的历史行为 NULL。清洗去重读取本列，缺失时该行不参与去重。
 - `feature_json` 是特征唯一落点：专家线为按 `功能点/02-数据收集.md` 第 4.1 节顺序排列的 14 个数值数组；语义线为 768 维数组，下标 0–767 依次对应导出列 `f_0001`–`f_0768`。导出时展开为 14 列或 768 列，不建宽表。
 
 ## 读写方

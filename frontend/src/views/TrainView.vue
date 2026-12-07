@@ -46,11 +46,16 @@
         </div>
         <div class="preview">
           <span>预览</span>
-          <strong>训练 {{ splitPreview.train }}</strong>
-          <strong>验证 {{ splitPreview.valid }}</strong>
-          <strong>测试 {{ splitPreview.test }}</strong>
-          <span class="soft">行数按 floor 计算</span>
+          <template v-if="preview">
+            <strong v-for="name in SEGMENT_NAMES" :key="name">
+              {{ SEGMENT_LABEL[name] }} {{ preview.segments[name].rows }} 行 · 正 {{ preview.segments[name].pos }} · 负 {{ preview.segments[name].neg }}
+            </strong>
+          </template>
+          <span v-else-if="previewLoading" class="soft">计算中…</span>
+          <span v-else class="soft">选择数据源后显示每段行数与正负样本数</span>
         </div>
+        <p v-for="item in preview?.warnings || []" :key="item" class="form-warn">{{ item }}</p>
+        <p v-if="previewError" class="form-error">{{ previewError }}</p>
         <p v-if="ratioTotal !== 100" class="form-error">三段比例必须为正且合计 100%。</p>
       </div>
     </SectionCard>
@@ -90,6 +95,10 @@
         <span class="pill">{{ result.split_counts?.train ?? 0 }} / {{ result.split_counts?.valid ?? 0 }} / {{ result.split_counts?.test ?? 0 }}</span>
       </template>
 
+      <div v-if="result.warnings?.length" class="warn-box">
+        <p v-for="item in result.warnings" :key="item">{{ item }}</p>
+      </div>
+
       <div class="result-grid">
         <div class="table-wrap">
           <el-table :data="successModels" border size="small">
@@ -115,7 +124,7 @@
 
         <div class="chart-panel">
           <div class="row wrap">
-            <el-select v-model="chartMetric" size="small" style="width: 140px">
+            <el-select v-if="chartType === 'bar'" v-model="chartMetric" size="small" style="width: 140px">
               <el-option v-for="metric in metrics" :key="metric" :label="METRIC_LABEL[metric]" :value="metric" />
             </el-select>
             <el-radio-group v-model="chartType" size="small">
@@ -196,6 +205,8 @@ import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
 const METRICS = ['accuracy', 'precision', 'recall', 'f1', 'auc', 'mcc']
+const SEGMENT_NAMES = ['train', 'valid', 'test']
+const SEGMENT_LABEL = { train: '训练', valid: '验证', test: '测试' }
 
 function defaults() {
   return {
@@ -225,8 +236,12 @@ const saving = ref(false)
 const chartMetric = ref('f1')
 const chartType = ref('bar')
 const result = ref(null)
+const preview = ref(null)
+const previewLoading = ref(false)
+const previewError = ref('')
+let previewTimer = null
 
-const { job, elapsed, progress, isRunning, isSuccess, isFailed, track, cancel, reset: resetJob } = useJob()
+const { job, elapsed, progress, isRunning, isSuccess, isFailed, track, adopt, cancel, reset: resetJob } = useJob()
 
 const metrics = computed(() => {
   const model = successModels.value[0]
@@ -241,15 +256,6 @@ const selectedCount = computed(() => state.algorithms.length)
 const ratioTotal = computed(() => {
   const ratios = state.split.ratios
   return Number(ratios.train || 0) + Number(ratios.valid || 0) + Number(ratios.test || 0)
-})
-const splitPreview = computed(() => {
-  const n = Number(state.sourceInfo?.sample_count || 0)
-  const r = state.split.ratios
-  return {
-    train: Math.floor((n * Number(r.train || 0)) / 100),
-    valid: Math.floor((n * Number(r.valid || 0)) / 100),
-    test: Math.max(0, n - Math.floor((n * Number(r.train || 0)) / 100) - Math.floor((n * Number(r.valid || 0)) / 100))
-  }
 })
 const canRun = computed(() =>
   state.source && state.sourceInfo && state.algorithms.length > 0 && ratioTotal.value === 100 && !running.value && !starting.value
@@ -326,11 +332,46 @@ function clearResult() {
   state.result_ref = null
 }
 
+function clearPreview() {
+  clearTimeout(previewTimer)
+  preview.value = null
+  previewError.value = ''
+  previewLoading.value = false
+}
+
+async function refreshPreview() {
+  if (!state.source || !state.sourceInfo || ratioTotal.value !== 100) {
+    clearPreview()
+    return
+  }
+  previewLoading.value = true
+  previewError.value = ''
+  try {
+    preview.value = await trainApi.splitPreview({ source: state.source, split: state.split })
+  } catch (error) {
+    preview.value = null
+    previewError.value = humanError(error)
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+function schedulePreview() {
+  clearTimeout(previewTimer)
+  previewTimer = setTimeout(refreshPreview, 400)
+}
+
+watch(
+  () => [state.split.mode, state.split.ratios.train, state.split.ratios.valid, state.split.ratios.test],
+  schedulePreview
+)
+
 function onSource(value) {
   state.source = value
   if (!value) {
     state.sourceInfo = null
     clearResult()
+    clearPreview()
     state.algorithms = []
     state.selectedModels = []
     state.savedModels = []
@@ -349,11 +390,13 @@ async function onValidated(info) {
     algorithms.value = []
     state.testName = ''
     state.step = 1
+    clearPreview()
     return
   }
   state.step = 2
   state.testName = `${info.label}-test`
   await loadAlgorithms(info.line)
+  await refreshPreview()
 }
 
 async function loadAlgorithms(line) {
@@ -509,6 +552,7 @@ async function confirmReset() {
 
 async function restore() {
   if (state.sourceInfo?.line && !algorithms.value.length) await loadAlgorithms(state.sourceInfo.line)
+  if (state.source && state.sourceInfo) await refreshPreview()
   const jobId = state.result_ref?.job_id || state.job_id
   if (!jobId) return
   try {
@@ -518,7 +562,7 @@ async function restore() {
       await loadResult(jobId)
     } else if (['queued', 'running'].includes(data.status)) {
       state.job_id = jobId
-      track(jobId, data.total)
+      adopt(data)
     } else {
       clearResult()
     }
@@ -580,6 +624,25 @@ onMounted(async () => {
 .form-error {
   color: var(--danger);
   font-size: 12.5px;
+}
+
+.form-warn {
+  color: var(--warning);
+  font-size: 12.5px;
+}
+
+.warn-box {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  border: 1px solid rgba(183, 121, 31, 0.18);
+  color: var(--warning);
+  font-size: 12.5px;
+}
+
+.warn-box p + p {
+  margin-top: 4px;
 }
 
 .job-table {

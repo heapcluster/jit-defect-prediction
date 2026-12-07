@@ -34,9 +34,12 @@ def _job(db: Session, user: User, job_id: str, kind: str = "collect") -> tuple[J
 def _core_columns(ref: dict) -> list[str]:
     from app.constants import META_COLUMNS
 
+    core = ["commit_hash", "author_date", "author_name", "contains_bug"]
+    if ref.get("line") == "semantic":
+        return core
     columns = ref.get("columns") or []
     features = [name for name in columns if name not in META_COLUMNS and name != "contains_bug"]
-    return ["commit_hash", "author_date", "author_name", "contains_bug"] + features[:6]
+    return core + features
 
 
 def result_rows(db: Session, user: User, job_id: str, page: int, page_size: int, kind: str = "collect") -> dict:
@@ -79,6 +82,15 @@ def _quote(name: str) -> str:
 @router.get("/branches")
 def branches(repo_url: str = Query(...), user: User = Depends(current_user)) -> dict:
     return ok(collect.branch_list(repo_url))
+
+
+@router.get("/commit-range")
+def commit_range(
+    repo_url: str = Query(...),
+    branch: str = Query(...),
+    user: User = Depends(current_user),
+) -> dict:
+    return ok(collect.commit_range(repo_url, branch))
 
 
 @router.post("/precheck")

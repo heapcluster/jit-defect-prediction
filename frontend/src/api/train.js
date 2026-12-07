@@ -8,6 +8,8 @@ export const importFile = (file) => {
 
 export const precheck = (datasetId) => http.post('/train/precheck', { dataset_id: datasetId })
 
+export const splitPreview = (payload) => http.post('/train/split-preview', payload)
+
 export const run = (payload) => http.post('/train/run', payload)
 
 export const getResult = (jobId) => http.get(`/train/results/${jobId}`)

@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="数据清洗" subtitle="确定性清洗与预处理，逐步观察数据变化" eyebrow="Pipeline 02">
+    <PageHeader title="数据清洗与预处理" subtitle="确定性清洗与预处理，逐步观察数据变化" eyebrow="Pipeline 02">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -34,55 +34,8 @@
             </div>
           </div>
 
-          <div v-if="item.enabled" class="op-body">
-            <template v-if="item.op === 'dedup'">
-              <span class="label">方式</span>
-              <el-select v-model="item.params.key" :disabled="running" style="width: 190px">
-                <el-option label="完全重复行" value="full" />
-                <el-option label="按提交 hash" value="commit_hash" />
-              </el-select>
-            </template>
-
-            <template v-if="item.op === 'missing'">
-              <span class="label">方式</span>
-              <el-select v-model="item.params.mode" :disabled="running" style="width: 170px">
-                <el-option label="删除含缺失行" value="drop" />
-                <el-option label="均值填充" value="mean" />
-                <el-option label="众数填充" value="mode" />
-              </el-select>
-              <span class="label">目标列</span>
-              <el-select v-model="item.params.columns" multiple collapse-tags placeholder="全部允许列" :disabled="running" style="min-width: 200px">
-                <el-option v-for="column in missingColumns" :key="column" :label="column" :value="column" />
-              </el-select>
-            </template>
-
-            <template v-if="item.op === 'outlier'">
-              <span class="label">方式</span>
-              <el-select v-model="item.params.method" :disabled="running" style="width: 150px">
-                <el-option label="IQR 截断" value="iqr_clip" />
-                <el-option label="IQR 删除" value="iqr_drop" />
-              </el-select>
-              <span class="label">系数</span>
-              <el-input-number v-model="item.params.factor" :min="0.1" :max="10" :step="0.1" :controls="false" :disabled="running" style="width: 100px" />
-              <span class="label">目标列</span>
-              <el-select v-model="item.params.columns" multiple collapse-tags placeholder="全部专家特征" :disabled="running" style="min-width: 200px">
-                <el-option v-for="column in outlierColumns" :key="column" :label="column" :value="column" />
-              </el-select>
-            </template>
-
-            <template v-if="item.op === 'label'">
-              <span class="muted">仅保留 contains_bug ∈ {True, False} 的行。</span>
-            </template>
-
-            <template v-if="item.op === 'balance'">
-              <span class="label">方式</span>
-              <el-select v-model="item.params.method" :disabled="running" style="width: 150px">
-                <el-option label="欠采样" value="under" />
-              </el-select>
-              <span class="label">比例</span>
-              <el-input-number v-model="item.params.ratio" :min="1" :max="20" :step="0.5" :controls="false" :disabled="running" style="width: 100px" />
-              <span class="muted">多数类保留到少数类的 ratio 倍。</span>
-            </template>
+          <div v-if="item.enabled && item.op === 'dedup'" class="op-body">
+            <span class="muted">同一份改动被重复提交、cherry-pick 或回移到其他分支时，只保留最早的一条；空改动（打标签、关分支）视为同一组。仅对从仓库收集的数据集生效。</span>
           </div>
         </div>
       </div>
@@ -135,15 +88,23 @@
 
     <SectionCard v-if="result" index="04" title="清洗结果" description="列结构与输入完全一致">
       <template #aside>
-        <span class="pill success">正 {{ summary.pos }}</span>
-        <span class="pill">负 {{ summary.neg }}</span>
-        <span class="pill">{{ summary.total }} 行</span>
+        <span class="pill">总行数 {{ summary.total }}</span>
+        <span class="pill success">正样本（缺陷提交）{{ summary.pos }}</span>
+        <span class="pill">负样本（正常提交）{{ summary.neg }}</span>
       </template>
 
       <el-table v-loading="rowsLoading" :data="rows" border>
-        <el-table-column v-for="column in result.columns" :key="column" :prop="column" :label="column" min-width="130" show-overflow-tooltip>
+        <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
+        <el-table-column
+          v-for="column in result.columns"
+          :key="column"
+          :prop="column"
+          :label="columnLabel(column)"
+          min-width="130"
+          show-overflow-tooltip
+        >
           <template #default="{ row }">
-            <span :class="{ mono: column === 'commit_hash' }">{{ cell(row[column], column) }}</span>
+            <span :class="{ mono: column === 'commit_hash' }">{{ formatCell(row[column], column) }}</span>
           </template>
         </el-table-column>
       </el-table>
@@ -193,18 +154,17 @@ import DataSourcePicker from '../components/DataSourcePicker.vue'
 import { saveDataset as saveDatasetApi, getDataset, listDatasets } from '../api/datasets'
 import * as cleanApi from '../api/clean'
 import { getJob } from '../api/jobs'
-import { humanError } from '../utils/format'
+import { columnLabel, formatCell, humanError } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
 const OP_LABEL = {
-  dedup: '去重',
-  missing: '缺失值',
-  outlier: '异常值',
-  label: '标签规范化',
-  balance: '样本平衡'
+  dedup: '按改动内容去重',
+  missing: '缺失值'
 }
+
+const SUPPORTED_OPS = ['dedup', 'missing']
 
 function defaults() {
   return {
@@ -212,11 +172,8 @@ function defaults() {
     source: null,
     sourceInfo: null,
     operations: [
-      { op: 'dedup', label: '去重', enabled: true, params: { key: 'full' } },
-      { op: 'missing', label: '缺失值', enabled: false, params: { mode: 'drop', columns: [] } },
-      { op: 'outlier', label: '异常值', enabled: false, params: { method: 'iqr_clip', factor: 1.5, columns: [] } },
-      { op: 'label', label: '标签规范化', enabled: true, params: {} },
-      { op: 'balance', label: '样本平衡', enabled: false, params: { method: 'under', ratio: 1 } }
+      { op: 'dedup', label: '按改动内容去重', enabled: true, params: {} },
+      { op: 'missing', label: '缺失值', enabled: false, params: {} }
     ],
     job_id: null,
     result_ref: null,
@@ -242,7 +199,7 @@ const exportFormat = ref('csv')
 const exporting = ref(false)
 const saving = ref(false)
 
-const { job, elapsed, progress, isRunning, isSuccess, isFailed, track, cancel, reset: resetJob } = useJob()
+const { job, elapsed, progress, isRunning, isSuccess, isFailed, track, adopt, cancel, reset: resetJob } = useJob()
 
 const running = computed(() => isRunning.value)
 const result = computed(() =>
@@ -251,19 +208,17 @@ const result = computed(() =>
 const enabledOps = computed(() => state.operations.filter((item) => item.enabled))
 const canRun = computed(() => state.source && enabledOps.value.length > 0 && !running.value && !starting.value)
 
-const missingColumns = computed(() => {
-  const columns = state.sourceInfo?.columns || []
-  const meta = ['commit_hash', 'author_name', 'author_date_unix_timestamp', 'author_email', 'author_date', 'commit_message', 'contains_bug']
-  if (state.sourceInfo?.line === 'expert') {
-    return columns.length ? columns : meta
+function sanitizeOperations() {
+  const kept = (state.operations || []).filter((item) => SUPPORTED_OPS.includes(item.op))
+  if (!kept.length) {
+    state.operations = defaults().operations
+    return
   }
-  return meta
-})
-
-const outlierColumns = computed(() => {
-  const columns = state.sourceInfo?.columns || []
-  return columns.filter((column) => !['commit_hash', 'author_name', 'author_date_unix_timestamp', 'author_email', 'author_date', 'commit_message', 'contains_bug'].includes(column))
-})
+  const order = new Map(SUPPORTED_OPS.map((op, index) => [op, index]))
+  state.operations = kept
+    .map((item) => ({ op: item.op, label: OP_LABEL[item.op], enabled: Boolean(item.enabled), params: {} }))
+    .sort((left, right) => order.get(left.op) - order.get(right.op))
+}
 
 function labelOf(op) {
   return OP_LABEL[op] || op
@@ -378,11 +333,8 @@ function barWidth(value) {
   return `${Math.max(4, Math.round((value / max) * 100))}%`
 }
 
-function cell(value, column) {
-  if (value === null || value === undefined || value === '') return '—'
-  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
-  if (typeof value === 'number') return Number(value.toFixed(4))
-  return String(value)
+function rowIndex(index) {
+  return (rowPage.value - 1) * rowPageSize + index + 1
 }
 
 watch(
@@ -464,7 +416,7 @@ async function restore() {
       await loadRows()
     } else if (['queued', 'running'].includes(data.status)) {
       state.job_id = data.job_id
-      track(data.job_id, data.total)
+      adopt(data)
     } else {
       state.result_ref = null
       state.job_id = null
@@ -477,6 +429,7 @@ async function restore() {
 
 onMounted(async () => {
   await page.ready
+  sanitizeOperations()
   if (state.datasetName) {
     state.datasetName = state.datasetName.replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
   }
@@ -518,12 +471,6 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.label {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-weight: 600;
 }
 
 .steps {

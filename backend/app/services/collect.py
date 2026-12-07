@@ -84,6 +84,20 @@ def check_precheck(user_id: str, params: dict) -> None:
         raise AppError(40901, "参数与最近一次成功预检不一致，请重新预检")
 
 
+def _branch_span(commits) -> tuple[str | None, str | None]:
+    if not commits:
+        return None, None
+    dates = [commit.authored_datetime.astimezone(timezone.utc).date() for commit in commits]
+    return min(dates).isoformat(), max(dates).isoformat()
+
+
+def _check_span(since_text: str | None, until_text: str | None, min_date: str | None, max_date: str | None) -> None:
+    if since_text and min_date and since_text < min_date:
+        raise AppError(40001, f"开始日期早于该分支最早提交日 {min_date}")
+    if until_text and max_date and until_text > max_date:
+        raise AppError(40001, f"结束日期晚于该分支最晚提交日 {max_date}")
+
+
 def branch_list(repo_url: str) -> dict:
     info = parse_repo(repo_url)
     try:
@@ -91,6 +105,25 @@ def branch_list(repo_url: str) -> dict:
     except Exception as exc:
         raise _platform_error(exc) from exc
     return {"platform": info["platform"], "default_branch": default, "branches": branches}
+
+
+def commit_range(repo_url: str, branch: str) -> dict:
+    info = parse_repo(repo_url)
+    if not branch:
+        raise AppError(40001, "分支不能为空")
+    try:
+        repo = gitops.ensure_repo(info)
+        commits = gitops.iter_commits(repo, branch)
+    except Exception as exc:
+        raise _platform_error(exc) from exc
+    min_date, max_date = _branch_span(commits)
+    return {
+        "platform": info["platform"],
+        "branch": branch,
+        "min_date": min_date,
+        "max_date": max_date,
+        "commit_count": len(commits),
+    }
 
 
 def precheck(repo_url: str, branch: str, mode: str, warn_minutes: int, danger_minutes: int, since=None, until=None) -> dict:
@@ -107,6 +140,8 @@ def precheck(repo_url: str, branch: str, mode: str, warn_minutes: int, danger_mi
     except Exception as exc:
         raise _platform_error(exc) from exc
     window_commits = [commit for commit in commits if _in_window(commit, start_ts, end_ts)]
+    min_date, max_date = _branch_span(commits)
+    _check_span(since_text, until_text, min_date, max_date)
     window_issue_count = 0
     for issue in issues:
         created = parse_time_utc(issue.get("created_at"))
@@ -164,6 +199,8 @@ def run_collect(ctx: JobContext) -> None:
         raise _platform_error(exc) from exc
     if not commits:
         raise AppError(40901, "该分支没有可收集的提交")
+    min_date, max_date = _branch_span(commits)
+    _check_span(since_text, until_text, min_date, max_date)
     window_commits = [commit for commit in commits if _in_window(commit, start_ts, end_ts)]
     if not window_commits:
         raise AppError(40901, "该时间范围内没有可收集的非合并提交")
@@ -212,9 +249,11 @@ def run_collect(ctx: JobContext) -> None:
     ctx.advance(len(window_commits) // 3, "特征计算")
 
     rows = []
+    patch_ids: dict[str, str] = {}
     for commit in window_commits:
         meta = gitops.commit_meta(commit)
         label = labels.get(commit.hexsha, {"is_bug_inducing": 0, "fix_commit_hash": None})
+        patch_ids[meta["commit_hash"]] = gitops.patch_fingerprint(commit)
         row = {
             "commit_hash": meta["commit_hash"],
             "author_name": meta["author_name"],
@@ -275,6 +314,7 @@ def run_collect(ctx: JobContext) -> None:
         "since": since_text,
         "until": until_text,
         "summary": {"total": len(rows), "pos": pos, "neg": len(rows) - pos},
+        "patch_ids": patch_ids,
         "repo": manifest["repo"],
         "manifest": manifest,
     })

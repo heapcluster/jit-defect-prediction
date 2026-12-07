@@ -1,4 +1,4 @@
-"""数据清洗：五项确定性操作与逐步统计。"""
+"""数据清洗：去重与缺失值处理，逐步统计。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from app.constants import (
     EXPERT_FEATURES,
     FEATURE_VERSION,
     META_COLUMNS,
-    SEMANTIC_FEATURES,
 )
 from app.errors import AppError
 from app.models import Dataset, User
@@ -19,11 +18,6 @@ from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
 from app.services.validation import expected_columns, label_int, normalize_table, validate_table
 from app.utils import iso
-
-NUMERIC_FEATURES = {
-    "expert": EXPERT_FEATURES,
-    "semantic": SEMANTIC_FEATURES,
-}
 
 
 def _allowed_clean_columns(line: str) -> list[str]:
@@ -37,11 +31,10 @@ def _stats(rows: list[dict]) -> dict:
     return {"pos": pos, "neg": len(rows) - pos}
 
 
-def _normalize_operations(operations: list[dict], line: str) -> list[dict]:
+def _normalize_operations(operations: list[dict]) -> list[dict]:
     if not operations:
         raise AppError(40001, "至少选择一个清洗操作")
     result = []
-    allowed = set(_allowed_clean_columns(line))
     for item in operations:
         op = item.get("op")
         if op not in CLEAN_OPS:
@@ -52,147 +45,36 @@ def _normalize_operations(operations: list[dict], line: str) -> list[dict]:
         if unknown:
             raise AppError(40001, f"未知清洗参数：{sorted(unknown)[0]}")
         params.update(incoming)
-        if op in ("missing", "outlier"):
-            columns = params.get("columns") or []
-            if not isinstance(columns, list):
-                raise AppError(40001, "columns 必须是数组")
-            for column in columns:
-                if column not in allowed:
-                    raise AppError(40001, f"目标列不可清洗：{column}")
-            if line == "semantic" and any(col in SEMANTIC_FEATURES for col in columns):
-                raise AppError(40001, "语义线向量列不可作为清洗目标")
-        if op == "balance" and params.get("method") != "under":
-            raise AppError(40001, "样本平衡只支持欠采样")
-        if op == "dedup" and params.get("key") not in ("full", "commit_hash"):
-            raise AppError(40001, "去重键非法")
-        if op == "missing" and params.get("mode") not in ("drop", "mean", "mode"):
-            raise AppError(40001, "缺失值方式非法")
-        if op == "outlier" and params.get("method") not in ("iqr_clip", "iqr_drop"):
-            raise AppError(40001, "异常值方式非法")
         result.append({"op": op, "params": params})
     return result
 
 
-def _dedup(rows: list[dict], params: dict) -> list[dict]:
+def _dedup(rows: list[dict], patch_ids: dict[str, str]) -> list[dict]:
+    """按改动内容去重：同一份改动被 cherry-pick、回移到别的分支或重复提交时只留最早的一条。
+
+    指纹缺失的行无法判定是否重复，一律保留。
+    """
     seen = set()
     kept = []
-    key = params.get("key", "full")
     for row in rows:
-        token = tuple(row.items()) if key == "full" else str(row.get("commit_hash", ""))
-        if token in seen:
-            continue
-        seen.add(token)
+        fingerprint = patch_ids.get(str(row.get("commit_hash", "")))
+        if fingerprint:
+            if fingerprint in seen:
+                continue
+            seen.add(fingerprint)
         kept.append(row)
     return kept
 
 
-def _to_float(value) -> float | None:
-    try:
-        return float(str(value).strip())
-    except (TypeError, ValueError):
-        return None
+def _missing(rows: list[dict], line: str) -> list[dict]:
+    columns = _allowed_clean_columns(line)
+    return [row for row in rows if all(str(row.get(col, "")).strip() != "" for col in columns)]
 
 
-def _missing(rows: list[dict], params: dict, line: str) -> list[dict]:
-    columns = params.get("columns") or _allowed_clean_columns(line)
-    mode = params.get("mode", "drop")
-    if mode == "drop":
-        return [row for row in rows if all(str(row.get(col, "")).strip() != "" for col in columns)]
-    for column in columns:
-        values = [row.get(column) for row in rows if str(row.get(column, "")).strip() != ""]
-        if mode == "mean":
-            numbers = [_to_float(value) for value in values]
-            if any(number is None for number in numbers):
-                raise AppError(40001, f"均值填充要求数值列：{column}")
-            fill = sum(numbers) / len(numbers) if numbers else 0.0
-            for row in rows:
-                if str(row.get(column, "")).strip() == "":
-                    row[column] = round(fill, 6)
-        elif mode == "mode":
-            if not values:
-                continue
-            fill = max(set(map(str, values)), key=lambda item: sum(1 for v in values if str(v) == item))
-            for row in rows:
-                if str(row.get(column, "")).strip() == "":
-                    row[column] = fill
-    return rows
-
-
-def _quantile(sorted_values: list[float], q: float) -> float:
-    if not sorted_values:
-        return 0.0
-    pos = (len(sorted_values) - 1) * q
-    low = int(pos)
-    high = min(low + 1, len(sorted_values) - 1)
-    return sorted_values[low] + (sorted_values[high] - sorted_values[low]) * (pos - low)
-
-
-def _outlier(rows: list[dict], params: dict, line: str) -> list[dict]:
-    if line == "semantic":
-        return rows
-    columns = params.get("columns") or EXPERT_FEATURES
-    columns = [col for col in columns if col in NUMERIC_FEATURES["expert"]]
-    method = params.get("method", "iqr_clip")
-    factor = float(params.get("factor", 1.5))
-    bounds = {}
-    for column in columns:
-        values = sorted(float(row[column]) for row in rows if _to_float(row.get(column)) is not None)
-        if not values:
-            continue
-        q1, q3 = _quantile(values, 0.25), _quantile(values, 0.75)
-        iqr = q3 - q1
-        bounds[column] = (q1 - factor * iqr, q3 + factor * iqr)
-    if method == "iqr_clip":
-        for row in rows:
-            for column, (low, high) in bounds.items():
-                value = _to_float(row.get(column))
-                if value is not None:
-                    row[column] = round(min(max(value, low), high), 6)
-        return rows
-    return [
-        row for row in rows
-        if all(
-            _to_float(row.get(column)) is None or low <= _to_float(row.get(column)) <= high
-            for column, (low, high) in bounds.items()
-        )
-    ]
-
-
-def _label(rows: list[dict]) -> list[dict]:
-    return [row for row in rows if label_int(row) in (0, 1)]
-
-
-def _balance(rows: list[dict], params: dict) -> list[dict]:
-    ratio = float(params.get("ratio", 1.0))
-    if ratio < 1:
-        raise AppError(40001, "欠采样比例必须 ≥ 1")
-    positives = [row for row in rows if label_int(row) == 1]
-    negatives = [row for row in rows if label_int(row) == 0]
-    if not positives or not negatives:
-        return rows
-    minority, majority = (positives, negatives) if len(positives) <= len(negatives) else (negatives, positives)
-    keep = int(len(minority) * ratio)
-    if keep >= len(majority):
-        return rows
-    kept_majority = majority[:keep]
-    keep_ids = {id(row) for row in minority} | {id(row) for row in kept_majority}
-    return [row for row in rows if id(row) in keep_ids]
-
-
-def _apply(rows: list[dict], op: dict, line: str) -> list[dict]:
-    name = op["op"]
-    params = op["params"]
-    if name == "dedup":
-        return _dedup(rows, params)
-    if name == "missing":
-        return _missing(rows, params, line)
-    if name == "outlier":
-        return _outlier(rows, params, line)
-    if name == "label":
-        return _label(rows)
-    if name == "balance":
-        return _balance(rows, params)
-    return rows
+def _apply(rows: list[dict], op: dict, line: str, patch_ids: dict[str, str]) -> list[dict]:
+    if op["op"] == "dedup":
+        return _dedup(rows, patch_ids)
+    return _missing(rows, line)
 
 
 def load_source(user: User, source: dict, db) -> dict:
@@ -218,6 +100,7 @@ def load_source(user: User, source: dict, db) -> dict:
                 "head_hash": dataset.head_hash,
             },
             "file_sha256": None,
+            "patch_ids": page.get("patch_ids") or {},
         }
     if kind == "file":
         meta, path = uploads.read_import(user.user_id, source.get("id", ""))
@@ -233,6 +116,7 @@ def load_source(user: User, source: dict, db) -> dict:
             "feature_version": FEATURE_VERSION.get(line),
             "repo": {},
             "file_sha256": meta.get("sha256"),
+            "patch_ids": {},
         }
     raise AppError(40001, "数据源类型非法")
 
@@ -244,7 +128,11 @@ def run_clean(ctx: JobContext) -> None:
     with SessionLocal() as session:
         user = session.get(User, ctx.user_id)
         source = load_source(user, params.get("source") or {}, session)
-    operations = _normalize_operations(params.get("operations") or [], source["line"])
+    operations = _normalize_operations(params.get("operations") or [])
+    if any(item["op"] == "dedup" for item in operations) and not source["patch_ids"]:
+        if source["parent_dataset_id"]:
+            raise AppError(40001, "该数据集未采集改动内容指纹，无法按改动内容去重；请重新收集，或取消勾选去重")
+        raise AppError(40001, "上传文件没有改动内容指纹，无法按改动内容去重；请改用已收集的数据集，或取消勾选去重")
     ctx.set_total(len(operations))
     ctx.update(force=True)
     rows = source["rows"]
@@ -253,7 +141,7 @@ def run_clean(ctx: JobContext) -> None:
         ctx.check()
         ctx.set_stage(f"{item['op']}")
         before = len(rows)
-        rows = _apply(rows, item, source["line"])
+        rows = _apply(rows, item, source["line"], source["patch_ids"])
         after = len(rows)
         steps.append({
             "op": item["op"],
@@ -284,6 +172,7 @@ def run_clean(ctx: JobContext) -> None:
     artifacts.write_manifest(out_dir / "manifest.json", manifest)
     artifacts.write_json(out_dir / "steps.json", {"steps": steps})
     stats = _stats(rows)
+    kept_hashes = {str(row.get("commit_hash", "")) for row in rows}
     ctx.set_output({
         "data_path": artifacts.rel(data_path),
         "manifest_path": artifacts.rel(out_dir / "manifest.json"),
@@ -296,6 +185,7 @@ def run_clean(ctx: JobContext) -> None:
         "file_sha256": source["file_sha256"],
         "ops_hash": artifacts.ops_hash(operations),
         "summary": {"total": len(rows), "pos": stats["pos"], "neg": stats["neg"]},
+        "patch_ids": {h: pid for h, pid in source["patch_ids"].items() if h in kept_hashes},
         "repo": source["repo"],
         "manifest": manifest,
     })

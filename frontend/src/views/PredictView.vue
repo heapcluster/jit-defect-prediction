@@ -68,9 +68,9 @@
           <div v-if="state.modelInfo" class="import-card">
             <div class="row wrap">
               <span class="pill primary">{{ LINE[state.modelInfo.line] || state.modelInfo.line }}</span>
-              <span class="pill">{{ state.modelInfo.n_features ?? '—' }} 维</span>
-              <span class="pill">{{ (state.modelInfo.framework || '').toUpperCase() || '—' }}</span>
-              <span class="pill">{{ (state.modelInfo.format || '').toUpperCase() || '—' }}</span>
+              <span class="pill">特征数 {{ state.modelInfo.n_features ?? '—' }} 维</span>
+              <span class="pill">框架 {{ (state.modelInfo.framework || '').toUpperCase() || '—' }}</span>
+              <span class="pill">格式 {{ (state.modelInfo.format || '').toUpperCase() || '—' }}</span>
             </div>
             <div class="row-between">
               <span class="mono soft">{{ state.modelInfo.label }}</span>
@@ -100,7 +100,7 @@
     <SectionCard
       index="03"
       title="概率阈值"
-      description="概率 ≥ 阈值判为缺陷"
+      description="概率 ≥ 概率阈值判为缺陷"
       :disabled="!state.sourceInfo || !modelReady"
     >
       <div class="threshold-row">
@@ -116,7 +116,7 @@
           style="width: 110px"
         />
       </div>
-      <p v-if="!thresholdValid" class="form-error">阈值必须位于 0–1。</p>
+      <p v-if="!thresholdValid" class="form-error">概率阈值必须位于 0–1。</p>
     </SectionCard>
 
     <SectionCard index="04" title="执行预测" description="运行中锁定上游；取消后结果清空且不可保存">
@@ -141,7 +141,7 @@
 
     <SectionCard v-if="hasResult" index="05" title="预测结果" description="点击任意行进入预测详情，查看解释与缺陷定位">
       <template #aside>
-        <span class="pill">{{ resultTotal }} 行</span>
+        <span class="pill">结果 {{ resultTotal }} 行</span>
         <el-select v-model="state.resultFilter" size="small" style="width: 110px" @change="onFilter">
           <el-option label="全部" value="all" />
           <el-option label="缺陷" value="defect" />
@@ -160,6 +160,7 @@
           class="result-table"
           @row-click="openRow"
         >
+          <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
           <el-table-column label="提交哈希" width="150">
             <template #default="{ row }"><span class="mono">{{ maskHash(row.commit_hash, 10) }}</span></template>
           </el-table-column>
@@ -277,7 +278,7 @@ const resultTotal = ref(0)
 const exporting = ref(false)
 const saving = ref(false)
 
-const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, cancel, reset: resetJob } = useJob()
+const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, adopt, cancel, reset: resetJob } = useJob()
 
 const running = computed(() => isRunning.value)
 const hasResult = computed(() => Boolean(state.result_ref?.job_id))
@@ -305,7 +306,7 @@ const selectedSummary = computed(() => {
       ? state.model.model_name
       : state.model.label
     : '未选择模型'
-  return `${line} ｜ ${model} ｜ 阈值 ${Number(state.threshold || 0).toFixed(2)}`
+  return `${line} ｜ ${model} ｜ 概率阈值 ${Number(state.threshold || 0).toFixed(2)}`
 })
 
 function modelPayload() {
@@ -515,6 +516,10 @@ watch(
   }
 )
 
+function rowIndex(index) {
+  return (state.resultPage - 1) * pageSize + index + 1
+}
+
 async function loadRows() {
   const jobId = state.result_ref?.job_id
   if (!jobId) return
@@ -612,7 +617,7 @@ async function restore() {
       await loadRows()
     } else if (['queued', 'running'].includes(data.status)) {
       state.job_id = data.job_id
-      track(data.job_id, data.total)
+      adopt(data)
     } else {
       resetResult()
     }

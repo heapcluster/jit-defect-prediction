@@ -29,7 +29,7 @@
 - 重置后未入库产物与导入临时目录被清理，已保存数据集仍可用。
 - 同来源再次保存（collect / clean / upload）命中覆盖键时更新原数据集、`dataset_id` 与 `created_at` 不变，成员替换为新结果；`split` / `prediction` 每次保存新增一条。
 - 保存成功后本轮结果仍可预览、导出与下载（保存为复制，不移动 `outputs/`）。
-- 输入含重复 `commit_hash` 的预测被拒绝；含重复哈希且未去重的清洗结果保存被拒绝。
+- 输入含重复 `commit_hash` 的预测被拒绝；含重复哈希的清洗结果保存被拒绝。
 - `Alice` 与 `alice` 可分别创建并登录，视为两个账号。
 - 导出的 CSV / Excel 表头与字段契约一致；预测结果导出为原始列加 `risk_score`、`predicted_label`、`threshold`。
 - 模型下载扩展名与 `model_artifact.format` 一致：sklearn 为 `.pkl`，dnn / tabnet 为 `.pt`。

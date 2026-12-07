@@ -6,6 +6,7 @@ import math
 from datetime import datetime
 
 import numpy as np
+from sqlalchemy import select
 
 from app.constants import (
     ALGO_BY_NAME,
@@ -16,7 +17,7 @@ from app.constants import (
     TRAIN_ELIGIBLE_SOURCES,
 )
 from app.errors import AppError
-from app.models import Dataset, User
+from app.models import Dataset, DatasetCommit, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
 from app.services.validation import author_timestamp, expected_columns, label_int, normalize_table, validate_table
@@ -65,6 +66,81 @@ def _load_rows(user: User, source: dict, db) -> dict:
             "repo": {}, "dataset_name": meta.get("original_name") or "upload",
         }
     raise AppError(40001, "数据源类型非法")
+
+
+MIN_SEGMENT_POSITIVES = 5
+SEGMENT_LABEL = {"train": "训练", "valid": "验证", "test": "测试"}
+
+
+def _segment_rows(user: User, source: dict, db) -> list[dict]:
+    """切分预览只依赖时间、提交哈希与标签，不加载特征列。"""
+    kind = source.get("kind")
+    if kind == "dataset":
+        dataset = datasets.owned(db, user, source.get("id", ""))
+        if dataset.source_type not in TRAIN_ELIGIBLE_SOURCES:
+            raise AppError(40001, "该数据集来源不可用于训练")
+        members = db.execute(
+            select(DatasetCommit.commit_hash, DatasetCommit.authored_at, DatasetCommit.is_bug_inducing)
+            .where(DatasetCommit.dataset_id == dataset.dataset_id)
+            .order_by(DatasetCommit.row_no)
+        ).all()
+        return [
+            {
+                "commit_hash": commit_hash,
+                "author_date_unix_timestamp": int(authored_at.timestamp()) if authored_at else "",
+                "author_date": iso(authored_at),
+                "contains_bug": bool(is_bug_inducing) if is_bug_inducing is not None else None,
+            }
+            for commit_hash, authored_at, is_bug_inducing in members
+        ]
+    if kind == "file":
+        meta, path = uploads.read_import(user.user_id, source.get("id", ""))
+        if meta.get("role") != "data":
+            raise AppError(40401, "导入文件不存在")
+        columns, rows = artifacts.read_table(path)
+        _, _, rows = normalize_table(columns, rows)
+        return [
+            {
+                "commit_hash": row.get("commit_hash"),
+                "author_date_unix_timestamp": row.get("author_date_unix_timestamp"),
+                "author_date": row.get("author_date"),
+                "contains_bug": row.get("contains_bug"),
+            }
+            for row in rows
+        ]
+    raise AppError(40001, "数据源类型非法")
+
+
+def _segment_stats(rows: list[dict], indices: list[int]) -> dict:
+    pos = sum(1 for index in indices if label_int(rows[index]) == 1)
+    return {"rows": len(indices), "pos": pos, "neg": len(indices) - pos}
+
+
+def _segment_warnings(segments: dict[str, dict]) -> list[str]:
+    warnings = []
+    for name, label in SEGMENT_LABEL.items():
+        stats = segments.get(name) or {}
+        total, pos, neg = stats.get("rows", 0), stats.get("pos", 0), stats.get("neg", 0)
+        if total == 0:
+            warnings.append(f"{label}段没有样本")
+        elif pos == 0:
+            warnings.append(f"{label}段没有正样本，AUC 无法计算")
+        elif neg == 0:
+            warnings.append(f"{label}段没有负样本，AUC 无法计算")
+        elif pos < MIN_SEGMENT_POSITIVES:
+            warnings.append(f"{label}段正样本只有 {pos} 个，Precision / Recall / F1 可能为 0")
+    return warnings
+
+
+def split_preview(user: User, source: dict, split: dict, db) -> dict:
+    rows = _segment_rows(user, source, db)
+    train_idx, valid_idx, test_idx = _split_indices(rows, split)
+    segments = {
+        "train": _segment_stats(rows, train_idx),
+        "valid": _segment_stats(rows, valid_idx),
+        "test": _segment_stats(rows, test_idx),
+    }
+    return {"mode": split.get("mode", "time"), "segments": segments, "warnings": _segment_warnings(segments)}
 
 
 def precheck(user: User, dataset_id: str, db) -> dict:
@@ -175,10 +251,12 @@ def run_train(ctx: JobContext) -> None:
     line = source["line"]
     algorithms = _validate_algorithms(params.get("algorithms") or [])
     train_idx, valid_idx, test_idx = _split_indices(rows, params.get("split") or {})
-    for name, indices in (("训练", train_idx), ("验证", valid_idx), ("测试", test_idx)):
-        labels = {label_int(rows[i]) for i in indices}
-        if labels != {0, 1}:
-            raise AppError(42201, f"{name}段缺少正样本或负样本")
+    segments = {
+        "train": _segment_stats(rows, train_idx),
+        "valid": _segment_stats(rows, valid_idx),
+        "test": _segment_stats(rows, test_idx),
+    }
+    warnings = _segment_warnings(segments)
     X_train, y_train = _matrix(rows, train_idx, line)
     X_valid, y_valid = _matrix(rows, valid_idx, line)
     X_test, y_test = _matrix(rows, test_idx, line)
@@ -221,7 +299,8 @@ def run_train(ctx: JobContext) -> None:
             failed.append({"algo": item["algo"], "reason": str(exc)[:500]})
         ctx.advance(1)
     if not models:
-        raise AppError(40901, "全部算法训练失败")
+        reason = failed[0]["reason"] if failed else "未知原因"
+        raise AppError(40901, f"全部算法训练失败：{reason}")
 
     columns = source["columns"]
     test_rows = [rows[index] for index in test_idx]
@@ -250,6 +329,8 @@ def run_train(ctx: JobContext) -> None:
         "parent_dataset_id": source["parent_dataset_id"],
         "repo": source["repo"],
         "split_counts": {"train": len(train_idx), "valid": len(valid_idx), "test": len(test_idx)},
+        "segments": segments,
+        "warnings": warnings,
         "models": models,
         "failed": failed,
         "columns": columns,
@@ -278,6 +359,8 @@ def public_result(ref: dict) -> dict:
     return {
         "line": ref.get("line"),
         "split_counts": ref.get("split_counts") or {},
+        "segments": ref.get("segments") or {},
+        "warnings": ref.get("warnings") or [],
         "models": models,
         "failed": ref.get("failed") or [],
         "test_set": {k: (ref.get("test_set") or {}).get(k) for k in ("name", "rows", "pos", "neg", "file")},
