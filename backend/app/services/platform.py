@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import http.client
 import json
 import re
 import time
@@ -14,6 +15,9 @@ from app import config
 
 _CACHE_TTL_SECONDS = 600
 _CACHE: dict[str, tuple[float, object]] = {}
+
+# 各仓库对缺陷 issue 的标签命名不统一，按顺序取第一个有结果的。
+GITHUB_BUG_LABELS = ("bug", "type: bug", "type/bug", "defect", "type=defect", ">bug")
 
 
 def _cached(key: str, loader):
@@ -86,7 +90,7 @@ def _get(url: str, token: str = "") -> tuple[int, object]:
             if exc.code in (403, 429) and rate_limited:
                 raise PlatformError("rate_limited", f"HTTP {exc.code}: rate limit exceeded", _retry_after(exc)) from exc
             raise PlatformError("platform_unavailable", f"HTTP {exc.code}") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
+        except (urllib.error.URLError, TimeoutError, http.client.IncompleteRead, ConnectionError) as exc:
             last_exc = exc
             if attempt < 2:
                 time.sleep(1 + attempt)
@@ -97,16 +101,18 @@ def _get(url: str, token: str = "") -> tuple[int, object]:
 def _paged(url: str, token: str, limit: int | None = None) -> list[dict]:
     items: list[dict] = []
     page = 1
+    # GitHub 响应过大时会被网络截断（IncompleteRead），故每页取小一些。
+    per_page = 30 if "api.github.com" in url else 100
     while True:
         separator = "&" if "?" in url else "?"
-        status, data = _get(f"{url}{separator}per_page=100&page={page}", token)
+        status, data = _get(f"{url}{separator}per_page={per_page}&page={page}", token)
         if status == 404:
             raise LookupError("仓库不存在或非公开")
         batch = data or []
         if not isinstance(batch, list):
             break
         items.extend(batch)
-        if len(batch) < 100 or (limit is not None and len(items) >= limit):
+        if len(batch) < per_page or (limit is not None and len(items) >= limit):
             break
         page += 1
     return items[:limit] if limit is not None else items
@@ -140,7 +146,13 @@ def _branches_live(info: dict) -> tuple[str, list[str]]:
 def _is_gitee_bug(item: dict) -> bool:
     raw = str(item.get("issue_type") or item.get("issue_type_detail") or "").strip().lower()
     normalized = raw.replace("（", "(").replace("）", ")")
-    return "缺陷" in normalized or bool(re.search(r"\bbug\b", normalized))
+    if "缺陷" in normalized or re.search(r"\bbug\b", normalized):
+        return True
+    for label in item.get("labels") or []:
+        name = str(label.get("name") or "").strip().lower()
+        if "缺陷" in name or re.search(r"\bbug\b", name):
+            return True
+    return False
 
 
 def bug_issues(info: dict, limit: int | None = None) -> list[dict]:
@@ -154,14 +166,20 @@ def bug_issues(info: dict, limit: int | None = None) -> list[dict]:
 def _bug_issues_live(info: dict, limit: int | None = None) -> list[dict]:
     owner, repo = info["owner"], info["repo"]
     if info["platform"] == "github":
-        url = f"https://api.github.com/repos/{owner}/{repo}/issues?state=all&labels=bug"
-        data = _paged(url, config.GITHUB_TOKEN, limit)
-        issues = []
-        for item in data:
-            if "pull_request" in item:
-                continue
-            issues.append({"number": str(item["number"]), "title": item.get("title", ""), "created_at": item.get("created_at"), "fix_hashes": []})
-        return issues
+        for label in GITHUB_BUG_LABELS:
+            url = (
+                f"https://api.github.com/repos/{owner}/{repo}/issues"
+                f"?state=all&labels={urllib.parse.quote(label, safe='')}"
+            )
+            data = _paged(url, config.GITHUB_TOKEN, limit)
+            issues = []
+            for item in data:
+                if "pull_request" in item:
+                    continue
+                issues.append({"number": str(item["number"]), "title": item.get("title", ""), "created_at": item.get("created_at"), "fix_hashes": []})
+            if issues:
+                return issues
+        return []
     url = f"https://gitee.com/api/v5/repos/{owner}/{repo}/issues?state=all"
     data = _paged(url, config.GITEE_TOKEN, limit)
     issues = []

@@ -1,8 +1,8 @@
 <template>
   <div class="stack">
-    <PageHeader title="预测详情" :subtitle="subtitle" eyebrow="Pipeline 04">
+    <PageHeader title="预测详情" :subtitle="subtitle" :eyebrow="isDataset ? '数据存储' : 'Pipeline 04'">
       <template #actions>
-        <el-button @click="goBack">← 返回预测结果</el-button>
+        <el-button @click="goBack">{{ isDataset ? '← 返回数据存储' : '← 返回预测结果' }}</el-button>
       </template>
     </PageHeader>
 
@@ -15,8 +15,8 @@
     <SectionCard v-else-if="loadError" index="01" title="预测信息">
       <ErrorState :message="loadError" @retry="load" />
       <template #footer>
-        <span class="muted">结果可能已失效，返回列表可重新发起预测。</span>
-        <el-button @click="goBack">返回列表</el-button>
+        <span class="muted">{{ isDataset ? '该数据集可能已被删除，返回数据存储可重新选择。' : '结果可能已失效，返回列表可重新发起预测。' }}</span>
+        <el-button @click="goBack">{{ isDataset ? '返回数据存储' : '返回列表' }}</el-button>
       </template>
     </SectionCard>
 
@@ -97,7 +97,7 @@
           <article v-for="file in files" :key="file.path" class="file-card">
             <button type="button" class="file-head" :aria-expanded="expanded === file.path" @click="toggleFile(file.path)">
               <span class="mono file-path">{{ file.path }}</span>
-              <span class="pill" :class="file.suspicious_score >= 0.6 ? 'danger' : 'warning'">
+              <span class="pill" :class="scoreClass(file.suspicious_score)">
                 可疑度 {{ Number(file.suspicious_score).toFixed(2) }}
               </span>
               <span class="soft">{{ file.lines.length }} 行改动</span>
@@ -133,12 +133,19 @@ import SectionCard from '../components/SectionCard.vue'
 import ErrorState from '../components/ErrorState.vue'
 import EChart from '../components/EChart.vue'
 import * as predictApi from '../api/predict'
+import * as datasetsApi from '../api/datasets'
 import { humanError, formatTime } from '../utils/format'
+
+const props = defineProps({
+  mode: { type: String, default: 'job' }
+})
 
 const route = useRoute()
 const router = useRouter()
 
+const isDataset = props.mode === 'dataset'
 const jobId = String(route.params.jobId || '')
+const datasetId = String(route.params.datasetId || '')
 const commitHash = String(route.params.commitHash || '')
 
 const loading = ref(true)
@@ -184,7 +191,9 @@ const techniques = computed(() => {
 })
 
 const subtitle = computed(() => {
-  if (!detail.value) return `${route.params.jobId || '—'} · ${route.params.commitHash || '—'}`
+  if (!detail.value) {
+    return `${isDataset ? route.params.datasetId : route.params.jobId || '—'} · ${route.params.commitHash || '—'}`
+  }
   const model = detail.value.model || '外部模型'
   return `${model} · ${String(detail.value.commit_hash).slice(0, 8)}`
 })
@@ -222,7 +231,9 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    detail.value = await predictApi.getDetail(jobId, commitHash)
+    detail.value = isDataset
+      ? await datasetsApi.predictionDetail(datasetId, commitHash)
+      : await predictApi.getDetail(jobId, commitHash)
     technique.value = line.value === 'semantic' ? 'lime' : 'shap'
     await loadExplain()
     await loadLocalize()
@@ -245,11 +256,13 @@ async function loadExplain() {
   explainItems.value = []
   explainNote.value = ''
   try {
-    const data = await predictApi.explain({
-      job_id: jobId,
-      commit_hash: commitHash,
-      technique: value
-    })
+    const data = isDataset
+      ? await datasetsApi.predictionExplain(datasetId, commitHash, value)
+      : await predictApi.explain({
+          job_id: jobId,
+          commit_hash: commitHash,
+          technique: value
+        })
     explainItems.value = data.items || []
     explainNote.value = data.note || ''
   } catch (error) {
@@ -270,7 +283,9 @@ async function loadLocalize() {
   }
   localizeLoading.value = true
   try {
-    const data = await predictApi.localize({ job_id: jobId, commit_hash: commitHash })
+    const data = isDataset
+      ? await datasetsApi.predictionLocalize(datasetId, commitHash)
+      : await predictApi.localize({ job_id: jobId, commit_hash: commitHash })
     files.value = data.files || []
     if (files.value.length) expanded.value = files.value[0].path
   } catch (error) {
@@ -291,8 +306,14 @@ function toggleFile(path) {
   expanded.value = expanded.value === path ? '' : path
 }
 
+function scoreClass(score) {
+  if (score >= 0.7) return 'danger'
+  if (score >= 0.4) return 'warning'
+  return 'success'
+}
+
 function goBack() {
-  router.push('/predict')
+  router.push(isDataset ? '/storage' : '/predict')
 }
 
 onMounted(load)

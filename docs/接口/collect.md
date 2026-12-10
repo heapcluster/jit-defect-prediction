@@ -113,6 +113,10 @@
     "commit_count": 1200,
     "issue_count": 86,
     "window_issue_count": 40,
+    "fix_commit_count": 52,
+    "associated_issue_count": 61,
+    "format_issues": [],
+    "warnings": [],
     "estimate_seconds": 540,
     "warn_level": "yellow"
   }
@@ -120,9 +124,12 @@
 ```
 
 - `commit_count` 为时间窗内、排除分支根提交后的非合并样本数；`issue_count` 为分支全历史可用的缺陷 issue 数，不随时间窗缩小（SZZ 需用窗外修复提交标窗内引入提交）；`window_issue_count` 为创建时间落在窗内的缺陷 issue 数，仅作展示参考，不参与打标与开始判定。
+- `fix_commit_count` 为缺陷 issue 关联到的修复提交数，`associated_issue_count` 为关联成功的 issue 数；预检阶段即完成关联，关联不到修复提交时无法打标，前端禁止开始。
+- `format_issues` 为窗内提交的格式问题列表（提交哈希非法、提交时间与时间戳不一致），最多 20 条，非空时前端禁止开始。
+- `warnings` 为不阻断的环境提醒，例如语义线编码器不可用。
 - `warn_level` 取 `none` / `yellow` / `red`，阈值取当前用户配置。
 - `estimate_seconds = 30 + issue_count × 0.05 + commit_count × 单条耗时`，为单一预估数值，不返回区间。
-- `commit_count=0` 时正常返回预检结果，但前端禁止开始；`issue_count=0` 时提示无法打标并禁止开始。
+- `commit_count=0` 时正常返回预检结果，但前端禁止开始；`issue_count=0`、`fix_commit_count=0` 或 `format_issues` 非空时同样提示原因并禁止开始。
 - 错误：`40001` 地址、日期或 `mode` 非法（含 `since > until`，以及起止日期越出分支提交时间范围）、`40401` 仓库不存在或非公开、`50301` 按第 1 节返回分级平台错误。
 
 ## 4 POST /api/collect/run

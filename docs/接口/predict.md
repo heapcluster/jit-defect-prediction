@@ -291,7 +291,8 @@
 ```
 
 - `type` 取 `added` / `removed` / `context`；`context` 为 hunk 内上下文行，不参与可疑度计算，`suspicious` 固定 `false`、`suggestion` 为空串。
-- 每个文件最多返回前 200 行 hunk；`suspicious_score` 只按新增 / 删除行计算。
+- `suspicious` 只按风险关键字判定：改动行（新增或删除）内容含 `[`、`.get(`、`None`、`null`、`==`、`!=`、`except`、`return` 之一即为 `true`；删除行不再无条件判为可疑。
+- 每个文件最多返回前 200 行 hunk；`suspicious_score` 只按新增 / 删除行计算，取值 0–1，等于规模项与风险关键字密度项各占一半：规模项为 `log1p(改动行数) / log1p(100)` 并封顶 1，密度项为含风险关键字的改动行占比。
 - 仅对有仓库来源且缓存可用的提交开放。
 - 外部导入数据集或缓存缺少该提交时返回 `40901`，`data.reason` 取 `no_repo` / `commit_missing`。
 - 建议由规则模板生成，不调用外部模型。

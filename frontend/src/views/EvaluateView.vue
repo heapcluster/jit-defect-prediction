@@ -18,60 +18,38 @@
 
     <template v-if="state.mode === 'new'">
       <SectionCard index="01" title="选择预测结果" description="仅接受带真实标签的预测结果数据集，或符合契约的预测结果文件">
-        <div class="grid-2">
-          <div class="field">
-            <label class="field-label" for="eval-dataset">预测结果数据集</label>
-            <el-select
-              id="eval-dataset"
-              v-model="selectedDatasetId"
-              filterable
-              clearable
-              placeholder="请选择预测结果数据集"
+        <DataSourcePicker
+          :datasets="predictionDatasets"
+          :import-api="importWithLabel"
+          :precheck-api="evaluateApi.precheck"
+          :disabled="running"
+          :disabled-ids="unusableIds"
+          :initial-source="state.source"
+          :initial-info="state.sourceInfo"
+          dataset-hint="还没有预测结果数据集，可先到模型预测页生成并保存"
+          @update:model-value="onSource"
+          @validated="onValidated"
+          @error="onPickerError"
+        >
+          <template #file-extra>
+            <el-input
+              v-model="state.importLabel"
+              placeholder="显示名（默认外部预测结果）"
+              style="max-width: 230px"
               :disabled="running"
-              style="width: 100%"
-              @change="onDataset"
-            >
-              <el-option
-                v-for="item in predictionDatasets"
-                :key="item.dataset_id"
-                :value="item.dataset_id"
-                :label="item.name"
-                :disabled="unusableIds.includes(item.dataset_id)"
-              >
-                <div class="option">
-                  <span>{{ item.name }}</span>
-                  <span class="soft">{{ item.sample_count }} 行</span>
-                </div>
-              </el-option>
-            </el-select>
-            <div v-if="!predictionDatasets.length" class="hint">还没有预测结果数据集，可先到模型预测页生成并保存。</div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">导入预测结果文件</label>
-            <div class="row wrap">
-              <input ref="fileInput" type="file" accept=".csv,.xlsx" hidden @change="onFile" />
-              <el-button :loading="importing" :disabled="running" @click="fileInput?.click()">选择文件</el-button>
-              <el-input v-model="state.importLabel" placeholder="显示名（默认外部预测结果）" style="max-width: 230px" :disabled="running" />
-            </div>
+            />
             <div class="hint">文件表头为原始数据集列（含 `contains_bug`）加 `risk_score`、`predicted_label`、`threshold`。</div>
-            <div v-if="sourceError" class="form-error">{{ sourceError }}</div>
-          </div>
-        </div>
-
-        <div v-if="state.sourceInfo" class="recognized">
-          <span class="pill primary">{{ LINE[state.sourceInfo.line] || state.sourceInfo.line }}</span>
-          <span class="pill">模型 {{ modelDisplay }}</span>
-          <span class="pill">样本 {{ state.sourceInfo.sample_count }} 行</span>
-          <span class="pill success">正样本 {{ state.sourceInfo.pos }}</span>
-          <span class="pill">负样本 {{ state.sourceInfo.neg }}</span>
-          <span class="pill">分类阈值 {{ thresholdText(state.sourceInfo.threshold) }}</span>
-        </div>
+          </template>
+          <template #result-extra>
+            <span class="pill">模型 {{ modelDisplay }}</span>
+            <span class="pill">分类阈值 {{ thresholdText(state.sourceInfo?.threshold) }}</span>
+          </template>
+        </DataSourcePicker>
       </SectionCard>
 
       <SectionCard index="02" title="指标与分类阈值" description="至少选择 1 项；单类别数据不能计算 AUC / AP">
         <div class="metric-grid">
-          <label v-for="item in METRIC_OPTIONS" :key="item.value" class="metric-item" :class="{ off: singleClass && item.optional }">
+          <div v-for="item in METRIC_OPTIONS" :key="item.value" class="metric-item" :class="{ off: singleClass && item.optional }">
             <el-checkbox
               :model-value="state.metrics.includes(item.value)"
               :disabled="running || (singleClass && item.optional)"
@@ -80,7 +58,8 @@
               {{ item.label }}
             </el-checkbox>
             <span v-if="singleClass && item.optional" class="soft">单类别不可用</span>
-          </label>
+            <p class="metric-hint">{{ item.hint }}</p>
+          </div>
         </div>
         <p v-if="!state.metrics.length" class="form-error">至少选择一个指标。</p>
 
@@ -99,6 +78,7 @@
           />
           <span class="muted">概率 ≥ 分类阈值判为缺陷</span>
         </div>
+        <p class="threshold-hint">模型给每个提交打 0–1 的概率分，达到这条线才算“有缺陷”，调高少报警易漏，调低多报警易误报，不影响 AUC 和 AP</p>
         <p v-if="!thresholdValid" class="form-error">分类阈值必须位于 0–1。</p>
       </SectionCard>
 
@@ -154,6 +134,7 @@
                 :alt="FIGURE_LABEL[fig.type] || fig.type"
                 @error="figureFailed[`r-${fig.type}`] = true"
               />
+              <p v-if="FIGURE_HINT[fig.type]" class="figure-hint">{{ FIGURE_HINT[fig.type] }}</p>
             </figure>
           </div>
         </div>
@@ -276,6 +257,7 @@
               :alt="FIGURE_LABEL[fig.type] || fig.type"
               @error="figureFailed[`h-${fig.type}`] = true"
             />
+            <p v-if="FIGURE_HINT[fig.type]" class="figure-hint">{{ FIGURE_HINT[fig.type] }}</p>
           </figure>
         </div>
 
@@ -297,22 +279,29 @@ import SectionCard from '../components/SectionCard.vue'
 import JobPanel from '../components/JobPanel.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
+import DataSourcePicker from '../components/DataSourcePicker.vue'
 import { listDatasets } from '../api/datasets'
 import { getJob } from '../api/jobs'
 import * as evaluateApi from '../api/evaluate'
-import { humanError, formatTime, formatPercent, shortId, LINE, METRIC_LABEL, FIGURE_LABEL } from '../utils/format'
+import { humanError, formatTime, formatPercent, shortId, METRIC_LABEL, FIGURE_LABEL } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
+const FIGURE_HINT = {
+  threshold: '观察阈值变化时精确率、召回率与 F1 的取舍，虚线为本次分类阈值',
+  distribution: '按真实正常与缺陷分组统计概率分布，虚线为本次分类阈值',
+  calibration: '曲线越接近对角线，概率越接近实际缺陷比例；样本少时仅供参考'
+}
+
 const METRIC_OPTIONS = [
-  { value: 'accuracy', label: '准确率' },
-  { value: 'precision', label: '精确率' },
-  { value: 'recall', label: '召回率' },
-  { value: 'f1', label: 'F1' },
-  { value: 'auc', label: 'AUC', optional: true },
-  { value: 'ap', label: 'AP', optional: true },
-  { value: 'mcc', label: 'MCC' }
+  { value: 'accuracy', label: '准确率', hint: '猜对的占全部比例，缺陷少时会虚高' },
+  { value: 'precision', label: '精确率', hint: '说“有缺陷”的里面，真有缺陷的占多少' },
+  { value: 'recall', label: '召回率', hint: '真有缺陷的里面，抓出了多少' },
+  { value: 'f1', label: 'F1', hint: '精确率和召回率的折中' },
+  { value: 'auc', label: 'AUC', optional: true, hint: '把缺陷排在正常前面的能力，不看阈值，0.5 是瞎猜' },
+  { value: 'ap', label: 'AP', optional: true, hint: '缺陷很少时的排序能力，更看重排前面的' },
+  { value: 'mcc', label: 'MCC', hint: '猜对猜错都算的综合分，类别不平衡时比准确率靠谱' }
 ]
 
 function defaults() {
@@ -336,11 +325,7 @@ function defaults() {
 const page = usePageState('evaluate', defaults)
 const state = page.state
 const predictionDatasets = ref([])
-const selectedDatasetId = ref('')
 const unusableIds = ref([])
-const fileInput = ref(null)
-const importing = ref(false)
-const sourceError = ref('')
 const starting = ref(false)
 const exporting = ref(false)
 const saving = ref(false)
@@ -383,7 +368,7 @@ const canSave = computed(() => {
 })
 const plannedFigureText = computed(() => {
   if (!state.metrics.length) return '选择指标后将生成对应图表。'
-  const figures = ['bar']
+  const figures = ['bar', 'threshold', 'distribution', 'calibration']
   if (state.metrics.includes('auc')) figures.push('roc')
   if (state.metrics.includes('ap')) figures.push('pr')
   if (state.metrics.some((item) => ['accuracy', 'precision', 'recall', 'f1', 'mcc'].includes(item))) figures.push('confusion')
@@ -458,59 +443,58 @@ function applySource(source, info) {
   normalizeMetrics()
 }
 
-async function onDataset(id) {
-  sourceError.value = ''
-  if (!id) {
-    if (state.source?.kind === 'dataset') {
-      state.source = null
-      state.sourceInfo = null
-      resetResult()
-    }
-    return
-  }
-  if (state.source?.kind === 'file') {
-    state.source = null
-    state.sourceInfo = null
-    resetResult()
-  }
-  try {
-    const data = await evaluateApi.precheck(id)
-    const item = predictionDatasets.value.find((entry) => entry.dataset_id === id)
-    applySource(
-      { kind: 'dataset', id, label: item?.name || id },
-      { ...data, label: item?.name || id }
-    )
-  } catch (error) {
-    sourceError.value = humanError(error)
-    if (error?.code === 42201 || error?.code === 40001) {
-      if (!unusableIds.value.includes(id)) unusableIds.value = [...unusableIds.value, id]
-    }
-    selectedDatasetId.value = ''
-    state.source = null
+function importWithLabel(file) {
+  return evaluateApi.importFile(file, state.importLabel.trim() || undefined)
+}
+
+function onSource(source) {
+  state.source = source
+  if (!source) {
     state.sourceInfo = null
     resetResult()
   }
 }
 
-async function onFile(event) {
-  const file = event.target.files?.[0]
-  event.target.value = ''
-  if (!file) return
-  importing.value = true
-  sourceError.value = ''
-  try {
-    const data = await evaluateApi.importFile(file, state.importLabel.trim() || undefined)
-    selectedDatasetId.value = ''
+function onValidated(info) {
+  if (!info) return
+  if (info.kind === 'file') {
     applySource(
-      { kind: 'file', id: data.file_id, label: data.label },
-      { ...data }
+      { kind: 'file', id: info.id, label: info.label },
+      {
+        line: info.line,
+        sample_count: info.sample_count,
+        pos: info.pos,
+        neg: info.neg,
+        threshold: info.threshold,
+        model_label: info.model_label,
+        label: info.label
+      }
     )
-    state.exportName = `${data.label}-${shortId(data.file_id)}`
-    state.saveName = `evaluate-${shortId(data.file_id)}`
-  } catch (error) {
-    sourceError.value = humanError(error)
-  } finally {
-    importing.value = false
+    state.exportName = `${info.label}-${shortId(info.id)}`
+    state.saveName = `evaluate-${shortId(info.id)}`
+    return
+  }
+  const item = predictionDatasets.value.find((entry) => entry.dataset_id === info.id)
+  const label = item?.name || info.label || info.id
+  applySource(
+    { kind: 'dataset', id: info.id, label },
+    {
+      line: info.line,
+      sample_count: info.sample_count,
+      pos: info.pos,
+      neg: info.neg,
+      threshold: info.threshold,
+      model_label: info.model_label,
+      label
+    }
+  )
+}
+
+function onPickerError(payload) {
+  if (payload?.kind !== 'dataset') return
+  const code = payload.error?.code
+  if (code === 42201 || code === 40001) {
+    if (!unusableIds.value.includes(payload.id)) unusableIds.value = [...unusableIds.value, payload.id]
   }
 }
 
@@ -752,22 +736,17 @@ async function confirmReset() {
     return
   }
   resetJob()
-  selectedDatasetId.value = ''
   unusableIds.value = []
-  sourceError.value = ''
   resetResult()
   await page.reset()
 }
 
 async function restore() {
   if (state.source?.kind === 'dataset') {
-    selectedDatasetId.value = state.source.id
     try {
       const info = await evaluateApi.precheck(state.source.id)
       state.sourceInfo = { ...info, label: state.source.label }
     } catch (error) {
-      sourceError.value = humanError(error)
-      selectedDatasetId.value = ''
       state.source = null
       state.sourceInfo = null
     }
@@ -867,7 +846,7 @@ onMounted(async () => {
 
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
 
@@ -877,9 +856,22 @@ onMounted(async () => {
   background: var(--surface-muted);
   padding: 10px 12px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.metric-hint {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.threshold-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-soft);
 }
 
 .metric-item.off {
@@ -943,6 +935,13 @@ onMounted(async () => {
   width: 100%;
   height: auto;
   background: white;
+}
+
+.figure-hint {
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
 .figure-failed {

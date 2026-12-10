@@ -12,7 +12,7 @@ from app.db import get_db
 from app.errors import AppError, ok
 from app.models import Dataset, Job, User
 from app.schemas import DatasetSaveRequest
-from app.services import artifacts, datasets
+from app.services import artifacts, datasets, explain, localization
 from app.utils import iso, loads
 
 router = APIRouter(tags=["datasets"])
@@ -110,3 +110,34 @@ def delete_dataset(dataset_id: str, user: User = Depends(current_user), db: Sess
     dataset = datasets.owned(db, user, dataset_id)
     datasets.delete_dataset(db, dataset)
     return ok(None)
+
+
+@router.get("/datasets/{dataset_id}/predictions/{commit_hash}")
+def prediction_detail(
+    dataset_id: str,
+    commit_hash: str,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return ok(datasets.prediction_detail(db, user, dataset_id, commit_hash))
+
+
+@router.post("/datasets/{dataset_id}/predictions/{commit_hash}/explain")
+def prediction_explain(
+    dataset_id: str,
+    commit_hash: str,
+    technique: str = Query("shap"),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return ok(explain.explain_dataset(db, user, dataset_id, commit_hash, technique))
+
+
+@router.get("/datasets/{dataset_id}/predictions/{commit_hash}/localize")
+def prediction_localize(
+    dataset_id: str,
+    commit_hash: str,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return ok(localization.localize_dataset(db, user, dataset_id, commit_hash))

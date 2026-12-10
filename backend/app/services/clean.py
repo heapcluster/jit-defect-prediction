@@ -1,4 +1,4 @@
-"""数据清洗：去重与缺失值处理，逐步统计。"""
+"""数据清洗：去重、缺失值、标签规范化与异常值处理，逐步统计。"""
 
 from __future__ import annotations
 
@@ -18,6 +18,9 @@ from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
 from app.services.validation import expected_columns, label_int, normalize_table, validate_table
 from app.utils import iso
+
+
+IQR_FACTOR = 1.5
 
 
 def _allowed_clean_columns(line: str) -> list[str]:
@@ -71,10 +74,58 @@ def _missing(rows: list[dict], line: str) -> list[dict]:
     return [row for row in rows if all(str(row.get(col, "")).strip() != "" for col in columns)]
 
 
+def _label(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if label_int(row) in (0, 1)]
+
+
+def _to_float(value) -> float | None:
+    try:
+        return float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _quantile(sorted_values: list[float], q: float) -> float:
+    if not sorted_values:
+        return 0.0
+    pos = (len(sorted_values) - 1) * q
+    low = int(pos)
+    high = min(low + 1, len(sorted_values) - 1)
+    return sorted_values[low] + (sorted_values[high] - sorted_values[low]) * (pos - low)
+
+
+def _outlier(rows: list[dict], line: str) -> list[dict]:
+    """按 IQR 找出专家线数值特征里的极端值并整行丢弃；语义线向量列不处理。"""
+    if line != "expert":
+        return rows
+    bounds = {}
+    for column in EXPERT_FEATURES:
+        values = sorted(v for v in (_to_float(row.get(column)) for row in rows) if v is not None)
+        if not values:
+            continue
+        q1, q3 = _quantile(values, 0.25), _quantile(values, 0.75)
+        iqr = q3 - q1
+        if iqr <= 0:
+            continue
+        bounds[column] = (q1 - IQR_FACTOR * iqr, q3 + IQR_FACTOR * iqr)
+    return [
+        row for row in rows
+        if all(
+            (value := _to_float(row.get(column))) is None or low <= value <= high
+            for column, (low, high) in bounds.items()
+        )
+    ]
+
+
 def _apply(rows: list[dict], op: dict, line: str, patch_ids: dict[str, str]) -> list[dict]:
-    if op["op"] == "dedup":
+    name = op["op"]
+    if name == "dedup":
         return _dedup(rows, patch_ids)
-    return _missing(rows, line)
+    if name == "missing":
+        return _missing(rows, line)
+    if name == "label":
+        return _label(rows)
+    return _outlier(rows, line)
 
 
 def load_source(user: User, source: dict, db) -> dict:

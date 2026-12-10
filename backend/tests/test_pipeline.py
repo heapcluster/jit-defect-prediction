@@ -116,24 +116,30 @@ def test_train_predict_evaluate_pipeline(user_client):
         "threshold": 0.5,
     })
     assert eval_run.status_code == 202, eval_run.text
-    assert eval_run.json()["data"]["total_figures"] == 4
+    assert eval_run.json()["data"]["total_figures"] == 7
     eval_job = eval_run.json()["data"]["job_id"]
     assert _wait(client, eval_job)["status"] == "success"
 
     eval_result = client.get(f"/api/evaluate/results/{eval_job}").json()["data"]
     assert set(eval_result["metrics"]) == {"accuracy", "precision", "recall", "f1", "auc", "ap", "mcc"}
-    assert {item["type"] for item in eval_result["figures"]} == {"roc", "pr", "confusion", "bar"}
-    figure = client.get(f"/api/evaluate/results/{eval_job}/figures/roc")
-    assert figure.status_code == 200
-    assert figure.headers["content-type"].startswith("image/png")
+    figure_types = {"roc", "pr", "confusion", "bar", "threshold", "distribution", "calibration"}
+    assert {item["type"] for item in eval_result["figures"]} == figure_types
+    for figure_type in figure_types:
+        figure = client.get(f"/api/evaluate/results/{eval_job}/figures/{figure_type}")
+        assert figure.status_code == 200
+        assert figure.headers["content-type"].startswith("image/png")
+        assert figure.content.startswith(b"\x89PNG\r\n\x1a\n")
 
     evaluation_id = client.post("/api/evaluate/save", json={"job_id": eval_job, "name": "eval-1"}).json()["data"]["evaluation_id"]
     history = client.get("/api/evaluate/history").json()["data"]
     assert history["total"] == 1
     assert history["items"][0]["evaluation_id"] == evaluation_id
     detail_eval = client.get(f"/api/evaluate/history/{evaluation_id}").json()["data"]
-    assert len(detail_eval["figures"]) == 4
-    assert client.get(f"/api/evaluate/history/{evaluation_id}/figures/bar").status_code == 200
+    assert {item["type"] for item in detail_eval["figures"]} == figure_types
+    for figure_type in figure_types:
+        download = client.get(f"/api/evaluate/history/{evaluation_id}/figures/{figure_type}")
+        assert download.status_code == 200
+        assert download.content.startswith(b"\x89PNG\r\n\x1a\n")
     assert client.delete(f"/api/evaluate/history/{evaluation_id}").json()["data"] == {"deleted": True}
     assert client.get(f"/api/evaluate/history/{evaluation_id}").status_code == 404
 
