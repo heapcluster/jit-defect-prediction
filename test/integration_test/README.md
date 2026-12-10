@@ -60,6 +60,7 @@ python -m pytest -c test/integration_test/pytest.ini test/integration_test
 | `postman/api_collection.json` | Postman 接口集，56 条请求，每条都写了来源 |
 | `prompts/` | AI 提示词归档 |
 | `frontend_contract/contract_check.md` | 前后端联调记录 |
+| `screenshots/` | 4 张浏览器联调截图：登录失效跳转、预测结果、评估图表 |
 | `report.md` | 接口测试报告 |
 | `review_record.md` | 人工审核与复核记录 |
 | `run_all.ps1` | 一键执行 |
