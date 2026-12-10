@@ -1,0 +1,32 @@
+{
+  "rows": 60,
+  "split": [
+    42,
+    9,
+    9
+  ],
+  "input_parameter": "dt.min_samples_split=1",
+  "checks": [
+    {
+      "requested": [
+        "dt",
+        "lr"
+      ],
+      "job_status": "success",
+      "successful": [
+        "lr"
+      ],
+      "failed": [
+        "dt"
+      ],
+      "reason": "The 'min_samples_split' parameter of DecisionTreeClassifier must be an int in the range [2, inf) or a float in the range (0.0, 1.0]. Got 1 instead."
+    },
+    {
+      "requested": [
+        "dt"
+      ],
+      "job_status": "failed",
+      "reason": "全部算法训练失败：The 'min_samples_split' parameter of DecisionTreeClassifier must be an int in the range [2, inf) or a float in the range (0.0, 1.0]. Got 1 instead."
+    }
+  ]
+}

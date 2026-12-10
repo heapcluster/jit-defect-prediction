@@ -1,10 +1,17 @@
 from __future__ import annotations
 
-import io
+import csv
+import hashlib
 import time
 from pathlib import Path
 
+import pytest
 from app import config
+from app.constants import EXPERT_COLUMNS
+from app.db import SessionLocal
+from app.models import Job
+from app.services import artifacts
+from app.utils import dumps, loads
 from tests.helpers import expert_rows, make_job
 
 
@@ -92,6 +99,20 @@ def test_train_predict_evaluate_pipeline(user_client):
     assert len(explain_data["items"]) == 14
     assert set(explain_data["items"][0]) == {"feature", "contribution", "direction"}
 
+    prediction_file = config.OUTPUTS_DIR / _uid(client) / predict_job / "predictions.csv"
+    columns, raw_rows = artifacts.read_table(prediction_file)
+    for row in raw_rows:
+        row["fix"] = "True" if row["fix"] == "1" else "False"
+    with prediction_file.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(raw_rows)
+    legacy = client.post("/api/predict/explain", json={
+        "job_id": predict_job, "commit_hash": commit_hash, "technique": "permutation",
+    })
+    assert legacy.status_code == 200, legacy.text
+    assert legacy.json()["data"] == explain_data
+
     localize = client.post("/api/predict/localize", json={"job_id": predict_job, "commit_hash": commit_hash})
     assert localize.status_code == 409
     assert localize.json()["code"] == 40901
@@ -136,6 +157,65 @@ def test_train_predict_evaluate_pipeline(user_client):
     assert client.get(f"/api/evaluate/history/{evaluation_id}/figures/bar").status_code == 200
     assert client.delete(f"/api/evaluate/history/{evaluation_id}").json()["data"] == {"deleted": True}
     assert client.get(f"/api/evaluate/history/{evaluation_id}").status_code == 404
+
+
+@pytest.mark.parametrize("legacy_job", [False, True])
+def test_save_split_from_uploaded_training_file(user_client, legacy_job):
+    client = user_client
+    content = artifacts.table_bytes(EXPERT_COLUMNS, expert_rows(40), "csv")
+    upload = client.post("/api/train/import", files={"file": ("expert.csv", content, "text/csv")})
+    assert upload.status_code == 200, upload.text
+    file_id = upload.json()["data"]["file_id"]
+    started = client.post("/api/train/run", json={
+        "source": {"kind": "file", "id": file_id},
+        "algorithms": [{"algo": "dt", "params": {}}],
+    })
+    assert started.status_code == 202, started.text
+    job_id = started.json()["data"]["job_id"]
+    finished = _wait(client, job_id)
+    assert finished["status"] == "success", finished
+    if legacy_job:
+        with SessionLocal() as db:
+            job = db.get(Job, job_id)
+            ref = loads(job.output_ref_json, {})
+            ref["repo"] = {}
+            job.output_ref_json = dumps(ref)
+            db.commit()
+    result = client.get(f"/api/train/results/{job_id}").json()["data"]
+    model_name = result["models"][0]["model_name"]
+    response = client.post("/api/train/save", json={
+        "job_id": job_id, "model_names": [model_name], "save_test": True, "test_name": "split-upload",
+    })
+    assert response.status_code == 200, response.text
+    saved = response.json()["data"]
+    assert saved["saved_models"] == [model_name]
+    detail = client.get(f"/api/datasets/{saved['test_dataset_id']}").json()["data"]
+    assert detail["source_type"] == "split"
+    assert detail["parent_dataset_id"] is None
+    assert detail["repo_name"] == f"external/{hashlib.sha256(content).hexdigest()}"
+    assert detail["repo_url"] is None
+    assert detail["members"]["total"] == result["test_set"]["rows"]
+
+
+def test_reset_collection_invalidates_result_but_keeps_saved_asset(user_client):
+    client = user_client
+    job_id = make_job(_uid(client), "collect", expert_rows(12))
+    response = client.post("/api/datasets", json={"job_id": job_id, "name": "kept-after-reset"})
+    assert response.status_code == 200, response.text
+    dataset_id = response.json()["data"]["dataset_id"]
+    state = client.put("/api/page-state/collect", json={"job_id": job_id})
+    assert state.status_code == 200, state.text
+    prefix = f"/api/collect/results/{job_id}"
+    assert client.get(f"{prefix}/rows").status_code == 200
+    assert client.delete("/api/page-state/collect").status_code == 200
+    for response in (
+        client.get(f"{prefix}/rows"),
+        client.get(f"{prefix}/export", params={"filename": "old"}),
+        client.post("/api/datasets", json={"job_id": job_id, "name": "expired-result"}),
+    ):
+        assert response.status_code == 409, response.text
+        assert response.json()["code"] == 40901
+    assert client.get(f"/api/datasets/{dataset_id}").json()["data"]["sample_count"] == 12
 
 
 def test_import_model_roundtrip(user_client):

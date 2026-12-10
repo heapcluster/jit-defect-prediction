@@ -13,7 +13,7 @@
         <el-form-item label="仓库地址">
           <div class="row">
             <el-input v-model="state.form.repo_url" placeholder="请输入公开仓库地址" :disabled="running" @keyup.enter="loadBranches" />
-            <el-button :loading="branchLoading" :disabled="running || !state.form.repo_url" @click="loadBranches">读取分支</el-button>
+            <el-button :loading="branchLoading" :disabled="running || !state.form.repo_url || branchRetryAfter > 0" @click="loadBranches">读取分支</el-button>
           </div>
           <div class="muted field-hint">示例：https://github.com/benjaminp/six ，请替换为你要收集的仓库</div>
         </el-form-item>
@@ -292,6 +292,9 @@ watch(() => state.form.repo_url, () => {
   state.precheck = null
   branches.value = []
   state.form.branch = ''
+  branchError.value = ''
+  branchRetryable.value = false
+  startRetryCountdown(0)
 })
 
 watch(() => state.form.branch, (branch) => {
@@ -307,7 +310,10 @@ onUnmounted(() => {
 })
 
 function startRetryCountdown(seconds) {
-  if (retryTimer) clearInterval(retryTimer)
+  if (retryTimer) {
+    clearInterval(retryTimer)
+    retryTimer = null
+  }
   branchRetryAfter.value = Math.max(0, Math.ceil(Number(seconds) || 0))
   if (!branchRetryAfter.value) return
   retryTimer = setInterval(() => {
@@ -320,21 +326,24 @@ function startRetryCountdown(seconds) {
 }
 
 async function loadBranches() {
-  if (!state.form.repo_url) return
+  if (!state.form.repo_url || branchLoading.value || branchRetryAfter.value > 0) return
+  const repoUrl = state.form.repo_url
   branchLoading.value = true
   branchError.value = ''
   branchRetryable.value = false
   branchRetryAfter.value = 0
   branches.value = []
   try {
-    const data = await getBranches(state.form.repo_url)
+    const data = await getBranches(repoUrl)
+    if (state.form.repo_url !== repoUrl) return
     branches.value = data.branches || []
     if (!data.branches.includes(state.form.branch)) state.form.branch = data.default_branch || data.branches[0] || ''
     state.precheck = null
   } catch (requestError) {
+    if (state.form.repo_url !== repoUrl) return
     branchError.value = humanError(requestError)
-    const detail = requestError?.response?.data?.data
-    branchRetryable.value = Boolean(detail?.reason)
+    const detail = requestError?.detail
+    branchRetryable.value = ['rate_limited', 'network_unavailable', 'platform_unavailable'].includes(detail?.reason)
     if (detail?.reason === 'rate_limited') startRetryCountdown(detail.retry_after_seconds)
   } finally {
     branchLoading.value = false

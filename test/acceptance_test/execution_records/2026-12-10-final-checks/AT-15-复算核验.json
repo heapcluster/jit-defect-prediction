@@ -1,0 +1,97 @@
+{
+  "source": {
+    "name": "data_init.sql",
+    "sha256": "caaa82a80e1f88b22f749ddfdfd78868ff484ad3ddd99be4c100742c1b987d08",
+    "line": "expert",
+    "historical_split": "时间序后 30%，is_test=1",
+    "records": 25183,
+    "positive": 3622,
+    "negative": 21561,
+    "first_commit_time": "2022-07-25T15:26:38",
+    "last_commit_time": "2026-10-11T11:16:49",
+    "labels": "is_bug_inducing，历史 SZZ 标注",
+    "input_csv_sha256": "57f33b56945fbb10c9349cf7d1891f3c353ec0edf903a9fb4a86f6a47c2aaa23",
+    "metadata_sanitized": true
+  },
+  "model": {
+    "name": "xgb_v1",
+    "source": "data_model/pipelines/expert/models/xgb_v1.pkl",
+    "sha256": "bfed117a0092aee4e5af756af8dc61da2c7945c7966045191384d4ad1065c09e",
+    "matches_manifest_md5": true,
+    "offline_current_adapter_sha256": "b7f2df0803910918c663904513f3f6bfdba725c54cdec73169a810a167625fdd",
+    "adapter_scores_exact_match": true,
+    "current_order": [
+      "fix",
+      "ns",
+      "nd",
+      "nf",
+      "entrophy",
+      "la",
+      "ld",
+      "lt",
+      "ndev",
+      "age",
+      "nuc",
+      "exp",
+      "rexp",
+      "sexp"
+    ],
+    "original_order": [
+      "ns",
+      "nd",
+      "nf",
+      "entropy",
+      "la",
+      "ld",
+      "lt",
+      "fix",
+      "ndev",
+      "age",
+      "nuc",
+      "exp",
+      "rexp",
+      "sexp"
+    ]
+  },
+  "threshold": 0.5,
+  "metrics": {
+    "accuracy": 0.8456101338204344,
+    "recall": 0.4075096631695196,
+    "precision": 0.4586699813548788,
+    "f1": 0.43157894736842106,
+    "auc": 0.828081991302219,
+    "ap": 0.45907468656850126
+  },
+  "confusion_matrix_order": [
+    "正常",
+    "缺陷"
+  ],
+  "confusion_matrix": [
+    [
+      19819,
+      1742
+    ],
+    [
+      2146,
+      1476
+    ]
+  ],
+  "archived_scores": {
+    "rows": 25183,
+    "max_absolute_difference": 4.999866485611015e-06,
+    "same_labels_at_0_5": 25183
+  },
+  "application_crosscheck": {
+    "matched_hashes_and_labels": 25183,
+    "max_probability_difference": 4.999866485611015e-06,
+    "metrics_recomputed_on_export": {
+      "accuracy": 0.8456101338204344,
+      "recall": 0.4075096631695196,
+      "precision": 0.4586699813548788,
+      "f1": 0.43157894736842106,
+      "auc": 0.8280822089887587,
+      "ap": 0.45907173690379427
+    },
+    "csv_excel_agree": true
+  }
+}

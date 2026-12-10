@@ -1,0 +1,10 @@
+{
+  "initial_response": 503,
+  "displayed_defaults": 0,
+  "retry_response": 200,
+  "recovered_thresholds": [
+    4,
+    9
+  ],
+  "matched_saved_values": true
+}

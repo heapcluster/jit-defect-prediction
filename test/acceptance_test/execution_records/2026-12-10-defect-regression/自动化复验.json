@@ -1,0 +1,23 @@
+{
+  "backend": {
+    "framework": "pytest",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      "test_train_predict_evaluate_pipeline",
+      "test_save_split_from_uploaded_training_file[False]",
+      "test_save_split_from_uploaded_training_file[True]",
+      "test_reset_collection_invalidates_result_but_keeps_saved_asset",
+      "test_import_model_roundtrip",
+      "test_storage_config_and_algorithms"
+    ]
+  },
+  "frontend": {
+    "framework": "Vitest",
+    "tests": 6,
+    "failures": 0,
+    "vite_build": "success"
+  }
+}

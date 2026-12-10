@@ -12,7 +12,7 @@ from app import config
 from app.constants import EXPERT_FEATURES, PREDICTION_VIEW_COLUMNS, SEMANTIC_FEATURES
 from app.errors import AppError
 from app.models import Commit, Dataset, DatasetCommit, Job, Prediction, User
-from app.services import artifacts
+from app.services import artifacts, uploads
 from app.services.validation import expected_columns, label_int, parse_bool, parse_time, validate_table
 from app.utils import is_commit_hash, iso, loads, new_id, now, valid_name
 
@@ -148,7 +148,7 @@ def save_from_job(db: Session, user: User, job_id: str, name: str) -> Dataset:
     if not valid_name(name):
         raise AppError(40001, "数据集名称非法")
     job, ref = _load_job_output(db, user, job_id, ("collect", "clean"))
-    columns, rows = artifacts.read_table(artifacts.resolve(ref["data_path"]))
+    columns, rows = artifacts.read_output_table(ref.get("data_path"))
     if not rows:
         raise AppError(40901, "结果为空，无法保存")
     line = ref.get("line") or "expert"
@@ -212,6 +212,9 @@ def save_from_job(db: Session, user: User, job_id: str, name: str) -> Dataset:
         dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["data_path"], ref.get("manifest") or {"columns": expected_columns(line), "row_count": len(rows)})
         _insert_members(db, dataset, rows, line, ref.get("patch_ids"))
         db.commit()
+    except FileNotFoundError as exc:
+        db.rollback()
+        raise AppError(40901, "结果已失效") from exc
     except Exception:
         db.rollback()
         raise
@@ -281,25 +284,33 @@ def save_prediction(db: Session, user: User, job_id: str, name: str) -> Dataset:
     return dataset
 
 
-def save_split(db: Session, user: User, job: Job, ref: dict, name: str, parent_id: str) -> Dataset:
+def save_split(db: Session, user: User, job: Job, ref: dict, name: str, parent_id: str | None) -> Dataset:
     if not valid_name(name):
         raise AppError(40001, "测试集名称非法")
     test = ref.get("test_set") or {}
     if not test.get("path"):
         raise AppError(40901, "测试集不存在")
-    rows = artifacts.read_table(artifacts.resolve(test["path"]))[1]
+    _, rows = artifacts.read_output_table(test["path"])
     line = ref.get("line") or "expert"
-    parent = db.get(Dataset, parent_id)
+    parent = owned(db, user, parent_id) if parent_id else None
+    repo = _repo_info(ref)
+    if parent is None and not repo.get("repo_name"):
+        # 旧训练任务未把文件校验值写入产物，仍可从原上传记录恢复来源。
+        source = (loads(job.params_json, {}) or {}).get("source") or {}
+        if source.get("kind") == "file" and source.get("id"):
+            meta, _ = uploads.read_import(user.user_id, source["id"])
+            if meta.get("page") == "train" and meta.get("role") == "data" and meta.get("sha256"):
+                repo = {"repo_name": f"external/{meta['sha256']}"}
+    if parent:
+        repo = {field: getattr(parent, field) for field in ("repo_url", "repo_name", "platform", "branch", "head_hash")}
+    if not repo.get("repo_name"):
+        raise AppError(40901, "结果缺少数据集级 repo_name")
     dataset = Dataset(
         dataset_id=new_id("dataset"), owner_user_id=user.user_id, name=name, line=line,
         source_type="split", parent_dataset_id=parent_id, feature_version=ref.get("feature_version"),
         sample_count=len(rows), status="ready", job_id=job.job_id, created_at=now(),
     )
-    dataset.repo_url = parent.repo_url if parent else None
-    dataset.repo_name = parent.repo_name if parent else None
-    dataset.platform = parent.platform if parent else None
-    dataset.branch = parent.branch if parent else None
-    dataset.head_hash = parent.head_hash if parent else None
+    _inherited(dataset, repo)
     pos = sum(1 for row in rows if label_int(row) == 1)
     dataset.pos_count = pos
     dataset.neg_count = len(rows) - pos
@@ -310,11 +321,8 @@ def save_split(db: Session, user: User, job: Job, ref: dict, name: str, parent_i
         db.flush()
         dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, test["path"], {"columns": test.get("columns") or expected_columns(line), "row_count": len(rows)})
         _insert_members(db, dataset, rows, line)
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    db.refresh(dataset)
+    except FileNotFoundError as exc:
+        raise AppError(40901, "结果已失效") from exc
     return dataset
 
 
