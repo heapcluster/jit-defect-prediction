@@ -62,6 +62,7 @@ def create_user() -> None:
     if not password:
         print("口令不能为空", file=sys.stderr)
         raise SystemExit(2)
+    db.get_engine()
     with db.SessionLocal() as session:
         from sqlalchemy import select
 

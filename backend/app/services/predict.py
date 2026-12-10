@@ -24,7 +24,7 @@ from app.errors import AppError
 from app.models import Dataset, Model, ModelArtifact, Prediction, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import expected_columns, label_int, normalize_table, validate_table
+from app.services.validation import expected_columns, label_int, normalize_feature_rows, normalize_table, validate_table
 from app.utils import iso, loads, new_id, now
 from data_model import gitops, ml
 
@@ -232,7 +232,7 @@ def run_predict(ctx: JobContext) -> None:
         raise AppError(40901, "待预测数据为空")
     ctx.set_total(len(rows))
     ctx.update(force=True)
-    X = np.array([[float(row.get(name, 0) or 0) for name in features] for row in rows], dtype=float)
+    X = np.array(normalize_feature_rows(rows, line), dtype=float)
     try:
         scores = ml.predict_scores(loaded, X)
     except Exception as exc:  # noqa: BLE001

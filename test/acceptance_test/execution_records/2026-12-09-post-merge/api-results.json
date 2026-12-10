@@ -1,0 +1,127 @@
+{
+  "main": "69d682e26d2cc7cdf7f8fa362649d6b011eac818",
+  "environment": "真实 FastAPI、独立 SQLite、真实本地 Git/SZZ；远端 GitHub/Gitee 响应受控。训练与收集各留出观察取消的时间。",
+  "checks": {
+    "AT-20/AT-22": {
+      "status": "pass",
+      "date_checks": {
+        "all": 61,
+        "before_fix": 60,
+        "left_open": 60,
+        "right_open": 61,
+        "empty": 0,
+        "reversed": "since 不能晚于 until",
+        "before_min": "开始日期早于该分支最早提交日 2024-01-02",
+        "after_max": "结束日期晚于该分支最晚提交日 2024-03-05"
+      },
+      "szz_positive": 29,
+      "first_kept": true,
+      "out_of_window_fix_used": true,
+      "issue_id": "A19",
+      "columns": 21,
+      "csv_excel_agree": true,
+      "same_window_issue_count": 0
+    },
+    "ST-09/AT-23-save": {
+      "status": "pass",
+      "same_window_repeated_job_same_asset": true,
+      "different_windows_rows": [
+        60,
+        59
+      ],
+      "stale_requests_rejected": [
+        "window",
+        "branch",
+        "mode"
+      ]
+    },
+    "ST-25/AT-24": {
+      "status": "pass",
+      "rows_before_after": [
+        60,
+        59
+      ],
+      "retained_earliest_patch": true,
+      "page_counts": [
+        20,
+        20,
+        19
+      ],
+      "exports_agree": true,
+      "same_clean_key_overwrites": true,
+      "stored_and_reopened": 59
+    },
+    "ST-11/AT-07": {
+      "status": "pass",
+      "legacy_csv_message": "提交哈希重复，同一提交只能出现一次",
+      "external_fingerprint_message": "上传文件没有改动内容指纹，无法按改动内容去重；请改用已收集的数据集，或取消勾选去重",
+      "wrong_order": "表头与字段契约不一致",
+      "all_negative_save": "结果正样本为 0，不可保存为可训练数据集",
+      "assets_unchanged": true
+    },
+    "ST-14/AT-26": {
+      "status": "pass",
+      "same_time_and_random_split": true,
+      "split_rows": [
+        42,
+        9,
+        9
+      ],
+      "validation_warning": [
+        "验证段没有正样本，AUC 无法计算"
+      ],
+      "single_class_valid_auc": null,
+      "bad_parameter": "参数类型不符：dt.max_depth",
+      "two_model_artifacts": true,
+      "test_set_download_rows": 9,
+      "uploaded_test_set_save": {
+        "code": 40901,
+        "message": "结果缺少数据集级 repo_name"
+      }
+    },
+    "ST-04": {
+      "status": "pass",
+      "dataset_feature_version": "kamei14-v2",
+      "dataset_download_rows": 59,
+      "model_weight_extension": "pkl",
+      "weight_reusable_for_prediction": true
+    },
+    "AT-24-资产保留": {
+      "status": "pass",
+      "clean_id_unchanged": true,
+      "saved_prediction_kept": 59,
+      "model_weight_still_readable": true
+    },
+    "AT-25-语义线": {
+      "status": "pass",
+      "line": "semantic",
+      "vectors": 768,
+      "rows": 60,
+      "weights_downloaded": true,
+      "independent_labels_for_formal_quality": false
+    },
+    "AT-28/ST-BUG-02": {
+      "status": "partial",
+      "current": {
+        "shap": {
+          "count": 14,
+          "note": null
+        },
+        "lime": {
+          "count": 14,
+          "note": null
+        },
+        "permutation": {
+          "count": 14,
+          "note": null
+        }
+      },
+      "replayed_legacy_boolean_text": {
+        "shap": 50001,
+        "lime": 50001,
+        "permutation": 50001
+      },
+      "new_assets": 0
+    }
+  }
+}

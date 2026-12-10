@@ -9,6 +9,7 @@ from app.constants import EXPERT_FEATURES, SEMANTIC_FEATURES, TECHNIQUES
 from app.errors import AppError
 from app.models import Model, Prediction, User
 from app.services import predict
+from app.services.validation import normalize_feature_rows
 from data_model import ml
 
 
@@ -110,11 +111,11 @@ def explain(db, user: User, job_id: str, commit_hash: str, technique: str) -> di
         if str(row.get("commit_hash") or "").lower() == commit_hash.lower():
             target = row
         elif len(background) < 100:
-            background.append([float(row.get(name, 0) or 0) for name in features])
+            background.append(row)
     if target is None:
         raise AppError(40401, "提交不存在")
-    X = np.array([[float(target.get(name, 0) or 0) for name in features]], dtype=float)
-    background_array = np.array(background, dtype=float) if background else X
+    X = np.array(normalize_feature_rows([target], line), dtype=float)
+    background_array = np.array(normalize_feature_rows(background, line), dtype=float) if background else X
     if technique == "permutation":
         items, note = _permutation(model, X, background_array, features), None
     elif technique == "lime":

@@ -1,6 +1,16 @@
 # 系统执行证据索引
 
-本目录归档候选版本 main@b8ded41 的原始结果。所有样本和记录按日期保存，主要证据对应下列用例。
+## 12 月 10 日 · 五项缺陷修复后
+
+[系统和验收共用的复验](../../acceptance_test/2026-12-10-defect-regression.md) · [自动化复验](../../acceptance_test/execution_records/2026-12-10-defect-regression/自动化复验.json)
+
+## 12 月 9 日 · 主分支合入后
+
+系统和验收共用同一组证据。ST-04、09、11、14、25 的输入、导出和存储核验见[接口记录](../../acceptance_test/execution_records/2026-12-09-post-merge/api-results.json)。ST-08、ST-N04 的错误提示、恢复和重试见[浏览器记录](../../acceptance_test/execution_records/2026-12-09-post-merge/browser-results.json)。缺陷与对应操作见[逐项补测说明](../../acceptance_test/2026-12-09-post-merge.md)。
+
+## 12 月 4 日 · 首轮测试
+
+下表为候选版本 main@b8ded41 的样本与结果。后续清洗规则的变化见上方补测说明。
 
 | 用例 | 可复核的结果或文件 |
 | --- | --- |

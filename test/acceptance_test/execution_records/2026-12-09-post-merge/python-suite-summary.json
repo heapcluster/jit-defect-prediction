@@ -1,0 +1,122 @@
+{
+  "suite": "test/unit_test/tests + test/integration_test/cases",
+  "tests": 255,
+  "failures": 27,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 228,
+  "failed_modules": {
+    "test_clean": 22,
+    "test_integration_clean": 5
+  },
+  "failed_cases": [
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_merges_defaults_and_custom_params"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[empty]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[unknown_op]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[bad_missing_mode]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[bad_balance_method]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[bad_dedup_key]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[bad_outlier_method]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[unknown_column]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[columns_not_list]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_normalize_operations_rejects_invalid_config[semantic_feature_column]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_dedup_keeps_expected_rows[commit_hash]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_missing_drop_removes_rows_with_blank_column"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_missing_mean_fills_numeric_column"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_missing_mode_fills_categorical_column"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_missing_mean_rejects_non_numeric_column"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_quantile_interpolates_between_neighbours"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_outlier_iqr_clip_and_drop[clip]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_outlier_iqr_clip_and_drop[drop]"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_label_keeps_only_valid_binary_labels"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_balance_undersamples_majority_class"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_balance_rejects_ratio_below_one_and_keeps_single_class"
+    },
+    {
+      "module": "test_clean",
+      "test": "test_apply_dispatches_operations"
+    },
+    {
+      "module": "test_integration_clean",
+      "test": "test_clean_run_completes"
+    },
+    {
+      "module": "test_integration_clean",
+      "test": "test_clean_steps"
+    },
+    {
+      "module": "test_integration_clean",
+      "test": "test_clean_rows"
+    },
+    {
+      "module": "test_integration_clean",
+      "test": "test_clean_export"
+    },
+    {
+      "module": "test_integration_clean",
+      "test": "test_clean_export_with_special_filename"
+    }
+  ]
+}

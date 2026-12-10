@@ -1,0 +1,107 @@
+{
+  "environment": "Chrome + FastAPI + MySQL 8.0.44；公开仓库响应受控、本地 Git 历史及业务端真实",
+  "browser": "158.0.8127.108",
+  "cases": {
+    "AT-19": {
+      "state": "pass",
+      "tests": [
+        {
+          "name": "unsupported",
+          "http": 400,
+          "retry_visible": false,
+          "retry_http": null
+        },
+        {
+          "name": "missing",
+          "http": 404,
+          "retry_visible": false,
+          "retry_http": null
+        },
+        {
+          "name": "rate",
+          "http": 503,
+          "retry_visible": true,
+          "retry_http": 200
+        },
+        {
+          "name": "network",
+          "http": 503,
+          "retry_visible": true,
+          "retry_http": 200
+        },
+        {
+          "name": "platform",
+          "http": 503,
+          "retry_visible": true,
+          "retry_http": 200
+        }
+      ]
+    },
+    "AT-23": {
+      "state": "pass",
+      "refresh": true,
+      "relogin": true,
+      "reset_cleared": true,
+      "expired_codes": [
+        40901,
+        40901,
+        40901
+      ],
+      "saved_asset_rows": 61
+    },
+    "AT-25": {
+      "state": "pass",
+      "uploaded_source": {
+        "rows": 9,
+        "external_hash_matches": true,
+        "parent": null,
+        "repo_url": null
+      },
+      "stored_source": {
+        "rows": 10,
+        "parent_preserved": true,
+        "repo_preserved": true
+      },
+      "download_formats": [
+        "csv",
+        "xlsx"
+      ],
+      "saved_model": true
+    },
+    "AT-17": {
+      "state": "pass",
+      "health": "ok",
+      "login": true,
+      "rows": 60
+    },
+    "AT-28": {
+      "state": "pass",
+      "old_boolean_text": "True/False",
+      "checks": {
+        "shap": {
+          "items": 14,
+          "feature_set_matched": true,
+          "deterministic_values_match": null,
+          "fallback": null
+        },
+        "lime": {
+          "items": 14,
+          "feature_set_matched": true,
+          "deterministic_values_match": true,
+          "fallback": null
+        },
+        "permutation": {
+          "items": 14,
+          "feature_set_matched": true,
+          "deterministic_values_match": true,
+          "fallback": null
+        }
+      },
+      "new_assets": 0
+    }
+  },
+  "code_under_test": {
+    "base": "69d682e26d2cc7cdf7f8fa362649d6b011eac818",
+    "patch_sha256": "458737aa32484d7bc0e7f9052d6ad32db02f409d11ea164b9f62a38fd230c47c"
+  }
+}

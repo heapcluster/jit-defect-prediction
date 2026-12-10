@@ -25,10 +25,7 @@ def _job(db: Session, user: User, job_id: str, kind: str = "collect") -> tuple[J
         raise AppError(40001, "任务类型不匹配")
     if job.status != "success":
         raise AppError(40901, "任务尚未成功结束")
-    ref = loads(job.output_ref_json, {}) or {}
-    if not ref.get("data_path"):
-        raise AppError(40901, "结果已失效")
-    return job, ref
+    return job, loads(job.output_ref_json, {}) or {}
 
 
 def _core_columns(ref: dict) -> list[str]:
@@ -44,7 +41,7 @@ def _core_columns(ref: dict) -> list[str]:
 
 def result_rows(db: Session, user: User, job_id: str, page: int, page_size: int, kind: str = "collect") -> dict:
     _, ref = _job(db, user, job_id, kind)
-    _, rows = artifacts.read_table(artifacts.resolve(ref["data_path"]))
+    _, rows = artifacts.read_output_table(ref.get("data_path"))
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
     start = (page - 1) * page_size
@@ -56,7 +53,7 @@ def result_rows(db: Session, user: User, job_id: str, page: int, page_size: int,
 
 def export_result(db: Session, user: User, job_id: str, filename: str, fmt: str, kind: str = "collect") -> Response:
     _, ref = _job(db, user, job_id, kind)
-    columns, rows = artifacts.read_table(artifacts.resolve(ref["data_path"]))
+    columns, rows = artifacts.read_output_table(ref.get("data_path"))
     name = export_filename(filename, f"{kind}-{job_id[4:12]}")
     if fmt not in ("csv", "excel"):
         raise AppError(40001, "导出格式非法")

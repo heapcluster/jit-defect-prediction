@@ -1,0 +1,81 @@
+{
+  "candidate": "69d682e26d2cc7cdf7f8fa362649d6b011eac818",
+  "mysql_version": "8.0.44",
+  "tables": 15,
+  "algorithms": 26,
+  "python_version": "3.12.16",
+  "pymysql_version": "2.2.8",
+  "used_existing_python_runtime": false,
+  "windows": 26100,
+  "fresh_check_out": true,
+  "create_user_command": "python -m app.cli create-user",
+  "create_user_exit_code": 1,
+  "create_user_error": "sqlalchemy.exc.UnboundExecutionError: Could not locate a bind configured on mapper Mapper[User(user)], SQL expression or this Session.",
+  "workaround": "先在同一 Python 进程调用 app.db.get_engine()，再走原 app.cli 的 create_user。",
+  "health_at_proxy": "http://127.0.0.1:5173/api/health",
+  "npm_ci": {
+    "success": true,
+    "packages": 282,
+    "node": "22.17.0",
+    "npm": "10.9.2",
+    "transitive_engine_warnings": true
+  },
+  "route_health_after_workaround": "ok",
+  "login_after_workaround": true,
+  "prediction_rows_after_workaround": 25183,
+  "doc_review": {
+    "candidate_docs": {
+      "启动": {
+        "path": "README.md",
+        "opened": true
+      },
+      "部署": {
+        "path": "infra/deployment.md",
+        "opened": true
+      },
+      "业务使用": {
+        "path": "docs/功能点/index.md",
+        "opened": true
+      },
+      "界面操作": {
+        "path": "docs/界面/index.md",
+        "opened": true
+      },
+      "API": {
+        "path": "docs/接口/index.md",
+        "opened": true
+      },
+      "单元测试": {
+        "path": "test/unit_test/README.md",
+        "opened": true
+      },
+      "集成测试": {
+        "path": "test/integration_test/README.md",
+        "opened": true
+      },
+      "系统测试": {
+        "path": "test/system_test/summary_report.md",
+        "opened": true
+      },
+      "验收测试": {
+        "path": "test/acceptance_test/acceptance_report.md",
+        "opened": true
+      },
+      "验收用例": {
+        "path": "test/acceptance_test/acceptance_cases.xlsx",
+        "opened": true
+      },
+      "系统用例": {
+        "path": "test/system_test/test_cases.xlsx",
+        "opened": true
+      },
+      "执行证据": {
+        "path": "test/acceptance_test/execution_records/README.md",
+        "opened": true
+      }
+    },
+    "relative_links_checked": 79,
+    "broken_links": []
+  },
+  "verdict": "不通过"
+}

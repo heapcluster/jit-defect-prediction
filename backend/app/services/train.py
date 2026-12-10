@@ -20,7 +20,14 @@ from app.errors import AppError
 from app.models import Dataset, DatasetCommit, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import author_timestamp, expected_columns, label_int, normalize_table, validate_table
+from app.services.validation import (
+    author_timestamp,
+    expected_columns,
+    label_int,
+    normalize_feature_rows,
+    normalize_table,
+    validate_table,
+)
 from app.utils import iso
 from data_model import ml
 
@@ -63,7 +70,8 @@ def _load_rows(user: User, source: dict, db) -> dict:
         return {
             "columns": columns, "rows": rows, "line": line,
             "parent_dataset_id": None, "feature_version": FEATURE_VERSION.get(line),
-            "repo": {}, "dataset_name": meta.get("original_name") or "upload",
+            "repo": {"repo_name": f"external/{meta['sha256']}"},
+            "dataset_name": meta.get("original_name") or "upload",
         }
     raise AppError(40001, "数据源类型非法")
 
@@ -234,8 +242,7 @@ def _split_indices(rows: list[dict], split: dict) -> tuple[list[int], list[int],
 
 
 def _matrix(rows: list[dict], indices: list[int], line: str) -> tuple[np.ndarray, np.ndarray]:
-    features = EXPERT_FEATURES if line == "expert" else SEMANTIC_FEATURES
-    X = np.array([[float(row.get(name, 0) or 0) for name in features] for row in rows], dtype=float)
+    X = np.array(normalize_feature_rows(rows, line), dtype=float)
     y = np.array([label_int(row) or 0 for row in rows], dtype=int)
     return X[indices], y[indices]
 

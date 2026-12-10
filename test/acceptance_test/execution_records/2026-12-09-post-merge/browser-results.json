@@ -1,0 +1,73 @@
+{
+  "main": "69d682e",
+  "browser": "158.0.8127.108",
+  "environment": "Chrome + FastAPI/SQLite；本地真实 Git/SZZ，远端平台响应受控，任务可观察延时",
+  "checks": {
+    "AT-09/ST-N04": {
+      "case": "AT-09/ST-N04",
+      "state": "pass",
+      "checks": [
+        "已观察到任务 ID 写入页面状态",
+        "切页后恢复原训练任务",
+        "刷新后恢复原训练任务",
+        "取消后结果及保存均返回 409"
+      ]
+    },
+    "AT-19": {
+      "scope": "受控远端分支错误；Chrome + 真实 FastAPI",
+      "cases": [
+        {
+          "caseId": "unsupported",
+          "http": 400,
+          "message": "仅支持 github.com / gitee.com 的公开仓库",
+          "reason": null
+        },
+        {
+          "caseId": "missing",
+          "http": 404,
+          "message": "仓库不存在或非公开",
+          "reason": null
+        },
+        {
+          "caseId": "rate",
+          "http": 503,
+          "message": "平台接口限流，请稍后重试",
+          "reason": "rate_limited",
+          "retryButton": false,
+          "repeatReadBranches": 200
+        },
+        {
+          "caseId": "network",
+          "http": 503,
+          "message": "无法连接代码托管平台，请检查网络或代理后重试",
+          "reason": "network_unavailable",
+          "retryButton": false,
+          "repeatReadBranches": 200
+        }
+      ],
+      "state": "fail"
+    },
+    "AT-21": {
+      "state": "pass",
+      "initial": 49,
+      "semantic": 92,
+      "warning": "yellow",
+      "cancelled": "cancelled"
+    },
+    "AT-23": {
+      "state": "partial",
+      "refresh": true,
+      "relogin": true,
+      "resetHides": true,
+      "afterResetOldResultHttp": 500,
+      "assetsUnchanged": true
+    },
+    "AT-16/AT-25": {
+      "state": "partial",
+      "observed": "locator.waitFor: Timeout 40000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('heading', { name: '结果预览', exact: true }) to be visible\u001b[22m\n"
+    },
+    "early_page_switch": {
+      "observed": "收到启动响应后立即离开，页面曾未恢复任务进度。等待服务端状态写入后，切页及刷新恢复正常。"
+    }
+  }
+}

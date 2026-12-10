@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from app import config
+from app.errors import AppError
 from app.utils import canonical_json, sha256_hex
 
 REPO_ROOT = config.REPO_ROOT
@@ -90,6 +91,15 @@ def read_table(path: Path) -> tuple[list[str], list[dict]]:
     columns = [str(item) for item in frame.columns]
     rows = frame.fillna("").to_dict(orient="records")
     return columns, rows
+
+
+def read_output_table(relative: str | None) -> tuple[list[str], list[dict]]:
+    if not relative:
+        raise AppError(40901, "结果已失效")
+    try:
+        return read_table(resolve(relative))
+    except FileNotFoundError as exc:
+        raise AppError(40901, "结果已失效") from exc
 
 
 _BINARY_COLUMNS = {"fix", "contains_bug", "is_bug_inducing", "predicted_label", "actual_label"}

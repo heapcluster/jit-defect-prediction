@@ -10,17 +10,21 @@
 
 ### 系统测试
 
+[系统测试说明](system_test/README.md)集中列出测试范围、操作顺序、工具和证据入口。
+
 | 交付物 | 文件或目录 | 当前状态 |
 | --- | --- | --- |
 | 系统测试计划 | [test_plan.md](system_test/test_plan.md) | 已整理范围和环境，人工策略与风险待填写 |
 | 系统测试用例 | [test_cases.xlsx](system_test/test_cases.xlsx) | 已录入 29 项、执行状态和可核实的来源 |
-| Bug 清单 | [bug_list.xlsx](system_test/bug_list.xlsx) | 已录入 ST-BUG-01 的来源、人工复测结果和截图路径 |
+| Bug 清单 | [bug_list.xlsx](system_test/bug_list.xlsx) | 按编号记录复现步骤、实际结果、当前状态及证据 |
 | 性能测试报告 | [performance/performance_report.md](system_test/performance/performance_report.md) | 已归档性能冒烟、Locust 两档报告与截图，组内性能门槛待确认 |
-| 系统测试总结 | [summary_report.md](system_test/summary_report.md) | 已补录用例统计和缺陷事实，人工结论待填写。参见[系统实测记录](system_test/2026-12-04-execution.md) |
+| 系统测试总结 | [summary_report.md](system_test/summary_report.md) | 汇总系统用例及遗留问题，正式结论由负责人填写 |
 | 系统执行证据 | [执行证据索引](system_test/execution_records/README.md) | 原始日志、复现样本、缺陷和复测截图已按日期放置 |
 | 提示词归档 | [prompts/](system_test/prompts/) | 已归档可核实的提示词，原消息日期、其他提示词和人工审核记录待核对 |
 
 ### 验收测试
+
+[验收测试说明](acceptance_test/README.md)集中列出验收路径、判定条件、待确认项和交付文件。
 
 | 交付物 | 文件或目录 | 当前状态 |
 | --- | --- | --- |
@@ -29,7 +33,7 @@
 | 需求追溯 | [requirements_trace.md](acceptance_test/requirements_trace.md) | 在候选版本中定位条款及需要补验的范围 |
 | 验收执行证据 | [execution_records/](acceptance_test/execution_records/README.md) | 现有截图、导出文件和任务记录已归档，缺失证据按用例补齐 |
 | 缺陷遗留评估 | [defect_residual.md](acceptance_test/defect_residual.md) | 已归集缺陷、影响、证据和复测要求，负责人及修复提交待登记 |
-| 验收测试总结 | [acceptance_report.md](acceptance_test/acceptance_report.md) | 已补录分组执行统计和实测事实，人工结论待填写。参见[验收实测记录](acceptance_test/2026-12-04-execution.md) |
+| 验收测试总结 | [acceptance_report.md](acceptance_test/acceptance_report.md) | 按类别汇总已验证和待验证项目，验收人填写正式结论 |
 | 提示词归档 | [prompts/](acceptance_test/prompts/) | 已归档可核实的提示词，原消息日期、其他提示词和人工审核记录待核对 |
 
 ## 目录结构
@@ -122,4 +126,8 @@ npm run test:unit
 
 系统与验收测试的复验版本、人员分工、需要补交的证据见[收尾交接](acceptance_test/verification_handoff.md)。
 
-主分支补测后，系统 21 项通过，验收 16 项通过。最新统计见[验收总结](acceptance_test/acceptance_report.md)与[主分支回归](acceptance_test/2026-12-04-release-recheck.md)。
+2026-12-09 已按合入后的主分支重新验证。查看[本轮补测及原始证据](acceptance_test/2026-12-09-post-merge.md)、[系统用例统计](system_test/summary_report.md)和[验收用例统计](acceptance_test/acceptance_report.md)。
+
+12 月 10 日补测了正式准确性与干净部署场景。查看 [AT-15 和 AT-17 实测](acceptance_test/2026-12-10-at15-at17.md)。
+
+五项缺陷修复后均复验通过，最新结果见[修复回归记录](acceptance_test/2026-12-10-defect-regression.md)。

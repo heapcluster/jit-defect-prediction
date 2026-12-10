@@ -1,0 +1,19 @@
+{
+  "new_schema": true,
+  "environment": "Windows，现有独立 Conda 环境与 MySQL 实例中的全新业务库",
+  "mysql_version": "8.0.44",
+  "python_version": "3.12.16",
+  "tables": 15,
+  "algorithms": 26,
+  "create_user": {
+    "exit_code": 0,
+    "accounts": 1,
+    "used_workaround": false
+  },
+  "browser_checks": {
+    "state": "pass",
+    "health": "ok",
+    "login": true,
+    "rows": 60
+  }
+}
