@@ -1,28 +1,38 @@
 # 验收需求追溯
 
-目标基线：`main@9331701`。当前正式需求入口为 [文档索引](../../docs/index.md)，功能点/页面/API/数据库的唯一映射以该文件第 4 节为准。下表将可追溯依据与实际执行状态分开；映射不代表通过。
+基线：`cae1850d7a07f35cac258660cddd9992835d9e32`。现行验收映射优先参考当前仓库可访问的功能说明和 API 文档。下表将“源码/API 文档可追溯”与“需求负责人确认”分开；有实现不等于已经取得正式需求验收，也不等于用例执行通过。
 
-## 当前功能点映射
+## 当前基线需求与用例映射
 
-| 功能点/质量要求 | 需求与接口依据 | 当前用例 | 当前状态 |
+| 当前功能/质量要求 | 可访问需求或接口依据 | 当前基线用例 | 验收/执行状态 |
 | --- | --- | --- | --- |
-| 00 登录与多用户 | [功能说明](../../docs/功能点/00-登录与多用户.md)、[认证约定](../../docs/接口/conventions.md)、[认证 API](../../docs/接口/auth.md) | CBS-ST-02/03/04、CBS-AT-01/02/12 | 目标提交待复验 |
-| 01 数据库存储 | [功能说明](../../docs/功能点/01-数据存储.md)、[存储 API](../../docs/接口/storage.md)、[数据集 API](../../docs/接口/datasets.md) | CBS-ST-05、CBS-AT-03 | 目标提交待复验 |
-| 02 缺陷数据收集 | [功能说明](../../docs/功能点/02-数据收集.md)、[收集 API](../../docs/接口/collect.md) | CBS-ST-06/07、CBS-AT-04 | 目标提交待复验 |
-| 03 数据清洗与预处理 | [功能说明](../../docs/功能点/03-数据清洗.md)、[清洗 API](../../docs/接口/clean.md) | CBS-ST-08/09、CBS-AT-05 | 目标提交待复验 |
-| 04 模型训练 | [功能说明](../../docs/功能点/04-模型训练.md)、[训练 API](../../docs/接口/train.md) | CBS-ST-10/11、CBS-AT-06 | 目标提交待复验 |
-| 05 模型预测 | [功能说明](../../docs/功能点/05-模型预测.md)、[预测 API](../../docs/接口/predict.md) | CBS-ST-12/13、CBS-AT-07 | 目标提交待复验 |
-| 07 预测结果解释与 08 缺陷定位 | [预测功能第 5/6 节](../../docs/功能点/05-模型预测.md)、[预测 API](../../docs/接口/predict.md) | CBS-ST-14、CBS-AT-08 | 目标提交待复验 |
-| 06 预测性能评估 | [功能说明](../../docs/功能点/06-预测性能评估.md)、[评估 API](../../docs/接口/evaluate.md) | CBS-ST-15、CBS-AT-09 | 目标提交待复验 |
-| 异步任务、取消与恢复 | [任务状态约束](../../docs/约束/job-state.md)、[页面状态 API](../../docs/接口/page-state.md) | CBS-ST-04/16、CBS-AT-14 | 目标提交待复验 |
-| 性能门槛 | 用户同意的补充标准：10 并发、核心请求 p95 ≤ 500 ms、错误率 ≤ 1% | CBS-ST-17、CBS-AT-11 | 未执行 |
-| 准确率门槛 | 用户同意的补充标准：固定检验集准确率 ≥ 80% | CBS-AT-10 | 未执行 |
-| 文档与版本一致性 | [考核说明](../docs/软件缺陷预测系统测试考核说明.md)、[部署/约束索引](../../docs/约束/index.md) | CBS-AT-15 | PR 基线文档已追溯，执行仍待完成 |
+| 健康与就绪状态 | [健康 API](../../docs/api/health.md)、[本地运行说明](../../docs/common/local-runbook.md) | CBS-ST-01、CBS-AT-01 | 需求负责人确认后执行；接口端到端未测 |
+| API Key 认证 | [API 总览](../../docs/api/README.md)、`backend/app/auth.py` | CBS-ST-02、CBS-ST-03、CBS-AT-02、CBS-AT-11 | 源码可核对；安全边界待负责人确认并实测 |
+| Git 提交同步和任务状态 | [同步功能说明](../../docs/function_point/sync.md)、[同步 API](../../docs/api/sync.md) | CBS-ST-10、CBS-AT-03 | DB 权限受阻，未执行 |
+| 风险列表及分页/筛选 | [提交 API](../../docs/api/commits.md)、`backend/app/api/commits.py` | CBS-ST-04、CBS-ST-05、CBS-ST-07、CBS-AT-05 | DB 权限受阻，未执行 |
+| 提交详情 | [提交风险预测说明](../../docs/function_point/predict.md)、[提交 API](../../docs/api/commits.md) | CBS-ST-06、CBS-AT-06 | DB 权限受阻，未执行 |
+| 单条预测及模型选择 | [预测功能说明](../../docs/function_point/predict.md)、[预测 API](../../docs/api/predict.md) | CBS-ST-08、CBS-ST-09、CBS-AT-04 | 当前模型、隔离 DB 和输入样本须冻结后执行 |
+| 趋势查询 | [趋势功能说明](../../docs/function_point/trends.md)、[趋势 API](../../docs/api/trends.md) | CBS-ST-11、CBS-AT-07 | DB 权限受阻，未执行 |
+| 模型列表、指标及受保护图表 | [模型表现看板](../../docs/function_point/model_performance.md)、[模型 API](../../docs/api/models.md)、[图表 API](../../docs/api/figures.md) | CBS-ST-12、CBS-AT-08 | 当前基线浏览器与数据库验收未完成 |
+| 性能门槛 | 本轮补充验收标准（用户已同意）：10 并发、核心请求 p95 ≤ 500 ms、错误率 ≤ 1% | CBS-ST-13、CBS-AT-10 | 当前基线未测；执行环境和核心请求集合待冻结 |
+| 模型准确率门槛 | 本轮补充验收标准（用户已同意）：固定检验集准确率 ≥ 80% | CBS-AT-09 | 当前基线未测；模型、检验集、标签来源待冻结 |
+| 文档及版本一致性 | [部署/运行说明](../../docs/common/local-runbook.md)、[测试考核说明](../docs/软件缺陷预测系统测试考核说明.md) | CBS-AT-01、CBS-AT-12 | 本轮文档已整理；负责人核对版本、范围和签署待完成 |
 
-本轮用例定义见[当前基线补充用例](../current-baseline-cases.md)，结果须与目标 commit 及原始证据关联。`cae1850` 上的旧复验数字不能填入 `9331701` 的实际结果栏。
+`current-baseline-cases.md` 为当前补充用例的完整步骤、预期结果、优先级、来源和状态。它们标记为 `[AI生成]`，核心断言已按该文件人工复核栏完成审核；执行状态和证据仍逐条补充，未执行用例不得作为通过证据。
 
-## 历史用例处理
+## 历史需求映射的使用限制
 
-已有历史 Excel 用例引用的功能编号经 `docs/index.md` 可映射至当前 00–08 功能点，但其历史“通过”状态仍依赖旧提交。验收负责人应复核每条历史用例是否覆盖最新接口契约及现行保存/任务语义；必要时拆分或修订，并记录纳入、排除或变更理由。未完成映射前，历史用例不并入目标基线分母或通过率。
+历史 `acceptance_cases.xlsx` 中的编号曾引用功能点 00–06、`docs/index.md` 等内容；这些旧文件在当前检出中无法直接核对。下表按历史主题保留查找入口，不能证明历史需求在当前版本仍适用，也不能证明当前功能满足了历史条款。
 
-需求审核人及确认日期：待实际填写。
+| 历史需求主题 | 当前可访问的近似入口 | 处理方式 |
+| --- | --- | --- |
+| 登录、多用户与账号隔离 | [项目需求](../../docs/common/project-requirements.md)、[当前鉴权源码](../../backend/app/auth.py) | 当前使用固定 API Key；历史多用户场景应由负责人确认是否适用 |
+| 数据存储 | [数据库文档目录](../../docs/database/)、[本地运行说明](../../docs/common/local-runbook.md) | 结构以当前 ORM/数据库文档为准；隔离数据库尚未建立 |
+| 数据收集 | [同步功能](../../docs/function_point/sync.md)、[同步 API](../../docs/api/sync.md) | 当前描述的是 Git 提交同步，不能等同旧上传/采集需求 |
+| 数据清洗 | [数据链路说明](../../docs/common/data-pipeline.md) | 历史清洗规则缺少原始需求文件；适用性待确认 |
+| 模型训练 | [模型表现功能](../../docs/function_point/model_performance.md) | 当前文档关注已交付模型与表现；历史网页训练流程须先确认是否属于当前范围 |
+| 模型预测与解释 | [预测功能](../../docs/function_point/predict.md)、[预测 API](../../docs/api/predict.md) | 可作为当前风险预测的追溯入口；按当前模型接口验证 |
+| 性能评估与趋势 | [模型表现](../../docs/function_point/model_performance.md)、[趋势分析](../../docs/function_point/trends.md) | 历史模型/数据集性能结论不可直接移用 |
+| 测试考核 | [考核说明](../docs/软件缺陷预测系统测试考核说明.md)、[评分收尾清单](../scoring_closeout.md) | 本轮按当前补充门槛复验并保留人工签署要求 |
+
+需求负责人确认栏：纳入/排除意见、确认人和日期待实际填写。确认前历史用例只作为参考，不计当前验收的分母或通过数。
