@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from data_model import gitops, szz
 
 
 def _prepare_repo() -> tuple[Repo, Path]:
-    path = Path(config.TEMP_ROOT) / "tests" / "collect_repo"
+    path = Path(config.TEMP_ROOT) / "tests" / f"collect_repo_{uuid.uuid4().hex[:8]}"
     shutil.rmtree(path, ignore_errors=True)
     path.mkdir(parents=True, exist_ok=True)
     repo = Repo.init(path)

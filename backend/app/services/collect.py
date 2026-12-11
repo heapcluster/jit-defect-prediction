@@ -331,7 +331,10 @@ def run_collect(ctx: JobContext) -> None:
             "head_hash": commits[-1].hexsha if commits else None,
         },
     }
-    artifacts.write_manifest(out_dir / "manifest.json", manifest)
+    manifest_path = out_dir / "manifest.json"
+    patch_ids_path = out_dir / "patch_ids.json"
+    artifacts.write_manifest(manifest_path, manifest)
+    artifacts.write_json(patch_ids_path, patch_ids)
     artifacts.write_json(
         out_dir / "steps.json",
         {"issues": len(issues), "associated_issues": associated, "fix_commits": len(fix_hashes), "sample": len(rows)},
@@ -339,7 +342,8 @@ def run_collect(ctx: JobContext) -> None:
     ctx.advance(len(window_commits), "完成")
     ctx.set_output({
         "data_path": artifacts.rel(data_path),
-        "manifest_path": artifacts.rel(out_dir / "manifest.json"),
+        "manifest_path": artifacts.rel(manifest_path),
+        "patch_ids_path": artifacts.rel(patch_ids_path),
         "columns": columns,
         "row_count": len(rows),
         "line": mode,
@@ -348,9 +352,7 @@ def run_collect(ctx: JobContext) -> None:
         "since": since_text,
         "until": until_text,
         "summary": {"total": len(rows), "pos": pos, "neg": len(rows) - pos},
-        "patch_ids": patch_ids,
         "repo": manifest["repo"],
-        "manifest": manifest,
     })
 
 

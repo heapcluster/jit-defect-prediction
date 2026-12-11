@@ -6,8 +6,8 @@
 
 | 项 | 值 |
 |---|---|
-| 用例总数 | 156 |
-| 通过 | 156 |
+| 用例总数 | 161 |
+| 通过 | 161 |
 | 失败 / 跳过 | 0 / 0 |
 | 单轮耗时 | 约 42 秒 |
 | 接口覆盖 | 59 个对外端点，全部被用例或契约检查覆盖 |
@@ -30,7 +30,7 @@
 | 预测 | `POST /api/predict/import`、`/precheck`、`/import-model`、`/save-model`、`/run`、`/save`、`/explain`、`/localize`、`GET /api/predict/results/{id}/rows`、`/export`、`/commits/{hash}` | 上传数据与模型、预检、推理、阈值判定、落库、详情、解释与定位前置条件 |
 | 评估 | `POST /api/evaluate/import`、`/precheck`、`/run`、`/save`、`GET /api/evaluate/results/{id}`、`/export`、`/figures/{type}`、`/history`、`/history/{id}`、`/history/{id}/figures/{type}`、`/history/{id}/export`、`DELETE /api/evaluate/history/{id}` | 上传、预检、指标、PNG 图表、导出、历史增删改查、越权 |
 
-前端契约部分单独检查了 52 个请求路径：前端用到的后端都有，后端接口也都用上了（健康检查除外）。
+前端契约部分单独检查了 57 个请求路径：前端用到的后端都有，后端接口也都用上了（健康检查除外）。
 
 ## 三、跑不过的地方和怎么处理的
 
@@ -58,9 +58,9 @@
 
 | 来源 | 条数 | 占比 |
 |---|---:|---:|
-| AI 生成后原样保留 | 138 | 88.5% |
-| AI 生成后人工改过 | 13 | 8.3% |
-| 人工新写 | 5 | 3.2% |
+| AI 生成后原样保留 | 143 | 88.8% |
+| AI 生成后人工改过 | 13 | 8.1% |
+| 人工新写 | 5 | 3.1% |
 
 人工新写的 5 条：12 个并发读请求、8 个并发查任务、阈值取 0 和 1、中文文件名导出、删除模型接口。
 

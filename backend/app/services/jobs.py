@@ -19,6 +19,8 @@ from app.utils import dumps, iso, loads, new_id, now
 logger = logging.getLogger("backend.jobs")
 
 RUNNING_STATUSES = ("queued", "running")
+# output_ref_json 在数据库中为 TEXT（上限 65535 字节），只应保存产物引用。
+OUTPUT_REF_MAX_BYTES = 48 * 1024
 
 
 class JobCancelled(Exception):
@@ -78,11 +80,18 @@ class JobContext:
             db.commit()
 
     def set_output(self, payload: dict) -> None:
+        text = dumps(payload)
+        size = len(text.encode("utf-8"))
+        if size > OUTPUT_REF_MAX_BYTES:
+            raise AppError(
+                41301,
+                f"任务产物引用过大（{size} 字节），大对象请写入产物文件后仅保留引用路径",
+            )
         with SessionLocal() as db:
             job = db.get(Job, self.job_id)
             if job is None:
                 raise JobCancelled()
-            job.output_ref_json = dumps(payload)
+            job.output_ref_json = text
             db.commit()
 
 

@@ -90,6 +90,21 @@ def _repo_info(ref: dict) -> dict:
     return ref.get("repo") or {}
 
 
+def _output_json(ref: dict, path_key: str, inline_key: str) -> dict:
+    """读取任务产物中的 JSON；优先沿用旧任务内联的值，否则按引用路径读取。"""
+    inline = ref.get(inline_key)
+    if isinstance(inline, dict) and inline:
+        return inline
+    path = ref.get(path_key)
+    if not path:
+        return {}
+    try:
+        value = artifacts.read_json(artifacts.resolve(path))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
 def _inherited(dataset: Dataset, repo: dict) -> None:
     dataset.repo_url = repo.get("repo_url")
     dataset.repo_name = repo.get("repo_name")
@@ -209,8 +224,9 @@ def save_from_job(db: Session, user: User, job_id: str, name: str) -> Dataset:
         else:
             db.add(dataset)
         db.flush()
-        dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["data_path"], ref.get("manifest") or {"columns": expected_columns(line), "row_count": len(rows)})
-        _insert_members(db, dataset, rows, line, ref.get("patch_ids"))
+        manifest = _output_json(ref, "manifest_path", "manifest") or {"columns": expected_columns(line), "row_count": len(rows)}
+        dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["data_path"], manifest)
+        _insert_members(db, dataset, rows, line, _output_json(ref, "patch_ids_path", "patch_ids"))
         db.commit()
     except FileNotFoundError as exc:
         db.rollback()
