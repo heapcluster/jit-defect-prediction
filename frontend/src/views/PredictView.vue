@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="模型预测" subtitle="选择数据与模型，批量预测缺陷风险" eyebrow="Pipeline 04">
+    <PageHeader title="模型预测" subtitle="选择数据与模型，批量预测缺陷风险">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -46,7 +46,7 @@
             <el-option v-for="item in models" :key="item.id" :value="item.id" :label="item.name">
               <div class="option">
                 <span class="mono">{{ item.name }}</span>
-                <span class="soft">{{ item.algo || '—' }} · {{ (item.format || '').toUpperCase() || '—' }}</span>
+                <span class="soft">{{ item.algo || '—' }}，{{ (item.format || '').toUpperCase() || '—' }}</span>
               </div>
             </el-option>
           </el-select>
@@ -66,11 +66,11 @@
           <div class="hint">支持 `.pkl`（sklearn）与本项目导出的 `.pt`；.pt 必须带自包含格式标记。外部模型存在加载风险，请确认来源可信。</div>
           <div v-if="importError" class="form-error">{{ importError }}</div>
           <div v-if="state.modelInfo" class="import-card">
-            <div class="row wrap">
-              <span class="pill primary">{{ LINE[state.modelInfo.line] || state.modelInfo.line }}</span>
-              <span class="pill">特征数 {{ state.modelInfo.n_features ?? '—' }} 维</span>
-              <span class="pill">框架 {{ (state.modelInfo.framework || '').toUpperCase() || '—' }}</span>
-              <span class="pill">格式 {{ (state.modelInfo.format || '').toUpperCase() || '—' }}</span>
+            <div class="kv-row">
+              <span class="kv"><em>模型线</em><b>{{ LINE[state.modelInfo.line] || state.modelInfo.line }}</b></span>
+              <span class="kv"><em>特征数</em><b>{{ state.modelInfo.n_features ?? '—' }} 维</b></span>
+              <span class="kv"><em>框架</em><b>{{ (state.modelInfo.framework || '').toUpperCase() || '—' }}</b></span>
+              <span class="kv"><em>格式</em><b>{{ (state.modelInfo.format || '').toUpperCase() || '—' }}</b></span>
             </div>
             <div class="row-between">
               <span class="mono soft">{{ state.modelInfo.label }}</span>
@@ -91,9 +91,11 @@
 
       <div v-if="modelMismatch" class="form-error">模型线（{{ LINE[modelLine] || modelLine }}）与数据线（{{ LINE[state.sourceInfo?.line] || state.sourceInfo?.line }}）不一致，请重新选择模型。</div>
       <div v-if="state.model" class="selected-model">
-        <span class="pill primary">已选</span>
-        <span class="mono">{{ state.model.kind === 'saved' ? state.model.model_name : state.model.label }}</span>
-        <span class="muted">｜ {{ LINE[modelLine] || modelLine || '—' }} ｜ 特征数 {{ featureCount }}</span>
+        <span class="kv-row">
+          <span class="kv"><em>已选模型</em><b class="mono">{{ state.model.kind === 'saved' ? state.model.model_name : state.model.label }}</b></span>
+          <span class="kv"><em>模型线</em><b>{{ LINE[modelLine] || modelLine || '—' }}</b></span>
+          <span class="kv"><em>特征数</em><b>{{ featureCount }}</b></span>
+        </span>
       </div>
     </SectionCard>
 
@@ -141,7 +143,9 @@
 
     <SectionCard v-if="hasResult" index="05" title="预测结果" description="点击任意行进入预测详情，查看解释与缺陷定位">
       <template #aside>
-        <span class="pill">结果 {{ resultTotal }} 行</span>
+        <span class="kv-row">
+          <span class="kv"><em>结果</em><b>{{ resultTotal }} 行</b></span>
+        </span>
         <el-select v-model="state.resultFilter" size="small" style="width: 110px" @change="onFilter">
           <el-option label="全部" value="all" />
           <el-option label="缺陷" value="defect" />
@@ -156,7 +160,6 @@
         <el-table
           v-loading="rowsLoading"
           :data="rows"
-          border
           class="result-table"
           @row-click="openRow"
         >
@@ -306,7 +309,7 @@ const selectedSummary = computed(() => {
       ? state.model.model_name
       : state.model.label
     : '未选择模型'
-  return `${line} ｜ ${model} ｜ 概率阈值 ${Number(state.threshold || 0).toFixed(2)}`
+  return `${line}，${model}，概率阈值 ${Number(state.threshold || 0).toFixed(2)}`
 })
 
 function modelPayload() {
@@ -645,7 +648,7 @@ onMounted(async () => {
 
 .field-label {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -675,8 +678,8 @@ onMounted(async () => {
 
 .import-card {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  border-radius: 5px;
+  background: var(--surface-2);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -686,11 +689,7 @@ onMounted(async () => {
 .selected-model {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px dashed var(--border);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
   font-size: 12.5px;
 }
 
@@ -718,7 +717,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .result-table :deep(.el-table__row) {

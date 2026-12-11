@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="数据收集" subtitle="从 GitHub / Gitee 仓库收集提交，SZZ 打标并生成特征" eyebrow="Pipeline 01">
+    <PageHeader title="数据收集" subtitle="从 GitHub / Gitee 仓库收集提交，SZZ 打标并生成特征">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -50,7 +50,7 @@
               @click="setMode('expert')"
             >
               <strong>专家特征</strong>
-              <span>Kamei 14 维 · 轻量快速</span>
+              <span>Kamei 14 维，轻量快速</span>
             </button>
             <button
               type="button"
@@ -60,7 +60,7 @@
               @click="setMode('semantic')"
             >
               <strong>语义向量</strong>
-              <span>CodeBERT 768 维 · 语义更丰富</span>
+              <span>CodeBERT 768 维，语义更丰富</span>
             </button>
           </div>
         </el-form-item>
@@ -69,9 +69,14 @@
           <el-button type="primary" plain :loading="prechecking" :disabled="running || !state.form.repo_url || !state.form.branch || !!dateError" @click="runPrecheck">
             预检并估算耗时
           </el-button>
-          <span v-if="state.precheck" class="muted">
-            窗内提交 {{ state.precheck.commit_count }} ｜ 窗内缺陷 issue {{ state.precheck.window_issue_count }} ｜ 全历史缺陷 issue {{ state.precheck.issue_count }}（用于打标） ｜ 关联到修复提交 {{ state.precheck.fix_commit_count }} ｜ 预计 {{ estimateMinutes }} 分钟
-          </span>
+        </div>
+
+        <div v-if="state.precheck" class="kv-row precheck-meta">
+          <span class="kv"><em>窗内提交</em><b>{{ state.precheck.commit_count }}</b></span>
+          <span class="kv"><em>窗内缺陷 issue</em><b>{{ state.precheck.window_issue_count }}</b></span>
+          <span class="kv"><em>全历史缺陷 issue</em><b>{{ state.precheck.issue_count }}</b></span>
+          <span class="kv"><em>关联修复提交</em><b>{{ state.precheck.fix_commit_count }}</b></span>
+          <span class="kv"><em>预计耗时</em><b>{{ estimateMinutes }} 分钟</b></span>
         </div>
 
         <el-alert
@@ -155,12 +160,14 @@
 
     <SectionCard v-if="result" index="03" title="结果预览" description="核心字段预览；完整列请导出查看">
       <template #aside>
-        <span class="pill">总行数 {{ resultSummary.total }}</span>
-        <span class="pill success">正样本（缺陷提交）{{ resultSummary.pos }}</span>
-        <span class="pill">负样本（正常提交）{{ resultSummary.neg }}</span>
+        <div class="kv-row">
+          <span class="kv"><em>总行数</em><b>{{ resultSummary.total }}</b></span>
+          <span class="kv"><em>正样本</em><b class="danger">{{ resultSummary.pos }}</b></span>
+          <span class="kv"><em>负样本</em><b>{{ resultSummary.neg }}</b></span>
+        </div>
       </template>
 
-      <el-table v-loading="rowsLoading" :data="rows" border>
+      <el-table v-loading="rowsLoading" :data="rows">
         <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
         <el-table-column
           v-for="column in result.columns"
@@ -601,18 +608,19 @@ onMounted(async () => {
 .mode {
   text-align: left;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: 0.12s ease;
 }
 
 .mode strong {
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .mode span {
@@ -621,9 +629,12 @@ onMounted(async () => {
 }
 
 .mode.active {
-  border-color: rgba(15, 118, 110, 0.45);
-  background: var(--primary-soft);
-  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.08);
+  border-color: var(--accent-line);
+  background: var(--surface-3);
+}
+
+.precheck-meta {
+  margin-top: 12px;
 }
 
 .grid-3 {
@@ -673,7 +684,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 768px) {

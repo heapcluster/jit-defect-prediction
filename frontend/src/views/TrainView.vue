@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="模型训练" subtitle="选择数据与算法，切分训练 / 验证 / 测试并对比模型" eyebrow="Pipeline 03">
+    <PageHeader title="模型训练" subtitle="选择数据与算法，切分训练 / 验证 / 测试并对比模型">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -47,8 +47,8 @@
         <div class="preview">
           <span>预览</span>
           <template v-if="preview">
-            <strong v-for="name in SEGMENT_NAMES" :key="name">
-              {{ SEGMENT_LABEL[name] }} {{ preview.segments[name].rows }} 行 · 正 {{ preview.segments[name].pos }} · 负 {{ preview.segments[name].neg }}
+            <strong v-for="name in SEGMENT_NAMES" :key="name" class="segment-text">
+              {{ SEGMENT_LABEL[name] }} {{ preview.segments[name].rows }} 行，正 {{ preview.segments[name].pos }}，负 {{ preview.segments[name].neg }}
             </strong>
           </template>
           <span v-else-if="previewLoading" class="soft">计算中…</span>
@@ -71,7 +71,7 @@
           :is-failed="isFailed"
           @cancel="cancelJob"
         />
-        <el-table v-if="algorithmStatus.length" :data="algorithmStatus" size="small" border class="job-table">
+        <el-table v-if="algorithmStatus.length" :data="algorithmStatus" size="small" class="job-table">
           <el-table-column prop="algo" label="算法" width="120" />
           <el-table-column prop="state" label="状态" width="120">
             <template #default="{ row }">
@@ -85,14 +85,18 @@
       </div>
       <div v-else class="muted">开始训练后，这里显示进度、当前模型与耗时。</div>
       <template #footer>
-        <span class="muted">{{ selectedCount }} 个算法已选择 ｜ 当前 {{ lineLabel }}</span>
+        <span class="muted">已选 {{ selectedCount }} 个算法，当前模型线 {{ lineLabel }}</span>
         <el-button type="primary" :disabled="!canRun" :loading="starting" @click="startTrain">开始训练</el-button>
       </template>
     </SectionCard>
 
     <SectionCard v-if="result" index="05" title="训练结果" description="指标为训练 / 验证两段；缺类指标显示 —">
       <template #aside>
-        <span class="pill">{{ result.split_counts?.train ?? 0 }} / {{ result.split_counts?.valid ?? 0 }} / {{ result.split_counts?.test ?? 0 }}</span>
+        <span class="kv-row">
+          <span class="kv"><em>训练</em><b>{{ result.split_counts?.train ?? 0 }}</b></span>
+          <span class="kv"><em>验证</em><b>{{ result.split_counts?.valid ?? 0 }}</b></span>
+          <span class="kv"><em>测试</em><b>{{ result.split_counts?.test ?? 0 }}</b></span>
+        </span>
       </template>
 
       <div v-if="result.warnings?.length" class="warn-box">
@@ -101,7 +105,7 @@
 
       <div class="result-grid">
         <div class="table-wrap">
-          <el-table :data="successModels" border size="small">
+          <el-table :data="successModels" size="small">
             <el-table-column prop="model_name" label="模型" min-width="170" show-overflow-tooltip>
               <template #default="{ row }"><span class="mono">{{ row.model_name }}</span></template>
             </el-table-column>
@@ -118,8 +122,7 @@
             <div v-for="item in result.failed" :key="item.algo" class="failed-item">
               <span class="pill danger">{{ item.algo }}</span>
               <span class="muted">{{ item.reason }}</span>
-            </div>
-          </div>
+            </div>          </div>
         </div>
 
         <div class="chart-panel">
@@ -148,11 +151,11 @@
               保存
             </el-checkbox>
           </div>
-          <div class="model-meta">
-            <span class="pill primary">{{ LINE[result.line] || result.line }}</span>
-            <span class="pill">{{ item.algo }}</span>
-            <span class="pill">验证 F1 {{ formatPercent(item.metrics?.valid?.f1) }}</span>
-            <span class="pill">{{ item.format }}</span>
+          <div class="kv-row model-meta">
+            <span class="kv"><em>模型线</em><b>{{ LINE[result.line] || result.line }}</b></span>
+            <span class="kv"><em>算法</em><b>{{ item.algo }}</b></span>
+            <span class="kv"><em>验证 F1</em><b>{{ formatPercent(item.metrics?.valid?.f1) }}</b></span>
+            <span class="kv"><em>格式</em><b>{{ item.format }}</b></span>
           </div>
           <div class="row-between">
             <span class="soft">训练 / 验证已生成</span>
@@ -166,7 +169,11 @@
         <div class="row-between wrap">
           <div>
             <strong>测试集</strong>
-            <div class="muted">样本 {{ result.test_set.rows }} ｜ 正 {{ result.test_set.pos }} ｜ 负 {{ result.test_set.neg }}</div>
+            <div class="kv-row">
+              <span class="kv"><em>样本</em><b>{{ result.test_set.rows }}</b></span>
+              <span class="kv"><em>正</em><b class="danger">{{ result.test_set.pos }}</b></span>
+              <span class="kv"><em>负</em><b>{{ result.test_set.neg }}</b></span>
+            </div>
           </div>
           <div class="row wrap">
             <el-input v-model="state.testName" placeholder="测试集名称" style="width: 220px" :disabled="state.testSaved" />
@@ -201,6 +208,7 @@ import * as trainApi from '../api/train'
 import { getJob } from '../api/jobs'
 import { humanError, LINE, METRIC_LABEL, formatPercent } from '../utils/format'
 import { saveBlob } from '../utils/download'
+import { CHART } from '../utils/chart'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
@@ -282,21 +290,21 @@ const barOption = computed(() => {
     grid: { left: 40, right: 18, top: 40, bottom: 30 },
     tooltip: { trigger: 'axis' },
     legend: { data: ['训练', '验证'], top: 6 },
-    xAxis: { type: 'category', data: names, axisLine: { lineStyle: { color: '#cbd5e1' } } },
-    yAxis: { type: 'value', min: 0, max: 1, splitLine: { lineStyle: { color: '#eef2f8' } } },
+    xAxis: { type: 'category', data: names, axisLine: { lineStyle: { color: CHART.ruleStrong } }, axisLabel: { color: CHART.muted, fontSize: 12 } },
+    yAxis: { type: 'value', min: 0, max: 1, splitLine: { lineStyle: { color: CHART.rule } }, axisLabel: { color: CHART.muted, fontSize: 12 } },
     series: [
       {
         name: '训练',
         type: 'bar',
         data: successModels.value.map((item) => item.metrics?.train?.[chartMetric.value] ?? null),
-        itemStyle: { color: '#93c5fd', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: CHART.accent, borderRadius: [3, 3, 0, 0] },
         barMaxWidth: 26
       },
       {
         name: '验证',
         type: 'bar',
         data: successModels.value.map((item) => item.metrics?.valid?.[chartMetric.value] ?? null),
-        itemStyle: { color: '#0f766e', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: CHART.green, borderRadius: [3, 3, 0, 0] },
         barMaxWidth: 26
       }
     ]
@@ -307,12 +315,14 @@ const radarOption = computed(() => {
   const indicators = ['precision', 'recall', 'f1', 'auc', 'mcc'].map((key) => ({ name: METRIC_LABEL[key], max: 1 }))
   return {
     tooltip: {},
-    legend: { bottom: 0, type: 'scroll' },
+    legend: { bottom: 0, type: 'scroll', textStyle: { color: CHART.muted } },
     radar: {
       indicator: indicators,
       radius: '62%',
-      splitLine: { lineStyle: { color: '#e2e8f0' } },
-      axisName: { color: '#64748b', fontSize: 11 }
+      splitLine: { lineStyle: { color: CHART.rule } },
+      splitArea: { areaStyle: { color: ['rgba(255,255,255,0.02)', 'transparent'] } },
+      axisLine: { lineStyle: { color: CHART.rule } },
+      axisName: { color: CHART.muted, fontSize: 12 }
     },
     series: [{
       type: 'radar',
@@ -320,7 +330,7 @@ const radarOption = computed(() => {
         name: item.algo,
         value: ['precision', 'recall', 'f1', 'auc', 'mcc'].map((key) => item.metrics?.valid?.[key] ?? 0),
         areaStyle: { opacity: 0.08 },
-        lineStyle: { width: 2, color: ['#0f766e', '#2563eb', '#d97706', '#7c3aed'][index % 4] }
+        lineStyle: { width: 1.5, color: CHART.series[index % CHART.series.length] }
       }))
     }]
   }
@@ -598,7 +608,7 @@ onMounted(async () => {
   gap: 8px;
   font-size: 12.5px;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .ratio-row :deep(.el-input-number) {
@@ -610,15 +620,18 @@ onMounted(async () => {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 12.5px;
+  color: var(--text-muted);
 }
 
 .preview strong {
   color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .form-error {
@@ -633,10 +646,10 @@ onMounted(async () => {
 
 .warn-box {
   margin-bottom: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border-radius: 5px;
   background: var(--warning-soft);
-  border: 1px solid rgba(183, 121, 31, 0.18);
+  border: 1px solid rgba(215, 186, 125, 0.28);
   color: var(--warning);
   font-size: 12.5px;
 }
@@ -675,9 +688,9 @@ onMounted(async () => {
 
 .chart-panel {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 6px;
   padding: 12px;
-  background: var(--surface-muted);
+  background: var(--surface-2);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -692,26 +705,24 @@ onMounted(async () => {
 
 .model-card {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px;
+  border-radius: 6px;
+  padding: 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: var(--surface);
+  gap: 9px;
+  background: var(--surface-2);
 }
 
 .model-meta {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 2px 16px;
 }
 
 .test-set {
   margin-top: 16px;
-  padding: 14px;
-  border-radius: var(--radius);
+  padding: 13px;
+  border-radius: 6px;
   border: 1px solid var(--border);
-  background: var(--surface-muted);
+  background: var(--surface-2);
 }
 
 @media (max-width: 900px) {

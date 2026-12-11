@@ -216,17 +216,16 @@ function parseValue(original, text) {
 }
 
 .algo-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface-2);
   padding: 12px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.12s ease, background 0.12s ease;
 }
 
 .algo-card.on {
-  background: #fbfefd;
-  border-color: rgba(15, 118, 110, 0.36);
-  box-shadow: 0 8px 22px rgba(15, 118, 110, 0.08);
+  background: var(--surface-3);
+  border-color: var(--accent-line);
 }
 
 .algo-card.disabled {
@@ -241,14 +240,15 @@ function parseValue(original, text) {
 }
 
 .algo-name {
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 13px;
   color: var(--text);
 }
 
 .algo-code {
   margin-left: 6px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-soft);
 }
 

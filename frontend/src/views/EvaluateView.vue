@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="模型评估" subtitle="对带标签的预测结果计算指标、生成图表并留存历史" eyebrow="Pipeline 05">
+    <PageHeader title="模型评估" subtitle="对带标签的预测结果计算指标、生成图表并留存历史">
       <template #actions>
         <div class="seg" role="tablist">
           <button type="button" class="seg-item" :class="{ active: state.mode === 'new' }" role="tab" :aria-selected="state.mode === 'new'" @click="setMode('new')">
@@ -41,8 +41,10 @@
             <div class="hint">文件表头为原始数据集列（含 `contains_bug`）加 `risk_score`、`predicted_label`、`threshold`。</div>
           </template>
           <template #result-extra>
-            <span class="pill">模型 {{ modelDisplay }}</span>
-            <span class="pill">分类阈值 {{ thresholdText(state.sourceInfo?.threshold) }}</span>
+            <span class="kv-row">
+              <span class="kv"><em>模型</em><b>{{ modelDisplay }}</b></span>
+              <span class="kv"><em>分类阈值</em><b>{{ thresholdText(state.sourceInfo?.threshold) }}</b></span>
+            </span>
           </template>
         </DataSourcePicker>
       </SectionCard>
@@ -104,12 +106,14 @@
 
       <SectionCard v-if="result" index="04" title="评估结果" description="指标只显示本次勾选项；图表可单独下载">
         <template #aside>
-          <span class="pill">分类阈值 {{ Number(result.threshold).toFixed(2) }}</span>
-          <span class="pill">样本 {{ result.sample_count }} 行</span>
+          <span class="kv-row">
+            <span class="kv"><em>分类阈值</em><b>{{ Number(result.threshold).toFixed(2) }}</b></span>
+            <span class="kv"><em>样本</em><b>{{ result.sample_count }} 行</b></span>
+          </span>
         </template>
 
         <div class="result-grid">
-          <el-table :data="metricRows" border size="small" class="metric-table">
+          <el-table :data="metricRows" size="small" class="metric-table">
             <el-table-column prop="name" label="指标" width="140" />
             <el-table-column label="值" align="right">
               <template #default="{ row }">{{ formatPercent(row.value) }}</template>
@@ -180,7 +184,7 @@
           </template>
         </EmptyState>
         <template v-else>
-          <el-table v-loading="history.loading" :data="history.items" border>
+          <el-table v-loading="history.loading" :data="history.items">
             <el-table-column prop="name" label="名称" min-width="180" show-overflow-tooltip />
             <el-table-column label="来源" min-width="150" show-overflow-tooltip>
               <template #default="{ row }">{{ row.source_label || (row.source_kind === 'dataset' ? '数据集' : '外部文件') }}</template>
@@ -226,15 +230,15 @@
       </div>
       <ErrorState v-else-if="historyDetailError" :message="historyDetailError" @retry="loadHistoryDetail" />
       <div v-else-if="historyDetail" class="drawer stack">
-        <div class="row wrap">
-          <span class="pill primary">{{ historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</span>
-          <span class="pill">模型 {{ historyDetail.model_label || (historyDetail.source_kind === 'file' ? '外部预测结果' : '—') }}</span>
-          <span class="pill">分类阈值 {{ Number(historyDetail.threshold).toFixed(2) }}</span>
-          <span class="pill">样本 {{ historyDetail.sample_count }} 行</span>
-          <span class="pill">{{ formatTime(historyDetail.created_at) }}</span>
+        <div class="kv-row">
+          <span class="kv"><em>来源</em><b>{{ historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</b></span>
+          <span class="kv"><em>模型</em><b class="mono">{{ historyDetail.model_label || (historyDetail.source_kind === 'file' ? '外部预测结果' : '—') }}</b></span>
+          <span class="kv"><em>分类阈值</em><b>{{ Number(historyDetail.threshold).toFixed(2) }}</b></span>
+          <span class="kv"><em>样本</em><b>{{ historyDetail.sample_count }} 行</b></span>
+          <span class="kv"><em>生成时间</em><b>{{ formatTime(historyDetail.created_at) }}</b></span>
         </div>
 
-        <el-table :data="historyMetricRows" border size="small">
+        <el-table :data="historyMetricRows" size="small">
           <el-table-column prop="name" label="指标" width="140" />
           <el-table-column label="值" align="right">
             <template #default="{ row }">{{ formatPercent(row.value) }}</template>
@@ -395,7 +399,7 @@ function thresholdText(value) {
 function summaryOf(metrics) {
   const entries = Object.entries(metrics || {}).slice(0, 3)
   if (!entries.length) return '—'
-  return entries.map(([key, value]) => `${METRIC_LABEL[key] || key} ${formatPercent(value)}`).join(' · ')
+  return entries.map(([key, value]) => `${METRIC_LABEL[key] || key} ${formatPercent(value)}`).join('，')
 }
 
 function normalizeMetrics() {
@@ -781,26 +785,29 @@ onMounted(async () => {
 <style scoped>
 .seg {
   display: inline-flex;
-  padding: 4px;
-  background: var(--surface-muted);
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 6px;
 }
 
 .seg-item {
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font-weight: 650;
+  font-weight: 400;
   font-size: 12.5px;
-  padding: 7px 14px;
-  border-radius: 8px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
   cursor: pointer;
+  transition: 0.12s ease;
 }
 
 .seg-item.active {
-  background: var(--primary);
-  color: white;
+  background: var(--surface-3);
+  color: #ffffff;
 }
 
 .field {
@@ -811,7 +818,7 @@ onMounted(async () => {
 
 .field-label {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -835,9 +842,9 @@ onMounted(async () => {
 
 .recognized {
   margin-top: 14px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   display: flex;
   gap: 8px;
@@ -852,13 +859,13 @@ onMounted(async () => {
 
 .metric-item {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  border-radius: 6px;
+  background: var(--surface-2);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 5px;
 }
 
 .metric-hint {
@@ -879,7 +886,7 @@ onMounted(async () => {
 }
 
 .metric-item .soft {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .threshold-row {
@@ -914,8 +921,8 @@ onMounted(async () => {
 .figure-card {
   margin: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 6px;
+  background: var(--surface-2);
   overflow: hidden;
 }
 
@@ -924,9 +931,8 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-muted);
   font-size: 12.5px;
 }
 
@@ -961,7 +967,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .pager {

@@ -8,10 +8,10 @@
     @open="load"
   >
     <div v-if="asset" class="drawer">
-      <div class="row wrap">
-        <span class="pill primary">{{ asset.type === 'dataset' ? '数据集' : '模型' }}</span>
-        <span class="pill">{{ badgeLabel }}</span>
-        <span class="pill" :class="statusType(asset.status)">{{ STATUS[asset.status] || asset.status }}</span>
+      <div class="kv-row">
+        <span class="kv"><em>类型</em><b>{{ asset.type === 'dataset' ? '数据集' : '模型' }}</b></span>
+        <span class="kv"><em>{{ asset.type === 'dataset' ? '来源' : '模型线' }}</em><b>{{ badgeLabel }}</b></span>
+        <span class="kv"><em>状态</em><b :class="statusTone">{{ STATUS[asset.status] || asset.status }}</b></span>
       </div>
 
       <div v-if="asset.type === 'dataset'" class="stack">
@@ -128,6 +128,12 @@ const badgeLabel = computed(() => {
   return LINE[props.asset.badge] || props.asset.badge || '—'
 })
 
+const statusTone = computed(() => {
+  const tone = statusType(props.asset?.status)
+  if (tone === 'success' || tone === 'danger' || tone === 'warning') return tone
+  return ''
+})
+
 const SOURCE_LABEL = {
   git_repo: '原始',
   upload: '导入清洗',
@@ -218,26 +224,25 @@ function load() {
 .meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px 20px;
 }
 
 .meta-grid > div {
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .meta-grid span {
-  font-size: 11.5px;
-  color: var(--text-soft);
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .meta-grid strong {
   font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   word-break: break-all;
 }
 

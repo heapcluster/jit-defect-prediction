@@ -1,9 +1,8 @@
 <template>
   <div class="stack">
-    <PageHeader title="数据存储" subtitle="当前用户的数据、模型与配置中心" eyebrow="Workspace">
+    <PageHeader title="数据存储" subtitle="当前用户的数据、模型与配置中心">
       <template #actions>
         <el-button :loading="loading" @click="refresh">刷新</el-button>
-        <el-button @click="handleLogout">登出</el-button>
       </template>
     </PageHeader>
 
@@ -48,7 +47,7 @@
         </template>
 
         <div class="filters">
-          <el-select v-model="filters.type" style="width: 130px" @change="resetPage(files)">
+          <el-select v-model="filters.type" placeholder="全部类型" style="width: 130px" @change="resetPage(files)">
             <el-option label="全部类型" value="" />
             <el-option label="数据集" value="dataset" />
             <el-option label="模型" value="model" />
@@ -62,7 +61,7 @@
             <el-option label="专家特征" value="expert" />
             <el-option label="语义向量" value="semantic" />
           </el-select>
-          <el-select v-model="filters.status" style="width: 130px" @change="resetPage(files)">
+          <el-select v-model="filters.status" placeholder="全部状态" style="width: 130px" @change="resetPage(files)">
             <el-option label="全部状态" value="" />
             <el-option label="可用" value="available" />
             <el-option label="异常" value="failed" />
@@ -85,17 +84,13 @@
           </template>
         </EmptyState>
         <template v-else>
-          <el-table v-loading="loading" :data="files.items" border>
+          <el-table v-loading="loading" :data="files.items">
             <el-table-column prop="name" label="名称" min-width="200" show-overflow-tooltip />
             <el-table-column label="类型" width="92">
-              <template #default="{ row }">
-                <span class="pill">{{ row.type === 'dataset' ? '数据集' : '模型' }}</span>
-              </template>
+              <template #default="{ row }">{{ row.type === 'dataset' ? '数据集' : '模型' }}</template>
             </el-table-column>
             <el-table-column label="标签" width="116">
-              <template #default="{ row }">
-                <span class="pill primary">{{ badgeOf(row) }}</span>
-              </template>
+              <template #default="{ row }"><span class="tag-text">{{ badgeOf(row) }}</span></template>
             </el-table-column>
             <el-table-column label="来源任务" width="140">
               <template #default="{ row }">
@@ -107,7 +102,7 @@
             </el-table-column>
             <el-table-column label="状态" width="110">
               <template #default="{ row }">
-                <el-tag :type="statusType(row.status)" effect="light" round>{{ STATUS[row.status] || row.status }}</el-tag>
+                <span class="pill" :class="statusType(row.status)">{{ STATUS[row.status] || row.status }}</span>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="210" fixed="right">
@@ -146,9 +141,9 @@
         </template>
 
         <div v-if="algoError"><ErrorState :message="algoError" @retry="loadAlgorithms" /></div>
-        <el-table v-else v-loading="algoLoading" :data="algorithms" border>
+        <el-table v-else v-loading="algoLoading" :data="algorithms">
           <el-table-column prop="algo" label="算法" width="120">
-            <template #default="{ row }"><span class="mono strong">{{ row.algo }}</span></template>
+            <template #default="{ row }"><span class="mono">{{ row.algo }}</span></template>
           </el-table-column>
           <el-table-column label="模型线" width="120">
             <template #default="{ row }">{{ LINE[row.line] || row.line }}</template>
@@ -156,7 +151,7 @@
           <el-table-column prop="family" label="类别" width="130" />
           <el-table-column label="可训练" width="100">
             <template #default="{ row }">
-              <el-tag :type="row.enabled ? 'success' : 'info'" effect="light" round>{{ row.enabled ? '是' : '否' }}</el-tag>
+              <span class="pill" :class="row.enabled ? 'success' : ''">{{ row.enabled ? '是' : '否' }}</span>
             </template>
           </el-table-column>
           <el-table-column prop="description" label="说明" min-width="180" />
@@ -231,7 +226,7 @@ import {
 } from '../api/storage'
 import { humanError, formatTime, LINE, shortId, SOURCE_TYPE, STATUS, statusType } from '../utils/format'
 import { saveBlob } from '../utils/download'
-import { clearSession, loadSession, session, signOut } from '../stores/session'
+import { loadSession, session } from '../stores/session'
 import { usePageState } from '../composables/usePageState'
 
 const route = useRoute()
@@ -276,7 +271,7 @@ const initials = computed(() => {
 const fileStats = computed(() => [
   { label: '数据集', value: session.counts.datasets ?? '—', tone: 'primary' },
   { label: '模型', value: session.counts.models ?? '—', tone: 'accent' },
-  { label: '资产总数', value: files.total, hint: `数据集 ${files.datasetTotal} · 模型 ${files.modelTotal}` }
+  { label: '资产总数', value: files.total, hint: `数据集 ${files.datasetTotal}，模型 ${files.modelTotal}` }
 ])
 
 function normalizeSection(value) {
@@ -459,12 +454,6 @@ async function confirmDelete(row) {
   }
 }
 
-async function handleLogout() {
-  await signOut()
-  clearSession()
-  router.replace('/login')
-}
-
 onMounted(async () => {
   await page.ready
   const routeSection = route.query.section
@@ -484,11 +473,10 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 16px 20px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, #0b1220, #12253c);
-  color: #e2e8f0;
-  box-shadow: var(--shadow);
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--rule);
   flex-wrap: wrap;
 }
 
@@ -499,24 +487,26 @@ onMounted(async () => {
 }
 
 .avatar {
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-weight: 800;
-  color: #06201d;
-  background: linear-gradient(135deg, #93c5fd, #5eead4);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--primary-text);
+  background: var(--primary-soft);
 }
 
 .user-title {
-  font-weight: 700;
-  font-size: 15px;
-  color: #f8fafc;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
 }
 
 .user-sub {
-  color: rgba(148, 163, 184, 0.9);
+  color: var(--text-soft);
+  font-size: 12px;
 }
 
 .user-metrics {
@@ -528,56 +518,62 @@ onMounted(async () => {
 .user-metrics > div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .user-metrics span {
-  font-size: 11px;
-  color: rgba(148, 163, 184, 0.85);
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .user-metrics strong {
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 .user-metrics .time {
   font-size: 12.5px;
-  font-weight: 600;
-  color: #cbd5e1;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .segments {
   display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
   width: fit-content;
-  box-shadow: var(--shadow-sm);
 }
 
 .segment {
   border: 0;
   background: transparent;
-  padding: 8px 16px;
-  border-radius: 9px;
-  font-weight: 650;
+  padding: 0 14px;
+  height: 28px;
+  border-radius: 4px;
+  font-weight: 400;
   font-size: 13px;
   color: var(--text-muted);
   cursor: pointer;
+  transition: 0.12s ease;
+}
+
+.segment:hover {
+  color: var(--text);
 }
 
 .segment.active {
-  background: var(--primary);
-  color: white;
+  background: var(--surface-3);
+  color: #ffffff;
 }
 
 .filters {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 14px;
 }
@@ -585,7 +581,7 @@ onMounted(async () => {
 .pager {
   display: flex;
   justify-content: flex-end;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .config-form {
@@ -598,7 +594,7 @@ onMounted(async () => {
   margin: -4px 0 12px;
 }
 
-.strong {
-  font-weight: 700;
+.tag-text {
+  color: var(--text);
 }
 </style>

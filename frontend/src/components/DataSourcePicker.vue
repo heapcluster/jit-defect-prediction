@@ -44,7 +44,7 @@
         >
           <div class="option">
             <span>{{ item.name }}</span>
-            <span class="soft mono">{{ lineLabel(item.line) }} · {{ item.sample_count }} 行</span>
+            <span class="soft mono">{{ lineLabel(item.line) }}，{{ item.sample_count }} 行</span>
           </div>
         </el-option>
       </el-select>
@@ -68,13 +68,15 @@
     </div>
 
     <div v-else-if="info" class="result">
-      <span class="pill primary">{{ lineLabel(info.line) }}</span>
-      <span class="pill">总行数 {{ info.sample_count }}</span>
-      <template v-if="info.has_label">
-        <span class="pill success">正样本（缺陷提交）{{ info.pos ?? 0 }}</span>
-        <span class="pill">负样本（正常提交）{{ info.neg ?? 0 }}</span>
-      </template>
-      <span v-else class="pill warning">无真实标签</span>
+      <div class="kv-row">
+        <span class="kv"><em>模型线</em><b>{{ lineLabel(info.line) }}</b></span>
+        <span class="kv"><em>总行数</em><b>{{ info.sample_count }}</b></span>
+        <template v-if="info.has_label">
+          <span class="kv"><em>正样本</em><b class="danger">{{ info.pos ?? 0 }}</b></span>
+          <span class="kv"><em>负样本</em><b>{{ info.neg ?? 0 }}</b></span>
+        </template>
+        <span v-else class="kv"><em>标签</em><b class="warning">无真实标签</b></span>
+      </div>
       <span v-if="info.kind === 'file'" class="code-chip">{{ info.label }}</span>
       <slot name="result-extra" />
     </div>
@@ -92,7 +94,7 @@ const props = defineProps({
   mode: { type: String, default: 'clean' },
   disabled: { type: Boolean, default: false },
   disabledIds: { type: Array, default: () => [] },
-  datasetHint: { type: String, default: '暂无可选数据集，可先到数据收集或数据清洗与预处理页保存。' },
+  datasetHint: { type: String, default: '暂无可选数据集，可先到数据收集或数据清洗页保存。' },
   initialSource: { type: Object, default: null },
   initialInfo: { type: Object, default: null }
 })
@@ -240,10 +242,11 @@ watch(
 
 .seg {
   display: inline-flex;
-  padding: 4px;
-  background: var(--surface-muted);
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 6px;
   width: fit-content;
 }
 
@@ -251,18 +254,18 @@ watch(
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 12.5px;
-  padding: 7px 14px;
-  border-radius: 8px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
   cursor: pointer;
-  transition: 0.15s ease;
+  transition: 0.12s ease;
 }
 
 .seg-item.active {
-  background: var(--surface);
-  color: var(--primary-strong);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-3);
+  color: #ffffff;
 }
 
 .seg-item:disabled {
@@ -313,25 +316,27 @@ watch(
 .result {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  border-radius: 5px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 12.5px;
 }
 
 .result.error {
-  background: var(--danger-soft);
-  border-color: rgba(214, 69, 69, 0.2);
-  color: #7f1d1d;
   display: block;
+  background: var(--danger-soft);
+  border-color: rgba(244, 135, 113, 0.3);
+  color: var(--text-muted);
 }
 
 .result.error strong {
   display: block;
   margin-bottom: 3px;
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .option {
