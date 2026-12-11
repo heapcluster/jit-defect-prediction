@@ -1,35 +1,31 @@
-# 系统测试执行与性能冒烟
+# 系统测试提示词索引：测试执行与回归
 
-## 基本信息
+本主题共 25 条独立提示词。每条已按考核说明 §6.2 保存为单独文件，包含基本信息、提示词原文、输出摘要与人工审核记录；本页只作索引。
 
-- 使用工具：ChatGPT（Codex）
-- 使用日期：2026-12-04
-- 关联文件：[系统实测记录](../2026-12-04-execution.md)、[性能冒烟记录](../performance/2026-12-04-performance.md)、[缺陷清单](../bug_list.xlsx)
-
-## 提示词原文
-
-> 现在不用等待单元集成测试部分，可以直接进行系统和验收测试了
-
-## 输出摘要
-
-准备隔离测试环境，执行清洗、训练、预测与评估等场景，记录 Python 并发冒烟采样，分析重复哈希去重失败和仓库预检受阻的结果。
-
-## 人工审核与修改记录
-
-执行人已按页面步骤复现 ST-BUG-01，并提供包含「按提交 hash」和失败提示的截图。 [人工复测证据](../execution_records/2026-12-04/ST-BUG-01-人工复测.png)
-
-## 2026-12-09 合入后复验
-
-本轮使用 ChatGPT（Codex）回归系统用例、记录复现条件和更新缺陷清单。指令原文如下。
-
-> 现在pr已通过，完成剩余测试内容
-
-> 继续任务
-
-复验记录按实际执行方式区分接口、浏览器自动操作和此前人工证据。[本轮记录](../../acceptance_test/2026-12-09-post-merge.md)
-
-## 2026-12-10 缺陷修复后复测
-
-> 把这4个未通过的问题和旧格式预测解释报错一起修复，修完重新跑对应的系统测试和验收测试，把结果更新到用例表和报告里。
-
-执行并整理系统相关场景，保留实际页面、响应及用例状态。[对应复验](../../acceptance_test/2026-12-10-defect-regression.md)
+| 序号 | 提示词 | 文件 |
+| ---: | --- | --- |
+| 1 | 并行开展测试 | [system_execution_001.md](system_execution_001.md) |
+| 2 | 截图问题定位 | [system_execution_002.md](system_execution_002.md) |
+| 3 | 处理步骤细化 | [system_execution_003.md](system_execution_003.md) |
+| 4 | 下一步操作 | [system_execution_004.md](system_execution_004.md) |
+| 5 | Bug 反馈判断 | [system_execution_005.md](system_execution_005.md) |
+| 6 | 等待修复期间工作 | [system_execution_006.md](system_execution_006.md) |
+| 7 | 可继续测试项 | [system_execution_007.md](system_execution_007.md) |
+| 8 | 先做可做部分 | [system_execution_008.md](system_execution_008.md) |
+| 9 | 继续测试任务 | [system_execution_009.md](system_execution_009.md) |
+| 10 | 任务步骤说明 | [system_execution_010.md](system_execution_010.md) |
+| 11 | 收尾剩余工作 | [system_execution_011.md](system_execution_011.md) |
+| 12 | 跨组员验证与 PR | [system_execution_012.md](system_execution_012.md) |
+| 13 | 合入后继续测试 | [system_execution_013.md](system_execution_013.md) |
+| 14 | 剩余材料自助完成 | [system_execution_014.md](system_execution_014.md) |
+| 15 | 组员测试后的接手 | [system_execution_015.md](system_execution_015.md) |
+| 16 | 两项测试执行 | [system_execution_016.md](system_execution_016.md) |
+| 17 | 缺陷修复与重跑 | [system_execution_017.md](system_execution_017.md) |
+| 18 | 汇报流程演练 | [system_execution_018.md](system_execution_018.md) |
+| 19 | 启动程序更新 | [system_execution_019.md](system_execution_019.md) |
+| 20 | 登录入口定位 | [system_execution_020.md](system_execution_020.md) |
+| 21 | 口令用途说明 | [system_execution_021.md](system_execution_021.md) |
+| 22 | 账号创建无响应排查 | [system_execution_022.md](system_execution_022.md) |
+| 23 | 截图补充说明 | [system_execution_023.md](system_execution_023.md) |
+| 24 | 前后端与数据库核对 | [system_execution_024.md](system_execution_024.md) |
+| 25 | 模型与数据集补齐 | [system_execution_025.md](system_execution_025.md) |

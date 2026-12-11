@@ -1,21 +1,12 @@
-# ST-23 评估异常复测准备
+# 系统测试提示词索引：评估与结果核对
 
-## 基本信息
+本主题共 6 条独立提示词。每条已按考核说明 §6.2 保存为单独文件，包含基本信息、提示词原文、输出摘要与人工审核记录；本页只作索引。
 
-- 使用工具：ChatGPT（Codex）
-- 使用日期：2026-12-04
-- 关联文件：[缺标签样本](../execution_records/2026-12-04/ST-23-missing-label.csv)、[单类别样本](../execution_records/2026-12-04/ST-23-single-class.csv)
-
-## 提示词原文
-
-> 怎么做
-
-此消息承接系统测试 ST-23 和验收测试 AT-29 的操作问题。
-
-## 输出摘要
-
-根据固定样本准备缺少真实标签和全部为同一类别的两个文件，核对上传响应并整理页面检查步骤。
-
-## 人工审核与修改记录
-
-执行人确认两种场景均通过，并提供了[缺标签反馈截图](../execution_records/2026-12-04/ST-23-缺少真实标签.png)。
+| 序号 | 提示词 | 文件 |
+| ---: | --- | --- |
+| 1 | 操作步骤说明 | [system_evaluation_001.md](system_evaluation_001.md) |
+| 2 | 具体操作方法 | [system_evaluation_002.md](system_evaluation_002.md) |
+| 3 | 完成后后续 | [system_evaluation_003.md](system_evaluation_003.md) |
+| 4 | AT-15 指标缺口 | [system_evaluation_004.md](system_evaluation_004.md) |
+| 5 | 用例编号释义 | [system_evaluation_005.md](system_evaluation_005.md) |
+| 6 | 工具作用与验证方法 | [system_evaluation_006.md](system_evaluation_006.md) |
