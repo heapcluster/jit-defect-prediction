@@ -224,9 +224,13 @@ def run_clean(ctx: JobContext) -> None:
     artifacts.write_json(out_dir / "steps.json", {"steps": steps})
     stats = _stats(rows)
     kept_hashes = {str(row.get("commit_hash", "")) for row in rows}
+    patch_ids = {h: pid for h, pid in source["patch_ids"].items() if h in kept_hashes}
+    patch_ids_path = out_dir / "patch_ids.json"
+    artifacts.write_json(patch_ids_path, patch_ids)
     ctx.set_output({
         "data_path": artifacts.rel(data_path),
         "manifest_path": artifacts.rel(out_dir / "manifest.json"),
+        "patch_ids_path": artifacts.rel(patch_ids_path),
         "columns": columns,
         "row_count": len(rows),
         "line": line,
@@ -236,7 +240,5 @@ def run_clean(ctx: JobContext) -> None:
         "file_sha256": source["file_sha256"],
         "ops_hash": artifacts.ops_hash(operations),
         "summary": {"total": len(rows), "pos": stats["pos"], "neg": stats["neg"]},
-        "patch_ids": {h: pid for h, pid in source["patch_ids"].items() if h in kept_hashes},
         "repo": source["repo"],
-        "manifest": manifest,
     })

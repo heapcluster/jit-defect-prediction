@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from datetime import datetime, timezone
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from app.constants import EXPERT_COLUMNS, EXPERT_UNLABELED_COLUMNS, RAW_KAMEI_COLUMNS
 from app.errors import AppError
 from app.services import collect, platform, validation
+from app.services.jobs import OUTPUT_REF_MAX_BYTES, JobContext
 
 
 def _row(commit_hash: str = "a" * 40, label: bool = True) -> dict:
@@ -58,6 +60,14 @@ def test_author_time_mismatch_rejected():
     row["author_date_unix_timestamp"] += 1
     with pytest.raises(AppError):
         validation.normalize_table(EXPERT_COLUMNS, [row])
+
+
+def test_output_ref_rejects_embedded_bulk_payload():
+    ctx = JobContext("job-test", "user-test", {}, threading.Event())
+    payload = {"patch_ids": {"a": "b" * (OUTPUT_REF_MAX_BYTES + 1)}}
+    with pytest.raises(AppError) as exc:
+        ctx.set_output(payload)
+    assert exc.value.code == 41301
 
 
 def test_gitee_bug_type_and_alphanumeric_issue():

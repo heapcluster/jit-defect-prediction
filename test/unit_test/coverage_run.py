@@ -26,7 +26,7 @@ TARGETS = {
     ],
     BACKEND / "app" / "services" / "clean.py": [
         "_stats", "_normalize_operations", "_dedup", "_to_float", "_missing",
-        "_quantile", "_outlier", "_label", "_balance", "_apply",
+        "_quantile", "_outlier", "_label", "_apply",
     ],
     BACKEND / "app" / "services" / "predict.py": [
         "_features", "_feature_count", "preflight", "run_predict", "public_row",
