@@ -6,21 +6,22 @@
 
 ## 范围与被测模块
 
-| 模块 | 被测文件 | 测了什么 | 用例数 | 行覆盖率 |
-|---|---|---|---:|---:|
-| 数据校验与预处理 | `backend/app/services/validation.py` | 时间解析、布尔标签、时间戳一致性、表头和数据集规范化 | 24 | 91.38% |
-| 数据清洗 | `backend/app/services/clean.py` | 去重、缺失值、异常值、标签过滤、样本平衡 | 24 | 92.65% |
-| 通用工具 | `backend/app/utils.py` | 提交哈希、名称、文件名、哈希计算和 JSON 读写 | 12 | 未纳入函数统计 |
-| 特征提取 | `data_model/features.py` | 修复关键词、路径归类、熵、14 维特征计算 | 14 | 100% |
-| SZZ 打标 | `data_model/szz.py` | 删除行区间、引入提交回溯、样本打标 | 6 | 95.35% |
-| 评估指标 | `data_model/metrics.py` | 阈值判定、准确率等指标、混淆矩阵 | 5 | 100% |
-| 预测逻辑 | `backend/app/services/predict.py` | 特征列、模型校验、预检、预测流程、结果展示 | 12 | 82.65% |
-| 前端纯函数 | `frontend/src/utils/format.js` | 状态、时间、百分比、数字、哈希缩写、错误提示 | 9 | 未纳入 Python trace |
+| 模块 | 被测文件 | 测了什么 | 用例数 | 行覆盖率 | 分支覆盖率 |
+|---|---|---|---:|---:|---:|
+| 数据校验与预处理 | `backend/app/services/validation.py` | 时间解析、布尔标签、时间戳一致性、表头和数据集规范化 | 24 | 91.38% | 90.38% |
+| 数据清洗 | `backend/app/services/clean.py` | 去重、缺失值、异常值、标签过滤、样本平衡 | 24 | 92.65% | 76.83% |
+| 通用工具 | `backend/app/utils.py` | 提交哈希、名称、文件名、哈希计算和 JSON 读写 | 12 | 未纳入函数统计 | 未纳入函数统计 |
+| 特征提取 | `data_model/features.py` | 修复关键词、路径归类、熵、14 维特征计算 | 14 | 100% | 83.33% |
+| SZZ 打标 | `data_model/szz.py` | 删除行区间、引入提交回溯、样本打标 | 6 | 95.35% | 66.67% |
+| 评估指标 | `data_model/metrics.py` | 阈值判定、准确率等指标、混淆矩阵 | 5 | 100% | 93.75% |
+| 预测逻辑 | `backend/app/services/predict.py` | 特征列、模型校验、预检、预测流程、结果展示 | 12 | 82.65% | 70.59% |
+| 前端纯函数 | `frontend/src/utils/format.js` | 状态、时间、百分比、数字、哈希缩写、错误提示 | 9 | 未纳入 Python trace | 未纳入 Python trace |
 
 - 后端用例：97 条，全部通过。
 - 前端用例：9 条，全部通过。
 - 合计：106 条，0 失败。
 - 核心被测函数总体行覆盖率：**91.81%**（437/476），高于考核要求的 80%。
+- 核心被测函数总体分支覆盖率：**79.55%**（175/220），统计的是 `if / for / while` 判断成立和不成立两条出口。
 - 覆盖率报告：`coverage_report/index.html`、`coverage_report/coverage_report.pdf`、`coverage_report/summary.json`、`coverage_report/coverage.txt`。
 
 ## 目录
@@ -78,7 +79,7 @@ python -m pytest -c test/unit_test/pytest.ini test/unit_test/tests
 # 前端纯函数单元测试
 node --test test/unit_test/tests/format.test.mjs
 
-# 生成覆盖率报告（HTML + PDF + JSON + TXT）
+# 生成覆盖率报告（HTML + PDF + JSON + TXT，含行覆盖率和分支覆盖率）
 python test/unit_test/coverage_run.py
 
 # 一键执行全部测试并生成报告
@@ -94,4 +95,4 @@ python -m pytest -q --cov=app --cov=../data_model --cov-report=html:../test/unit
 
 ## 环境说明
 
-本机是 Python 3.12.9 加 pytest 9.1.1，数值计算用 numpy 2.5.3 和 scikit-learn 1.9.1。机器离线，装不上 pytest-cov，覆盖率报告就用 Python 自带的工具跑出来了；统计只算核心被测函数，需要数据库或网络的没混进来。前端用 Node 24 自带的测试工具，不用额外装插件。
+本机是 Python 3.12.9 加 pytest 9.1.1，数值计算用 numpy 2.5.3 和 scikit-learn 1.9.1。机器离线，装不上 pytest-cov，覆盖率报告用 Python 自带的 `sys.settrace` 跑出来：行覆盖率看哪些代码行执行过，分支覆盖率看 `if / for / while` 的两条出口各自有没有走到。统计只算核心被测函数，需要数据库或网络的没混进来。前端用 Node 24 自带的测试工具，不用额外装插件。

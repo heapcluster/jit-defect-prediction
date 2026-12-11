@@ -74,3 +74,16 @@ python -m pytest -c test/integration_test/pytest.ini test/integration_test
 前置条件：装好 `python-multipart` 和 `openpyxl`。不需要 MySQL、不需要真实 Git 仓库、不需要启动前端和后端服务。
 
 Postman 用例集在 `postman/api_collection.json`，56 条请求，按模块分了 9 组，每条请求都写了来源标注，可用于手工复查和演示。
+
+## 六、前后端联调截图
+
+浏览器走查截图在 `screenshots/`，共 4 张：
+
+| 文件 | 内容 |
+|---|---|
+| `01_prediction_result.png` | 数据存储页展示已保存的预测结果数据集详情 |
+| `02_prediction_table.png` | 模型预测页按阈值 0.50 得到 4 行结果，显示真实标签、预测概率和预测结果 |
+| `03_evaluation_charts.png` | 历史评估详情展示 6 项指标以及 ROC 曲线、混淆矩阵、指标柱状图 |
+| `04_login_redirect.png` | 退出后访问受保护页面，跳转到 `/login?redirect=/predict` |
+
+详细核对说明见 `frontend_contract/contract_check.md`。这些截图是人工浏览器走查采集的，不随自动化测试重新生成。
