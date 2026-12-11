@@ -1,19 +1,38 @@
-# 验收用例需求追溯
+# 验收需求追溯
 
-用例表「对应需求条目」引用项目设计。功能点编号对应下表，条次按该文档「验收」小节的顺序计算。首轮为 b8ded41，合入后按 69d682e 的规则复验。
+基线：`cae1850d7a07f35cac258660cddd9992835d9e32`。现行验收映射优先参考当前仓库可访问的功能说明和 API 文档。下表将“源码/API 文档可追溯”与“需求负责人确认”分开；有实现不等于已经取得正式需求验收，也不等于用例执行通过。
 
-| 需求文件 | 验收小节 | 已登记的对应测试 |
+## 当前基线需求与用例映射
+
+| 当前功能/质量要求 | 可访问需求或接口依据 | 当前基线用例 | 验收/执行状态 |
+| --- | --- | --- | --- |
+| 健康与就绪状态 | [健康 API](../../docs/api/health.md)、[本地运行说明](../../docs/common/local-runbook.md) | CBS-ST-01、CBS-AT-01 | 需求负责人确认后执行；接口端到端未测 |
+| API Key 认证 | [API 总览](../../docs/api/README.md)、`backend/app/auth.py` | CBS-ST-02、CBS-ST-03、CBS-AT-02、CBS-AT-11 | 源码可核对；安全边界待负责人确认并实测 |
+| Git 提交同步和任务状态 | [同步功能说明](../../docs/function_point/sync.md)、[同步 API](../../docs/api/sync.md) | CBS-ST-10、CBS-AT-03 | DB 权限受阻，未执行 |
+| 风险列表及分页/筛选 | [提交 API](../../docs/api/commits.md)、`backend/app/api/commits.py` | CBS-ST-04、CBS-ST-05、CBS-ST-07、CBS-AT-05 | DB 权限受阻，未执行 |
+| 提交详情 | [提交风险预测说明](../../docs/function_point/predict.md)、[提交 API](../../docs/api/commits.md) | CBS-ST-06、CBS-AT-06 | DB 权限受阻，未执行 |
+| 单条预测及模型选择 | [预测功能说明](../../docs/function_point/predict.md)、[预测 API](../../docs/api/predict.md) | CBS-ST-08、CBS-ST-09、CBS-AT-04 | 当前模型、隔离 DB 和输入样本须冻结后执行 |
+| 趋势查询 | [趋势功能说明](../../docs/function_point/trends.md)、[趋势 API](../../docs/api/trends.md) | CBS-ST-11、CBS-AT-07 | DB 权限受阻，未执行 |
+| 模型列表、指标及受保护图表 | [模型表现看板](../../docs/function_point/model_performance.md)、[模型 API](../../docs/api/models.md)、[图表 API](../../docs/api/figures.md) | CBS-ST-12、CBS-AT-08 | 当前基线浏览器与数据库验收未完成 |
+| 性能门槛 | 本轮补充验收标准（用户已同意）：10 并发、核心请求 p95 ≤ 500 ms、错误率 ≤ 1% | CBS-ST-13、CBS-AT-10 | 当前基线未测；执行环境和核心请求集合待冻结 |
+| 模型准确率门槛 | 本轮补充验收标准（用户已同意）：固定检验集准确率 ≥ 80% | CBS-AT-09 | 当前基线未测；模型、检验集、标签来源待冻结 |
+| 文档及版本一致性 | [部署/运行说明](../../docs/common/local-runbook.md)、[测试考核说明](../docs/软件缺陷预测系统测试考核说明.md) | CBS-AT-01、CBS-AT-12 | 本轮文档已整理；负责人核对版本、范围和签署待完成 |
+
+`current-baseline-cases.md` 为当前补充用例的完整步骤、预期结果、优先级、来源和状态。它们标记为 `[AI生成]`，核心断言已按该文件人工复核栏完成审核；执行状态和证据仍逐条补充，未执行用例不得作为通过证据。
+
+## 历史需求映射的使用限制
+
+历史 `acceptance_cases.xlsx` 中的编号曾引用功能点 00–06、`docs/index.md` 等内容；这些旧文件在当前检出中无法直接核对。下表按历史主题保留查找入口，不能证明历史需求在当前版本仍适用，也不能证明当前功能满足了历史条款。
+
+| 历史需求主题 | 当前可访问的近似入口 | 处理方式 |
 | --- | --- | --- |
-| docs/功能点/00-登录与多用户.md | §7 | AT-01、02、09 |
-| docs/功能点/01-数据存储.md | §7 | AT-02、03、18 |
-| docs/功能点/02-数据收集.md | §8 | AT-04、05、19、20、21、22、23 |
-| docs/功能点/03-数据清洗.md | §8 | AT-06、07、24 |
-| docs/功能点/04-模型训练.md | §8 | AT-08、09、25、26 |
-| docs/功能点/05-模型预测.md | §9 | AT-08、10、11、12、27、28 |
-| docs/功能点/06-预测性能评估.md | §9 | AT-13、14、29、30 |
-| docs/index.md | §4、§6 | AT-03、16 |
-| 测试考核说明 | §5.1 | AT-15、16、17 |
+| 登录、多用户与账号隔离 | [项目需求](../../docs/common/project-requirements.md)、[当前鉴权源码](../../backend/app/auth.py) | 当前使用固定 API Key；历史多用户场景应由负责人确认是否适用 |
+| 数据存储 | [数据库文档目录](../../docs/database/)、[本地运行说明](../../docs/common/local-runbook.md) | 结构以当前 ORM/数据库文档为准；隔离数据库尚未建立 |
+| 数据收集 | [同步功能](../../docs/function_point/sync.md)、[同步 API](../../docs/api/sync.md) | 当前描述的是 Git 提交同步，不能等同旧上传/采集需求 |
+| 数据清洗 | [数据链路说明](../../docs/common/data-pipeline.md) | 历史清洗规则缺少原始需求文件；适用性待确认 |
+| 模型训练 | [模型表现功能](../../docs/function_point/model_performance.md) | 当前文档关注已交付模型与表现；历史网页训练流程须先确认是否属于当前范围 |
+| 模型预测与解释 | [预测功能](../../docs/function_point/predict.md)、[预测 API](../../docs/api/predict.md) | 可作为当前风险预测的追溯入口；按当前模型接口验证 |
+| 性能评估与趋势 | [模型表现](../../docs/function_point/model_performance.md)、[趋势分析](../../docs/function_point/trends.md) | 历史模型/数据集性能结论不可直接移用 |
+| 测试考核 | [考核说明](../docs/软件缺陷预测系统测试考核说明.md)、[评分收尾清单](../scoring_closeout.md) | 本轮按当前补充门槛复验并保留人工签署要求 |
 
-[AT-15 测试集和模型溯源，AT-17 部署执行结果](2026-12-10-at15-at17.md)。
-
-已登记的条款映射见[验收用例表](acceptance_cases.xlsx)。12 月 10 日补验了配置读取失败及重试，以及单个训练算法失败后其他算法继续的场景。正式准确性已用历史检验集复算，适用的交付门槛待确认。[配置重试记录](execution_records/2026-12-09-post-merge/storage-config-retry.json) · [算法失败隔离记录](execution_records/2026-12-09-post-merge/train-algorithm-failure.json)
+需求负责人确认栏：纳入/排除意见、确认人和日期待实际填写。确认前历史用例只作为参考，不计当前验收的分母或通过数。

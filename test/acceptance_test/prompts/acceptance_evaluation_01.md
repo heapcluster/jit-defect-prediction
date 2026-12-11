@@ -1,21 +1,12 @@
-# AT-29 评估导出复测准备
+# 验收测试提示词索引：评估与结果核对
 
-## 基本信息
+本主题共 6 条独立提示词。每条已按考核说明 §6.2 保存为单独文件，包含基本信息、提示词原文、输出摘要与人工审核记录；本页只作索引。
 
-- 使用工具：ChatGPT（Codex）
-- 使用日期：2026-12-04
-- 关联文件：[评估复测证据](../execution_records/2026-12-04/AT-29-人工复测.json)
-
-## 提示词原文
-
-> 怎么做
-
-此消息承接系统测试 ST-23 和验收测试 AT-29 的操作问题。
-
-## 输出摘要
-
-用 6 条固定样本验证只选 AUC 与 AP 时的指标、三个图表以及 CSV、Excel 和 PNG 导出，整理可供人工验证的步骤。
-
-## 人工审核与修改记录
-
-执行人确认 AT-29 通过，提供了[页面和下载截图](../execution_records/2026-12-04/AT-29-指标和下载.png)。指标文件已与评估任务输出对照。
+| 序号 | 提示词 | 文件 |
+| ---: | --- | --- |
+| 1 | 操作步骤说明 | [acceptance_evaluation_001.md](acceptance_evaluation_001.md) |
+| 2 | 具体操作方法 | [acceptance_evaluation_002.md](acceptance_evaluation_002.md) |
+| 3 | 完成后后续 | [acceptance_evaluation_003.md](acceptance_evaluation_003.md) |
+| 4 | AT-15 指标缺口 | [acceptance_evaluation_004.md](acceptance_evaluation_004.md) |
+| 5 | 用例编号释义 | [acceptance_evaluation_005.md](acceptance_evaluation_005.md) |
+| 6 | 工具作用与验证方法 | [acceptance_evaluation_006.md](acceptance_evaluation_006.md) |

@@ -1,41 +1,31 @@
-# 验收场景实测与证据整理
+# 验收测试提示词索引：测试执行与回归
 
-## 基本信息
+本主题共 25 条独立提示词。每条已按考核说明 §6.2 保存为单独文件，包含基本信息、提示词原文、输出摘要与人工审核记录；本页只作索引。
 
-- 使用工具：ChatGPT（Codex）
-- 使用日期：2026-12-04
-- 关联文件：[验收实测记录](../2026-12-04-execution.md)、[验收用例表](../acceptance_cases.xlsx)
-
-## 提示词原文
-
-> 现在不用等待单元集成测试部分，可以直接进行系统和验收测试了
-
-## 输出摘要
-
-按候选版本执行可用的验收场景，记录页面走查、模型链路结果及受阻场景，并整理验收次数与对应用例。
-
-## 人工审核与修改记录
-
-执行人后续确认 AT-14 和 AT-29 的复测结果。正式验收方案与结论由验收人填写。
-
-## 2026-12-09 合入后复验
-
-本轮继续使用 ChatGPT（Codex）执行和整理复验。收到的指令为：
-
-> 现在pr已通过，完成剩余测试内容
-
-> 继续任务
-
-已按当前主分支复核验收场景，保存实际响应和页面截图。组员尚未提供正式检验集及独立部署记录，这两项保留待验证。[本轮记录](../2026-12-09-post-merge.md)
-
-## 2026-12-10 AT-15 与 AT-17
-
-> 好的，完成这两项测试
-
-在新环境核对 README 部署步骤，用历史 SZZ 检验集及清单中的历史权重运行预测、复算指标并整理证据。正式达标判定和签署按验收标准确认。[执行记录](../2026-12-10-at15-at17.md)
-
-## 2026-12-10 缺陷修复后复测
-
-> 把这4个未通过的问题和旧格式预测解释报错一起修复，修完重新跑对应的系统测试和验收测试，把结果更新到用例表和报告里。
-
-执行并整理验收相关场景，保留实际页面、响应及用例状态。[对应复验](../2026-12-10-defect-regression.md)
+| 序号 | 提示词 | 文件 |
+| ---: | --- | --- |
+| 1 | 并行开展测试 | [acceptance_execution_001.md](acceptance_execution_001.md) |
+| 2 | 截图问题定位 | [acceptance_execution_002.md](acceptance_execution_002.md) |
+| 3 | 处理步骤细化 | [acceptance_execution_003.md](acceptance_execution_003.md) |
+| 4 | 下一步操作 | [acceptance_execution_004.md](acceptance_execution_004.md) |
+| 5 | Bug 反馈判断 | [acceptance_execution_005.md](acceptance_execution_005.md) |
+| 6 | 等待修复期间工作 | [acceptance_execution_006.md](acceptance_execution_006.md) |
+| 7 | 可继续测试项 | [acceptance_execution_007.md](acceptance_execution_007.md) |
+| 8 | 先做可做部分 | [acceptance_execution_008.md](acceptance_execution_008.md) |
+| 9 | 继续测试任务 | [acceptance_execution_009.md](acceptance_execution_009.md) |
+| 10 | 任务步骤说明 | [acceptance_execution_010.md](acceptance_execution_010.md) |
+| 11 | 收尾剩余工作 | [acceptance_execution_011.md](acceptance_execution_011.md) |
+| 12 | 跨组员验证与 PR | [acceptance_execution_012.md](acceptance_execution_012.md) |
+| 13 | 合入后继续测试 | [acceptance_execution_013.md](acceptance_execution_013.md) |
+| 14 | 剩余材料自助完成 | [acceptance_execution_014.md](acceptance_execution_014.md) |
+| 15 | 组员测试后的接手 | [acceptance_execution_015.md](acceptance_execution_015.md) |
+| 16 | 两项测试执行 | [acceptance_execution_016.md](acceptance_execution_016.md) |
+| 17 | 缺陷修复与重跑 | [acceptance_execution_017.md](acceptance_execution_017.md) |
+| 18 | 汇报流程演练 | [acceptance_execution_018.md](acceptance_execution_018.md) |
+| 19 | 启动程序更新 | [acceptance_execution_019.md](acceptance_execution_019.md) |
+| 20 | 登录入口定位 | [acceptance_execution_020.md](acceptance_execution_020.md) |
+| 21 | 口令用途说明 | [acceptance_execution_021.md](acceptance_execution_021.md) |
+| 22 | 账号创建无响应排查 | [acceptance_execution_022.md](acceptance_execution_022.md) |
+| 23 | 截图补充说明 | [acceptance_execution_023.md](acceptance_execution_023.md) |
+| 24 | 前后端与数据库核对 | [acceptance_execution_024.md](acceptance_execution_024.md) |
+| 25 | 模型与数据集补齐 | [acceptance_execution_025.md](acceptance_execution_025.md) |

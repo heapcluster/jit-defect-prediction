@@ -12,7 +12,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 5 0 obj
-<< /Length 547 >>
+<< /Length 794 >>
 stream
 BT
 /F1 16 Tf
@@ -21,21 +21,25 @@ BT
 0 -22 Td
 /F1 11 Tf (Overall line coverage: 91.81%) Tj
 0 -22 Td
+/F1 11 Tf (Overall branch coverage: 79.55%) Tj
+0 -22 Td
 /F1 11 Tf (Scope: core unit-testable functions) Tj
+0 -22 Td
+/F1 11 Tf (Branch scope: if / for / while decisions) Tj
 0 -22 Td
 /F1 11 Tf () Tj
 0 -22 Td
-/F1 11 Tf (backend/app/services/validation.py: 91.38%) Tj
+/F1 11 Tf (backend/app/services/validation.py: line 91.38% / branch 90.38%) Tj
 0 -22 Td
-/F1 11 Tf (backend/app/services/clean.py: 92.65%) Tj
+/F1 11 Tf (backend/app/services/clean.py: line 92.65% / branch 76.83%) Tj
 0 -22 Td
-/F1 11 Tf (backend/app/services/predict.py: 82.65%) Tj
+/F1 11 Tf (backend/app/services/predict.py: line 82.65% / branch 70.59%) Tj
 0 -22 Td
-/F1 11 Tf (data_model/metrics.py: 100.0%) Tj
+/F1 11 Tf (data_model/metrics.py: line 100.0% / branch 93.75%) Tj
 0 -22 Td
-/F1 11 Tf (data_model/features.py: 100.0%) Tj
+/F1 11 Tf (data_model/features.py: line 100.0% / branch 83.33%) Tj
 0 -22 Td
-/F1 11 Tf (data_model/szz.py: 95.35%) Tj
+/F1 11 Tf (data_model/szz.py: line 95.35% / branch 66.67%) Tj
 ET
 endstream
 endobj
@@ -50,5 +54,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-909
+1156
 %%EOF
