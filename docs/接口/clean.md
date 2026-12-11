@@ -18,13 +18,21 @@
   "data": {
     "file_id": "file_8f3a1c2d",
     "line": "expert",
+    "has_label": true,
+    "sample_count": 1200,
     "row_count": 1200,
     "column_count": 21,
+    "pos": 180,
+    "neg": 1020,
     "columns": ["commit_hash", "author_name", "author_date_unix_timestamp", "author_email", "author_date", "commit_message", "fix", "contains_bug", "ns", "nd", "nf", "entrophy", "la", "ld", "lt", "ndev", "age", "nuc", "exp", "rexp", "sexp"],
     "preview": []
   }
 }
 ```
+
+- `has_label` 表示表头是否含 `contains_bug`；为 `false` 时 `pos` / `neg` 为 `null`。
+- `sample_count` 与 `row_count` 取值相同，前者供数据源信息条直接使用。
+- `pos` / `neg` 按 `contains_bug` 解析为 1 / 0 的行数统计，与预测页、训练页的导入响应一致。
 
 错误：
 
@@ -48,16 +56,21 @@
   "source": { "kind": "dataset", "id": "ds_..." },
   "operations": [
     { "op": "dedup" },
-    { "op": "missing" }
+    { "op": "missing" },
+    { "op": "label" },
+    { "op": "outlier" }
   ]
 }
 ```
 
 - `source.kind` 取 `dataset` / `file`；`dataset` 时 `id=dataset_id`，`file` 时 `id=file_id`。
 - `dataset` 来源仅接受 `git_repo` / `upload` / `clean`，测试集与预测结果不可作为清洗输入。
-- `op` 只取 `dedup` / `missing`；其余值返回 `40001`。
-- `operations` 为空返回 `40001`；数组顺序即执行顺序。
-- `dedup` 与 `missing` 均不接受任何参数，传参返回 `40001`；`missing` 固定为删除含缺失的行，判定范围为该线允许清洗的全部列。
+- `op` 取 `dedup` / `missing` / `label` / `outlier`；其余值返回 `40001`。
+- `operations` 为空返回 `40001`；数组顺序即执行顺序。前端固定按 `dedup` → `missing` → `label` → `outlier` 提交，不提供调整入口。
+- 四项操作均不接受任何参数，传参返回 `40001`「未知清洗参数」。
+- `missing` 固定为删除含缺失的行，判定范围为该线允许清洗的全部列。
+- `label` 删除 `contains_bug` 不能解析为 0 / 1 的行。
+- `outlier` 按 IQR 判定极端值并整行丢弃，只作用于专家线 14 个数值特征列，语义线跳过该步骤。
 - `dedup` 按改动内容指纹去重，保留指纹首次出现的那一行；指纹口径见 [../功能点/03-数据清洗.md](../功能点/03-数据清洗.md) 第 4.1 节。
 - 勾选 `dedup` 但数据源不含改动内容指纹时返回 `40001`：上传文件没有指纹；未采集指纹的旧数据集提示重新收集。
 - 语义线只允许操作元数据列与 `contains_bug`，向量列原样保留。
@@ -112,6 +125,6 @@
 ## 6 幂等与覆盖
 
 - 未重置时重新执行覆盖当前结果；保存时按覆盖键定位：基于已保存数据集用 `clean|parent_dataset_id|ops_hash`，基于上传文件用 `upload|file_sha256|ops_hash`；键相同则覆盖原数据集，不同则新建。
-- `file_sha256` 取导入文件在 `import.json` 中登记的哈希；`ops_hash` 为操作按名称排序并补齐默认参数后的 JSON 哈希，两项操作均无参数。
+- `file_sha256` 取导入文件在 `import.json` 中登记的哈希；`ops_hash` 为操作按名称排序并补齐默认参数后的 JSON 哈希，四项操作均无参数。
 - 覆盖不检查下游引用；已训练模型与预测结果保留。
 - 保存数据集走 `POST /api/datasets`，`job_id` 幂等。

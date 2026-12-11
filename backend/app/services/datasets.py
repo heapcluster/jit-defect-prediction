@@ -273,6 +273,7 @@ def save_prediction(db: Session, user: User, job_id: str, name: str) -> Dataset:
                     threshold=float(row.get("threshold", ref.get("threshold", 0.5)) or 0.5),
                     actual_label=label_int(row),
                     feature_version=ref.get("feature_version"),
+                    feature_json=_feature_list(row, line),
                     predicted_at=now(),
                 )
             )
@@ -423,3 +424,58 @@ def export_rows(db: Session, dataset: Dataset) -> tuple[list[str], list[dict]]:
     columns = expected_columns(dataset.line or "expert")
     rows = member_page(db, dataset, 1, max(dataset.sample_count, 1))["items"]
     return columns, rows
+
+
+def prediction_detail(db: Session, user: User, dataset_id: str, commit_hash: str) -> dict:
+    """按已保存的预测数据集读取单条提交详情，不依赖原预测任务。"""
+    from data_model import gitops
+
+    dataset = owned(db, user, dataset_id)
+    if dataset.source_type != "prediction":
+        raise AppError(40001, "仅预测结果数据集提供提交详情")
+    row = db.scalar(
+        select(Prediction).where(
+            Prediction.dataset_id == dataset.dataset_id,
+            Prediction.commit_hash == commit_hash.lower(),
+        )
+    )
+    if row is None:
+        raise AppError(40401, "提交不存在")
+    commit = db.get(Commit, row.commit_id) if row.commit_id else None
+    repo_available = False
+    if dataset.repo_url:
+        try:
+            repo_available = gitops.cache_dir(gitops.parse_repo_url(dataset.repo_url)).exists()
+        except ValueError:
+            repo_available = False
+    return {
+        "commit_hash": row.commit_hash,
+        "commit_message": commit.message if commit else "",
+        "author_name": commit.author_name if commit else "",
+        "author_date": iso(commit.authored_at) if commit and commit.authored_at else None,
+        "line": dataset.line or "expert",
+        "model": row.model_label or row.model_name,
+        "threshold": float(row.threshold),
+        "risk_score": float(row.risk_score),
+        "predicted_label": int(row.predicted_label),
+        "actual_label": row.actual_label,
+        "repo_available": repo_available,
+    }
+
+
+def prediction_feature_rows(db: Session, dataset: Dataset) -> tuple[list[str], list[dict]]:
+    """按数据集取出特征行，供解释使用；未存特征值的老数据集返回空列表。"""
+    features = LINE_FEATURES[dataset.line or "expert"]
+    rows = db.scalars(
+        select(Prediction).where(Prediction.dataset_id == dataset.dataset_id).order_by(Prediction.commit_hash)
+    ).all()
+    items = []
+    for item in rows:
+        if not item.feature_json:
+            continue
+        values = list(item.feature_json)
+        row = {name: (values[index] if index < len(values) else 0) for index, name in enumerate(features)}
+        row["commit_hash"] = item.commit_hash
+        row["model_name"] = item.model_name
+        items.append(row)
+    return features, items

@@ -18,8 +18,8 @@ from app.constants import (
 from app.errors import AppError
 from app.services import artifacts, platform
 from app.services.jobs import JobContext
-from app.services.validation import label_int, parse_time_utc
-from app.utils import iso
+from app.services.validation import author_timestamp, label_int, parse_time_utc
+from app.utils import is_commit_hash, iso
 from data_model import features as feature_lib
 from data_model import gitops, semantic, szz
 
@@ -126,6 +126,26 @@ def commit_range(repo_url: str, branch: str) -> dict:
     }
 
 
+def _format_issues(commits) -> list[str]:
+    """预检阶段提前发现会导致后续校验失败的行格式问题。"""
+    problems = []
+    for commit in commits[:500]:
+        meta = gitops.commit_meta(commit)
+        if not is_commit_hash(str(meta["commit_hash"]).lower()):
+            problems.append(f"提交哈希非法：{meta['commit_hash']}")
+            continue
+        try:
+            author_timestamp({
+                "author_date_unix_timestamp": meta["author_date_unix_timestamp"],
+                "author_date": iso(meta["authored_at"]),
+            })
+        except AppError:
+            problems.append(f"提交 {meta['commit_hash'][:10]} 的提交时间与时间戳不一致")
+        if len(problems) >= 20:
+            break
+    return problems
+
+
 def precheck(repo_url: str, branch: str, mode: str, warn_minutes: int, danger_minutes: int, since=None, until=None) -> dict:
     info = parse_repo(repo_url)
     if mode not in ("expert", "semantic"):
@@ -150,6 +170,16 @@ def precheck(repo_url: str, branch: str, mode: str, warn_minutes: int, danger_mi
         timestamp = int(created.timestamp())
         if (start_ts is None or timestamp >= start_ts) and (end_ts is None or timestamp < end_ts):
             window_issue_count += 1
+    message_by_hash = {commit.hexsha: commit.message for commit in commits}
+    associated = platform.fill_fix_hashes(info, issues, list(message_by_hash), message_by_hash) if issues else 0
+    fix_hashes = {item for issue in issues for item in issue["fix_hashes"]}
+    format_issues = _format_issues(window_commits)
+    warnings = []
+    if mode == "semantic":
+        try:
+            semantic.check_available(config.SEMANTIC_TEXT_MODEL)
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"语义编码器不可用，执行时会在特征计算阶段失败：{exc}")
     estimate = 30 + len(issues) * 0.05 + len(window_commits) * (0.3 if mode == "expert" else 1.0)
     minutes = math.ceil(estimate / 60)
     level = "red" if minutes >= danger_minutes else "yellow" if minutes >= warn_minutes else "none"
@@ -160,6 +190,10 @@ def precheck(repo_url: str, branch: str, mode: str, warn_minutes: int, danger_mi
         "commit_count": len(window_commits),
         "issue_count": len(issues),
         "window_issue_count": window_issue_count,
+        "fix_commit_count": len(fix_hashes),
+        "associated_issue_count": associated,
+        "format_issues": format_issues,
+        "warnings": warnings,
         "estimate_seconds": int(math.ceil(estimate)),
         "warn_level": level,
     }

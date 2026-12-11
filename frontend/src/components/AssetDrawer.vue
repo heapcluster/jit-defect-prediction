@@ -27,37 +27,41 @@
         <div class="row-between">
           <strong>成员</strong>
           <div class="row">
-            <el-button
-              v-if="asset.badge === 'prediction' && firstHash"
-              size="small"
-              type="primary"
-              plain
-              @click="openResult"
-            >
-              查看结果
-            </el-button>
+            <span v-if="canOpenResult" class="soft">点击任意一行查看该提交的预测详情</span>
             <el-button size="small" @click="$emit('download', asset)">下载</el-button>
           </div>
         </div>
 
-        <el-table v-loading="loading" :data="detail?.members?.items || []" size="small" height="360" border>
+        <el-table
+          v-loading="loading"
+          :data="detail?.members?.items || []"
+          size="small"
+          height="360"
+          border
+          :class="{ clickable: canOpenResult }"
+          @row-click="onRowClick"
+        >
+          <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
           <el-table-column
             v-for="column in displayColumns"
             :key="column"
             :prop="column"
-            :label="column"
+            :label="columnLabel(column)"
             min-width="130"
             show-overflow-tooltip
           >
             <template #default="{ row }">
-              <span :class="{ mono: column === 'commit_hash' }">
-                {{ cell(row[column], column) }}
+              <span v-if="isLabelColumn(column) && hasValue(row[column])" class="pill" :class="isPositive(row[column]) ? 'danger' : 'success'">
+                {{ formatCell(row[column], column) }}
+              </span>
+              <span v-else :class="{ mono: column === 'commit_hash', soft: isLabelColumn(column) }">
+                {{ formatCell(row[column], column) }}
               </span>
             </template>
           </el-table-column>
         </el-table>
         <div class="row-between">
-          <span class="soft">仅展示核心列，完整数据请下载。</span>
+          <span class="soft">{{ columnNote }}</span>
           <el-pagination
             v-if="(detail?.members?.total || 0) > pageSize"
             v-model:current-page="page"
@@ -103,7 +107,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDataset } from '../api/datasets'
-import { formatPercent, formatTime, LINE, STATUS, statusType } from '../utils/format'
+import { formatPercent, formatTime, columnLabel, formatCell, isLabelColumn, LINE, STATUS, statusType } from '../utils/format'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -133,19 +137,24 @@ const SOURCE_LABEL = {
 }
 
 const CORE = ['commit_hash', 'author_date', 'author_name', 'contains_bug']
+const MAX_COLUMNS = 40
 
 const displayColumns = computed(() => {
   const columns = detail.value?.columns || []
-  if (props.asset?.badge === 'prediction') return columns
-  const picked = columns.filter((column) => CORE.includes(column))
-  const features = columns.filter((column) => !CORE.includes(column) && column !== 'author_date_unix_timestamp' && column !== 'author_email' && column !== 'commit_message')
-  return [...picked.slice(0, 4), ...features.slice(0, 5)]
+  if (columns.length <= MAX_COLUMNS) return columns
+  const core = columns.filter((column) => CORE.includes(column))
+  const rest = columns.filter((column) => !CORE.includes(column))
+  return [...core, ...rest.slice(0, MAX_COLUMNS - core.length)]
 })
 
-const firstHash = computed(() => {
-  const items = detail.value?.members?.items || []
-  return items[0]?.commit_hash || null
+const columnNote = computed(() => {
+  const total = (detail.value?.columns || []).length
+  if (!total) return '暂无列信息'
+  if (total <= displayColumns.value.length) return `共 ${total} 列，已全部展示`
+  return `共 ${total} 列，此处展示前 ${displayColumns.value.length} 列，完整数据请下载`
 })
+
+const canOpenResult = computed(() => props.asset?.badge === 'prediction' && Boolean(props.asset?.id))
 
 const metricRows = computed(() => {
   const metrics = props.asset?.metrics || {}
@@ -165,12 +174,21 @@ const sizeText = computed(() => {
   return `${(size / 1024).toFixed(1)} KB`
 })
 
-function cell(value, column) {
-  if (value === null || value === undefined || value === '') return '—'
-  if (column === 'risk_score') return Number(value).toFixed(4)
-  if (column === 'predicted_label') return Number(value) === 1 ? '缺陷' : '正常'
-  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
-  return String(value)
+function hasValue(value) {
+  return value !== null && value !== undefined && value !== ''
+}
+
+function isPositive(value) {
+  return value === true || value === 1 || value === '1' || value === 'True'
+}
+
+function rowIndex(index) {
+  return (page.value - 1) * pageSize + index + 1
+}
+
+function onRowClick(row) {
+  if (!canOpenResult.value || !row?.commit_hash) return
+  router.push(`/storage/datasets/${props.asset.id}/commit/${row.commit_hash}`)
 }
 
 async function loadMembers() {
@@ -187,11 +205,6 @@ function load() {
   detail.value = null
   page.value = 1
   if (props.asset?.type === 'dataset') loadMembers()
-}
-
-function openResult() {
-  if (!props.asset?.source_job_id || !firstHash.value) return
-  router.push(`/predict/${props.asset.source_job_id}/commit/${firstHash.value}`)
 }
 </script>
 
@@ -226,5 +239,9 @@ function openResult() {
 .meta-grid strong {
   font-size: 13px;
   word-break: break-all;
+}
+
+.clickable :deep(.el-table__row) {
+  cursor: pointer;
 }
 </style>

@@ -49,6 +49,7 @@ def migrate_schema() -> None:
         ("commit", "authored_at", "ALTER TABLE `commit` ADD COLUMN authored_at DATETIME NULL"),
         ("dataset_commit", "authored_at", "ALTER TABLE `dataset_commit` ADD COLUMN authored_at DATETIME NULL"),
         ("dataset_commit", "patch_id", "ALTER TABLE `dataset_commit` ADD COLUMN patch_id CHAR(64) NULL"),
+        ("prediction", "feature_json", "ALTER TABLE `prediction` ADD COLUMN feature_json JSON NULL"),
     ]
     with engine.begin() as connection:
         for table, column, ddl in additions:

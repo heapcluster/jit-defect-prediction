@@ -23,26 +23,22 @@
       />
     </SectionCard>
 
-    <SectionCard index="02" title="清洗与预处理" description="至少选择一项；执行顺序可用箭头调整" :disabled="!state.source">
+    <SectionCard index="02" title="清洗与预处理" description="至少选择一项；按固定顺序执行，异常值必须放最后" :disabled="!state.source">
       <div class="ops">
-        <div v-for="(item, index) in state.operations" :key="item.op" class="op" :class="{ off: !item.enabled }">
+        <div v-for="item in state.operations" :key="item.op" class="op" :class="{ off: !item.enabled }">
           <div class="op-head">
             <el-checkbox v-model="item.enabled" :disabled="running">{{ item.label }}</el-checkbox>
-            <div class="row">
-              <el-button link :disabled="running || index === 0" aria-label="上移" @click="move(index, -1)">↑</el-button>
-              <el-button link :disabled="running || index === state.operations.length - 1" aria-label="下移" @click="move(index, 1)">↓</el-button>
-            </div>
           </div>
 
-          <div v-if="item.enabled && item.op === 'dedup'" class="op-body">
-            <span class="muted">同一份改动被重复提交、cherry-pick 或回移到其他分支时，只保留最早的一条；空改动（打标签、关分支）视为同一组。仅对从仓库收集的数据集生效。</span>
+          <div v-if="item.enabled" class="op-body">
+            <span class="muted">{{ OP_HINT[item.op] }}</span>
           </div>
         </div>
       </div>
 
       <template #footer>
         <span v-if="!enabledOps.length" class="muted">至少选择一项清洗操作。</span>
-        <span v-else class="muted">将按 {{ enabledOps.length }} 个步骤顺序执行。</span>
+        <span v-else class="muted">按 去重 → 缺失值 → 标签规范化 → 异常值 的顺序执行 {{ enabledOps.length }} 个步骤，异常值要用前面清洗完的数据算边界，所以固定在最后。</span>
         <el-button type="primary" :disabled="!canRun" :loading="starting" @click="startClean">开始清洗</el-button>
       </template>
     </SectionCard>
@@ -161,10 +157,26 @@ import { usePageState } from '../composables/usePageState'
 
 const OP_LABEL = {
   dedup: '按改动内容去重',
-  missing: '缺失值'
+  missing: '缺失值',
+  label: '标签规范化',
+  outlier: '异常值'
 }
 
-const SUPPORTED_OPS = ['dedup', 'missing']
+const OP_DEFAULT_PARAMS = {
+  dedup: {},
+  missing: {},
+  label: {},
+  outlier: {}
+}
+
+const OP_HINT = {
+  dedup: '同一份改动被提交了多次（cherry-pick、重复提交）时只留最早一条，只对仓库收集的数据集有效',
+  missing: '任何一列空着的行，整行删掉',
+  label: '真实标签不是 0 或 1 的行，整行删掉',
+  outlier: '某个数值远大于或远小于其他值时整行删掉，只处理专家线 14 个特征列'
+}
+
+const SUPPORTED_OPS = ['dedup', 'missing', 'label', 'outlier']
 
 function defaults() {
   return {
@@ -173,7 +185,9 @@ function defaults() {
     sourceInfo: null,
     operations: [
       { op: 'dedup', label: '按改动内容去重', enabled: true, params: {} },
-      { op: 'missing', label: '缺失值', enabled: false, params: {} }
+      { op: 'missing', label: '缺失值', enabled: false, params: {} },
+      { op: 'label', label: '标签规范化', enabled: false, params: {} },
+      { op: 'outlier', label: '异常值', enabled: false, params: {} }
     ],
     job_id: null,
     result_ref: null,
@@ -209,15 +223,18 @@ const enabledOps = computed(() => state.operations.filter((item) => item.enabled
 const canRun = computed(() => state.source && enabledOps.value.length > 0 && !running.value && !starting.value)
 
 function sanitizeOperations() {
-  const kept = (state.operations || []).filter((item) => SUPPORTED_OPS.includes(item.op))
-  if (!kept.length) {
+  const saved = state.operations || []
+  if (!saved.length) {
     state.operations = defaults().operations
     return
   }
-  const order = new Map(SUPPORTED_OPS.map((op, index) => [op, index]))
-  state.operations = kept
-    .map((item) => ({ op: item.op, label: OP_LABEL[item.op], enabled: Boolean(item.enabled), params: {} }))
-    .sort((left, right) => order.get(left.op) - order.get(right.op))
+  const byOp = new Map(saved.map((item) => [item.op, item]))
+  state.operations = SUPPORTED_OPS.map((op) => ({
+    op,
+    label: OP_LABEL[op],
+    enabled: Boolean(byOp.get(op)?.enabled),
+    params: { ...OP_DEFAULT_PARAMS[op] }
+  }))
 }
 
 function labelOf(op) {
@@ -256,14 +273,6 @@ function onValidated(info) {
   const base = String(info?.label || '').replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
   if (info && !state.datasetName) state.datasetName = `${base}-cleaned`
   if (info && !exportName.value) exportName.value = `${base}-cleaned`
-}
-
-function move(index, offset) {
-  const target = index + offset
-  if (target < 0 || target >= state.operations.length) return
-  const list = [...state.operations]
-  ;[list[index], list[target]] = [list[target], list[index]]
-  state.operations = list
 }
 
 async function startClean() {

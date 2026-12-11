@@ -18,6 +18,7 @@
 | `threshold` | DECIMAL(4, 3) | 否 | 0.500 | 本次预测使用的概率阈值 |
 | `actual_label` | TINYINT | 是 | NULL | 输入 `contains_bug` 映射后的 1 / 0，无标签时为 NULL |
 | `feature_version` | VARCHAR(32) | 是 | NULL | 输入数据集或模型的特征版本 |
+| `feature_json` | JSON | 是 | NULL | 保存时写入的模型线特征值数组，顺序同该线特征清单；供解释使用 |
 | `predicted_at` | DATETIME | 否 | — | 预测时间 |
 
 ## 约束与索引
@@ -27,6 +28,7 @@
 - 索引：`ix_prediction_model (model_name)`、`ix_prediction_dataset (dataset_id)`。
 - `commit_id` 允许为空，只为兼容历史或异常数据；正常保存时按数据集级 `repo_name` + `commit_hash` 幂等补齐 `commit` 行并写入。不建立 `commit_hash` 外键。
 - `model_label` 与 `actual_label` 为展示用冗余：模型被删除后仍可显示原名，输入自带标签时保留真值。
+- `feature_json` 由保存预测数据集时从预测任务结果行写入；本列加入前保存的历史数据集为 NULL，这批数据的解释不可用，需重新预测并保存。
 
 ## 删除语义
 
@@ -37,5 +39,5 @@
 ## 读写方
 
 - 写入：`POST /api/predict/save`。
-- 读取：`GET /api/predict/results/{job_id}/rows`、数据存储页预测数据集抽屉、详情页、后续评估；提交说明、作者与 author date 通过 `commit_id` 关联 `commit` 获取。
+- 读取：`GET /api/predict/results/{job_id}/rows`、数据存储页预测数据集抽屉、数据存储预测详情子页、后续评估；提交说明、作者与 author date 通过 `commit_id` 关联 `commit` 获取。
 - 已保存结果在临时目录清理后仍可读，不依赖任务产物文件。

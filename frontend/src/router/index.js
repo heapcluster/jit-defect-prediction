@@ -25,6 +25,13 @@ const routes = [
         component: () => import('../views/PredictDetailView.vue'),
         meta: { title: '预测详情' }
       },
+      {
+        path: 'storage/datasets/:datasetId/commit/:commitHash',
+        name: 'storage-prediction-detail',
+        component: () => import('../views/PredictDetailView.vue'),
+        props: { mode: 'dataset' },
+        meta: { title: '预测详情' }
+      },
       { path: 'evaluate', name: 'evaluate', component: () => import('../views/EvaluateView.vue'), meta: { title: '模型评估' } },
       { path: 'settings', redirect: '/storage?section=config' }
     ]

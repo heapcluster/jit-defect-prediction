@@ -247,7 +247,7 @@ const sections = [
 
 const section = ref(normalizeSection(route.query.section))
 const loading = ref(false)
-const files = reactive({ items: [], total: 0, page: 1, page_size: 20, error: '' })
+const files = reactive({ items: [], total: 0, datasetTotal: 0, modelTotal: 0, page: 1, page_size: 20, error: '' })
 const filters = reactive({ type: '', tag: '', status: '', q: '' })
 
 const algorithms = ref([])
@@ -273,15 +273,11 @@ const initials = computed(() => {
   return name.slice(0, 1).toUpperCase()
 })
 
-const fileStats = computed(() => {
-  const datasets = files.items.filter((item) => item.type === 'dataset').length
-  const models = files.items.filter((item) => item.type === 'model').length
-  return [
-    { label: '数据集', value: session.counts.datasets ?? '—', tone: 'primary' },
-    { label: '模型', value: session.counts.models ?? '—', tone: 'accent' },
-    { label: '当前页资产', value: files.total, hint: `数据集 ${datasets} · 模型 ${models}` }
-  ]
-})
+const fileStats = computed(() => [
+  { label: '数据集', value: session.counts.datasets ?? '—', tone: 'primary' },
+  { label: '模型', value: session.counts.models ?? '—', tone: 'accent' },
+  { label: '资产总数', value: files.total, hint: `数据集 ${files.datasetTotal} · 模型 ${files.modelTotal}` }
+])
 
 function normalizeSection(value) {
   return ['files', 'algorithms', 'config'].includes(value) ? value : 'files'
@@ -328,6 +324,8 @@ async function loadFiles() {
     const data = await listFiles(params)
     files.items = data.items
     files.total = data.total
+    files.datasetTotal = data.dataset_total ?? 0
+    files.modelTotal = data.model_total ?? 0
   } catch (error) {
     files.error = humanError(error)
   } finally {

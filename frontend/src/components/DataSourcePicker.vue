@@ -35,20 +35,27 @@
         style="width: 100%"
         @change="onDataset"
       >
-        <el-option v-for="item in datasets" :key="item.dataset_id" :value="item.dataset_id" :label="item.name">
+        <el-option
+          v-for="item in datasets"
+          :key="item.dataset_id"
+          :value="item.dataset_id"
+          :label="item.name"
+          :disabled="disabledIds.includes(item.dataset_id)"
+        >
           <div class="option">
             <span>{{ item.name }}</span>
             <span class="soft mono">{{ lineLabel(item.line) }} · {{ item.sample_count }} 行</span>
           </div>
         </el-option>
       </el-select>
-      <div v-if="!datasets.length" class="hint">暂无可选数据集，可先到数据收集或数据清洗与预处理页保存。</div>
+      <div v-if="!datasets.length" class="hint">{{ datasetHint }}</div>
     </div>
 
     <div v-else class="control">
       <input ref="inputRef" type="file" accept=".csv,.xlsx" hidden @change="onFile" />
       <el-button :disabled="disabled" @click="inputRef?.click()">选择文件</el-button>
       <span class="file-name" :class="{ soft: !fileName }">{{ fileName || '支持 CSV / Excel，Excel 只读取第一个工作表' }}</span>
+      <slot name="file-extra" />
     </div>
 
     <div v-if="loading" class="loading">
@@ -69,6 +76,7 @@
       </template>
       <span v-else class="pill warning">无真实标签</span>
       <span v-if="info.kind === 'file'" class="code-chip">{{ info.label }}</span>
+      <slot name="result-extra" />
     </div>
   </div>
 </template>
@@ -83,11 +91,13 @@ const props = defineProps({
   precheckApi: { type: Function, required: true },
   mode: { type: String, default: 'clean' },
   disabled: { type: Boolean, default: false },
+  disabledIds: { type: Array, default: () => [] },
+  datasetHint: { type: String, default: '暂无可选数据集，可先到数据收集或数据清洗与预处理页保存。' },
   initialSource: { type: Object, default: null },
   initialInfo: { type: Object, default: null }
 })
 
-const emit = defineEmits(['update:modelValue', 'validated'])
+const emit = defineEmits(['update:modelValue', 'validated', 'error'])
 
 const kind = ref('dataset')
 const selectedId = ref('')
@@ -134,8 +144,8 @@ function normalizeDataset(data, id) {
     pos,
     neg,
     has_label: data.has_label ?? (props.mode !== 'predict' || pos !== null),
-    repo_available: data.repo_available ?? false,
-    columns: data.columns || []
+    threshold: data.threshold ?? null,
+    model_label: data.model_label ?? null
   }
 }
 
@@ -145,14 +155,14 @@ function normalizeFile(data, file) {
   return {
     kind: 'file',
     id: data.file_id,
-    label: file.name,
+    label: data.label || file.name,
     line: data.line || 'expert',
     sample_count: data.sample_count ?? data.row_count ?? 0,
     pos,
     neg,
     has_label: data.has_label ?? (Array.isArray(data.columns) ? data.columns.includes('contains_bug') : props.mode !== 'predict'),
-    columns: data.columns || [],
-    repo_available: false
+    threshold: data.threshold ?? null,
+    model_label: data.model_label ?? null
   }
 }
 
@@ -170,6 +180,7 @@ async function onDataset(id) {
     emit('validated', info.value)
   } catch (requestError) {
     error.value = humanError(requestError)
+    emit('error', { kind: 'dataset', id, error: requestError })
   } finally {
     loading.value = false
   }
@@ -188,10 +199,11 @@ async function onFile(event) {
   try {
     const data = await props.importApi(file)
     info.value = normalizeFile(data, file)
-    emit('update:modelValue', { kind: 'file', id: info.value.id, label: file.name })
+    emit('update:modelValue', { kind: 'file', id: info.value.id, label: info.value.label })
     emit('validated', info.value)
   } catch (requestError) {
     error.value = humanError(requestError)
+    emit('error', { kind: 'file', error: requestError })
   } finally {
     loading.value = false
   }

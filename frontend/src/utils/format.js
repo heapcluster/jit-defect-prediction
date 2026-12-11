@@ -40,14 +40,24 @@ export const FIGURE_LABEL = {
   roc: 'ROC 曲线',
   pr: 'PR 曲线',
   confusion: '混淆矩阵',
-  bar: '指标柱状图'
+  bar: '指标柱状图',
+  threshold: '阈值变化曲线',
+  distribution: '预测概率分布图',
+  calibration: '概率校准图'
 }
 
 export const COLUMN_LABELS = {
   commit_hash: '提交哈希',
+  commit_message: '提交说明',
   author_date: '提交时间',
   author_name: '作者',
+  author_email: '作者邮箱',
+  author_date_unix_timestamp: '提交时间戳',
   contains_bug: '真实标签',
+  risk_score: '预测概率',
+  predicted_label: '预测结果',
+  actual_label: '真实标签',
+  threshold: '概率阈值',
   fix: '是否修复提交',
   ns: '修改子系统数',
   nd: '修改目录数',
@@ -68,9 +78,18 @@ export function columnLabel(column) {
   return COLUMN_LABELS[column] || column
 }
 
+const LABEL_COLUMNS = ['contains_bug', 'predicted_label', 'actual_label']
+
+export function isLabelColumn(column) {
+  return LABEL_COLUMNS.includes(column)
+}
+
 export function formatCell(value, column) {
   if (value === null || value === undefined || value === '') return '—'
-  if (column === 'contains_bug') return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
+  if (LABEL_COLUMNS.includes(column)) {
+    return value === true || value === 1 || value === '1' || value === 'True' ? '缺陷' : '正常'
+  }
+  if (column === 'risk_score' || column === 'threshold') return Number(value).toFixed(4)
   if (typeof value === 'number') return Number(value.toFixed(4))
   return String(value)
 }

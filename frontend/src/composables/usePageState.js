@@ -36,18 +36,33 @@ export function usePageState(page, factory) {
     return JSON.parse(JSON.stringify(state))
   }
 
+  const MAX_STATE_BYTES = 64 * 1024
+
+  function byteLength(text) {
+    return new TextEncoder().encode(text).length
+  }
+
+  function isRetryable(error) {
+    return error?.status === 0 || (error?.status ?? 0) >= 500
+  }
+
   async function save() {
+    const payload = snapshot()
+    const size = byteLength(JSON.stringify(payload))
+    if (size > MAX_STATE_BYTES) {
+      syncError.value = `页面进度 ${Math.round(size / 1024)}KB 超过 64KB 上限，未保存，刷新页面会丢失当前进度`
+      return
+    }
     try {
-      await putPageState(page, snapshot())
+      await putPageState(page, payload)
       syncError.value = ''
     } catch (error) {
       syncError.value = String(error.message || '').trim() || '页面进度保存失败'
-      if (!retryTimer) {
-        retryTimer = setTimeout(() => {
-          retryTimer = null
-          save()
-        }, 3000)
-      }
+      if (retryTimer || !isRetryable(error)) return
+      retryTimer = setTimeout(() => {
+        retryTimer = null
+        save()
+      }, 3000)
     }
   }
 

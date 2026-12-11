@@ -82,7 +82,7 @@ def _validate_request(metrics: list[str], threshold: float) -> None:
 
 
 def planned_figures(metrics: list[str]) -> list[str]:
-    figures = ["bar"]
+    figures = ["bar", "threshold", "distribution", "calibration"]
     if "auc" in metrics:
         figures.append("roc")
     if "ap" in metrics:
@@ -128,12 +128,18 @@ def _load_source(db, user: User, source: dict) -> dict:
 
 def _labels_scores(rows: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     labels, scores = [], []
-    for row in rows:
+    for index, row in enumerate(rows, start=1):
         label = label_int(row)
         if label is None:
             raise AppError(42201, "预测结果缺少真实标签")
+        try:
+            score = float(row.get("risk_score"))
+        except (TypeError, ValueError):
+            raise AppError(42201, "预测概率必须为 0–1 的有限数值", {"invalid_rows": [index]})
+        if not np.isfinite(score) or not 0 <= score <= 1:
+            raise AppError(42201, "预测概率必须为 0–1 的有限数值", {"invalid_rows": [index]})
         labels.append(label)
-        scores.append(float(row.get("risk_score", 0) or 0))
+        scores.append(score)
     return np.array(labels, dtype=int), np.array(scores, dtype=float)
 
 
@@ -167,6 +173,12 @@ def run_evaluate(ctx: JobContext) -> None:
             charts.pr_figure(y_true, y_score, target)
         elif figure == "confusion":
             charts.confusion_figure(y_true, y_score, threshold, target)
+        elif figure == "threshold":
+            charts.threshold_figure(y_true, y_score, threshold, target)
+        elif figure == "distribution":
+            charts.distribution_figure(y_true, y_score, threshold, target)
+        elif figure == "calibration":
+            charts.calibration_figure(y_true, y_score, target)
         else:
             values = metric_lib.compute_metrics(y_true, y_score, threshold, metrics)
             display = {name: values.get(name) for name in metrics}

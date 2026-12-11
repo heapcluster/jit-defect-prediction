@@ -70,7 +70,7 @@
             预检并估算耗时
           </el-button>
           <span v-if="state.precheck" class="muted">
-            窗内提交 {{ state.precheck.commit_count }} ｜ 窗内缺陷 issue {{ state.precheck.window_issue_count }} ｜ 全历史缺陷 issue {{ state.precheck.issue_count }}（用于打标） ｜ 预计 {{ estimateMinutes }} 分钟
+            窗内提交 {{ state.precheck.commit_count }} ｜ 窗内缺陷 issue {{ state.precheck.window_issue_count }} ｜ 全历史缺陷 issue {{ state.precheck.issue_count }}（用于打标） ｜ 关联到修复提交 {{ state.precheck.fix_commit_count }} ｜ 预计 {{ estimateMinutes }} 分钟
           </span>
         </div>
 
@@ -88,7 +88,32 @@
           type="error"
           :closable="false"
           title="该仓库无可用的缺陷 issue 数据"
-          description="无法进行 SZZ 打标；开始收集禁用，请更换仓库。"
+          description="无法进行 SZZ 打标；开始收集禁用，请更换仓库。该仓库可能用 JIRA 等外部系统跟踪缺陷，GitHub 上没有带 bug 标签的 issue。"
+        />
+        <el-alert
+          v-if="state.precheck && state.precheck.issue_count > 0 && state.precheck.fix_commit_count === 0"
+          class="alert"
+          type="error"
+          :closable="false"
+          title="缺陷 issue 都没有关联到修复提交"
+          description="没有修复提交就无法回溯引入提交、打不出正样本；开始收集禁用，请更换仓库。"
+        />
+        <el-alert
+          v-if="state.precheck && state.precheck.format_issues?.length"
+          class="alert"
+          type="error"
+          :closable="false"
+          title="提交数据格式不符合契约"
+          :description="`${state.precheck.format_issues.length} 条问题，开始收集禁用：${state.precheck.format_issues.slice(0, 3).join('；')}`"
+        />
+        <el-alert
+          v-for="item in state.precheck?.warnings || []"
+          :key="item"
+          class="alert"
+          type="warning"
+          :closable="false"
+          title="环境提醒"
+          :description="item"
         />
         <el-alert
           v-if="state.precheck && state.precheck.warn_level === 'yellow'"
@@ -277,6 +302,7 @@ function disabledDate(value) {
 const canRun = computed(() =>
   state.form.repo_url && state.form.branch && state.precheck && !dateError.value &&
   state.precheck.commit_count > 0 && state.precheck.issue_count > 0 &&
+  state.precheck.fix_commit_count > 0 && !(state.precheck.format_issues?.length) &&
   !running.value && !starting.value
 )
 
