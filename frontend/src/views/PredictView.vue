@@ -55,7 +55,7 @@
 
         <div class="field">
           <label class="field-label">导入模型</label>
-          <div class="row wrap">
+          <div class="row wrap model-actions">
             <el-select v-model="importLine" :disabled="running" style="width: 130px">
               <el-option label="专家特征" value="expert" />
               <el-option label="语义向量" value="semantic" />
@@ -106,7 +106,14 @@
       :disabled="!state.sourceInfo || !modelReady"
     >
       <div class="threshold-row">
-        <el-slider v-model="state.threshold" :min="0" :max="1" :step="0.01" :disabled="running" />
+        <el-slider
+          v-model="state.threshold"
+          :min="0"
+          :max="1"
+          :step="0.01"
+          :disabled="running"
+          :marks="{ 0: '0', 0.5: '0.5', 1: '1' }"
+        />
         <el-input-number
           v-model="state.threshold"
           :min="0"
@@ -697,11 +704,17 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 18px;
+  padding-right: 6px;
 }
 
 .threshold-row :deep(.el-slider) {
   flex: 1;
   min-width: 160px;
+}
+
+.model-actions :deep(.el-select__wrapper),
+.model-actions .el-button {
+  height: 32px;
 }
 
 .pager {

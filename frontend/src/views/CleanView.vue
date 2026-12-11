@@ -25,8 +25,9 @@
 
     <SectionCard index="02" title="清洗与预处理" description="至少选择一项；按固定顺序执行，异常值必须放最后" :disabled="!state.source">
       <div class="ops">
-        <div v-for="item in state.operations" :key="item.op" class="op" :class="{ off: !item.enabled }">
+        <div v-for="(item, index) in state.operations" :key="item.op" class="op" :class="{ off: !item.enabled }">
           <div class="op-head">
+            <span class="step-num">{{ String(index + 1).padStart(2, '0') }}</span>
             <el-checkbox v-model="item.enabled" :disabled="running">{{ item.label }}</el-checkbox>
           </div>
 
@@ -456,7 +457,7 @@ onMounted(async () => {
 }
 
 .op {
-  padding: 9px 0;
+  padding: 7px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -471,13 +472,12 @@ onMounted(async () => {
 .op-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
 
 .op-body {
-  margin-top: 4px;
-  padding-left: 24px;
+  margin-top: 2px;
+  padding-left: 34px;
   display: flex;
   align-items: center;
   gap: 10px;
