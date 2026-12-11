@@ -10,7 +10,7 @@
             历史评估
           </button>
         </div>
-        <el-button @click="confirmReset">重置</el-button>
+        <el-button text @click="confirmReset">重置</el-button>
       </template>
     </PageHeader>
 
@@ -67,7 +67,14 @@
 
         <div class="threshold-row">
           <span class="field-label">分类阈值</span>
-          <el-slider v-model="state.threshold" :min="0" :max="1" :step="0.01" :disabled="running" />
+          <el-slider
+            v-model="state.threshold"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            :disabled="running"
+            :marks="{ 0: '0', 0.5: '0.5', 1: '1' }"
+          />
           <el-input-number
             v-model="state.threshold"
             :min="0"
@@ -869,9 +876,9 @@ onMounted(async () => {
 }
 
 .metric-hint {
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
 }
 
 .threshold-hint {

@@ -25,24 +25,35 @@
 
     <SectionCard index="02" title="选择算法" description="只列当前模型线的算法，默认全部不勾选" :disabled="!state.sourceInfo">
       <AlgorithmEditor
+        v-if="algorithms.length"
         v-model="state.algorithms"
         :algorithms="algorithms"
         :disabled="running"
       />
+      <p v-else class="hint">选择数据源后，这里会按模型线列出可训练算法。</p>
       <div v-if="algoError" class="form-error">{{ algoError }}</div>
     </SectionCard>
 
     <SectionCard index="03" title="切分数据" description="时间序按提交时间升序，比例固定随机种子 42" :disabled="!state.sourceInfo">
       <div class="split">
-        <el-radio-group v-model="state.split.mode" :disabled="running">
-          <el-radio-button value="time">时间序</el-radio-button>
-          <el-radio-button value="random">随机比例</el-radio-button>
-        </el-radio-group>
+        <div class="seg">
+          <button
+            v-for="item in SPLIT_MODES"
+            :key="item.value"
+            type="button"
+            class="seg-item"
+            :class="{ active: state.split.mode === item.value }"
+            :disabled="running"
+            @click="state.split.mode = item.value"
+          >
+            {{ item.label }}
+          </button>
+        </div>
         <div class="ratio-row">
-          <label>训练 <el-input-number v-model="state.split.ratios.train" :min="1" :max="98" :controls="false" :disabled="running" /> %</label>
-          <label>验证 <el-input-number v-model="state.split.ratios.valid" :min="1" :max="98" :controls="false" :disabled="running" /> %</label>
-          <label>测试 <el-input-number v-model="state.split.ratios.test" :min="1" :max="98" :controls="false" :disabled="running" /> %</label>
-          <span class="pill" :class="ratioTotal === 100 ? 'success' : 'danger'">合计 {{ ratioTotal }}%</span>
+          <label class="ratio">训练 <el-input-number v-model="state.split.ratios.train" :min="1" :max="98" :controls="false" :disabled="running" /><span class="pct">%</span></label>
+          <label class="ratio">验证 <el-input-number v-model="state.split.ratios.valid" :min="1" :max="98" :controls="false" :disabled="running" /><span class="pct">%</span></label>
+          <label class="ratio">测试 <el-input-number v-model="state.split.ratios.test" :min="1" :max="98" :controls="false" :disabled="running" /><span class="pct">%</span></label>
+          <span class="ratio-total" :class="ratioTotal === 100 ? 'ok' : 'bad'">合计 {{ ratioTotal }}%</span>
         </div>
         <div class="preview">
           <span>预览</span>
@@ -130,10 +141,18 @@
             <el-select v-if="chartType === 'bar'" v-model="chartMetric" size="small" style="width: 140px">
               <el-option v-for="metric in metrics" :key="metric" :label="METRIC_LABEL[metric]" :value="metric" />
             </el-select>
-            <el-radio-group v-model="chartType" size="small">
-              <el-radio-button value="bar">柱状图</el-radio-button>
-              <el-radio-button value="radar">雷达图</el-radio-button>
-            </el-radio-group>
+            <div class="seg">
+              <button
+                v-for="item in CHART_TYPES"
+                :key="item.value"
+                type="button"
+                class="seg-item"
+                :class="{ active: chartType === item.value }"
+                @click="chartType = item.value"
+              >
+                {{ item.label }}
+              </button>
+            </div>
           </div>
           <EChart :option="chartType === 'bar' ? barOption : radarOption" height="300px" />
         </div>
@@ -215,6 +234,14 @@ import { usePageState } from '../composables/usePageState'
 const METRICS = ['accuracy', 'precision', 'recall', 'f1', 'auc', 'mcc']
 const SEGMENT_NAMES = ['train', 'valid', 'test']
 const SEGMENT_LABEL = { train: '训练', valid: '验证', test: '测试' }
+const SPLIT_MODES = [
+  { value: 'time', label: '时间序' },
+  { value: 'random', label: '随机比例' }
+]
+const CHART_TYPES = [
+  { value: 'bar', label: '柱状图' },
+  { value: 'radar', label: '雷达图' }
+]
 
 function defaults() {
   return {
@@ -598,21 +625,44 @@ onMounted(async () => {
 .ratio-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
-.ratio-row label {
-  display: flex;
+.ratio {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-size: 12.5px;
-  color: var(--text-muted);
   font-weight: 400;
+  color: var(--text-muted);
 }
 
-.ratio-row :deep(.el-input-number) {
-  width: 80px;
+.ratio :deep(.el-input-number) {
+  width: 72px;
+}
+
+.ratio :deep(.el-input__inner) {
+  text-align: right;
+}
+
+.pct {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.ratio-total {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ratio-total.ok {
+  color: var(--success);
+}
+
+.ratio-total.bad {
+  color: var(--danger);
 }
 
 .preview {

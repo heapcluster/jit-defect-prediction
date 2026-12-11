@@ -23,7 +23,7 @@
         <span class="status-dot" aria-hidden="true" />
         <div class="grow env">
           <div class="env-name">{{ session.user?.display_name || '未登录' }}</div>
-          <div class="env-id">{{ session.user?.username || '—' }}</div>
+          <div v-if="account" class="env-id">{{ account }}</div>
         </div>
         <el-tooltip content="登出" placement="top">
           <button type="button" class="logout" aria-label="登出" @click="handleLogout">
@@ -46,15 +46,16 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Coin,
   Cpu,
+  DataLine,
   Download,
   Filter,
   Histogram,
-  SwitchButton,
-  TrendCharts
+  SwitchButton
 } from '@element-plus/icons-vue'
 import { clearSession, session, signOut } from '../stores/session'
 
@@ -66,13 +67,19 @@ const nav = [
   { to: '/collect', label: '数据收集', icon: Download },
   { to: '/clean', label: '数据清洗', icon: Filter },
   { to: '/train', label: '模型训练', icon: Cpu },
-  { to: '/predict', label: '模型预测', icon: TrendCharts },
+  { to: '/predict', label: '模型预测', icon: DataLine },
   { to: '/evaluate', label: '模型评估', icon: Histogram }
 ]
 
 function isActive(path) {
   return route.path === path || route.path.startsWith(`${path}/`)
 }
+
+const account = computed(() => {
+  const user = session.user
+  if (!user?.username) return ''
+  return user.username === user.display_name ? '' : user.username
+})
 
 async function handleLogout() {
   await signOut()
