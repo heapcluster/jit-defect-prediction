@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="数据清洗与预处理" subtitle="确定性清洗与预处理，逐步观察数据变化" eyebrow="Pipeline 02">
+    <PageHeader title="数据清洗" subtitle="确定性清洗与预处理，逐步观察数据变化">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -84,12 +84,14 @@
 
     <SectionCard v-if="result" index="04" title="清洗结果" description="列结构与输入完全一致">
       <template #aside>
-        <span class="pill">总行数 {{ summary.total }}</span>
-        <span class="pill success">正样本（缺陷提交）{{ summary.pos }}</span>
-        <span class="pill">负样本（正常提交）{{ summary.neg }}</span>
+        <div class="kv-row">
+          <span class="kv"><em>总行数</em><b>{{ summary.total }}</b></span>
+          <span class="kv"><em>正样本</em><b class="danger">{{ summary.pos }}</b></span>
+          <span class="kv"><em>负样本</em><b>{{ summary.neg }}</b></span>
+        </div>
       </template>
 
-      <el-table v-loading="rowsLoading" :data="rows" border>
+      <el-table v-loading="rowsLoading" :data="rows">
         <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
         <el-table-column
           v-for="column in result.columns"
@@ -451,18 +453,19 @@ onMounted(async () => {
 .ops {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .op {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  padding: 12px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.op.off {
-  opacity: 0.7;
+.op:last-child {
+  border-bottom: 0;
+}
+
+.op.off .op-head {
+  opacity: 0.65;
 }
 
 .op-head {
@@ -473,41 +476,40 @@ onMounted(async () => {
 }
 
 .op-body {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--border);
+  margin-top: 4px;
+  padding-left: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  font-size: 12.5px;
 }
 
 .steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
   margin-top: 14px;
+  border-top: 1px solid var(--rule);
 }
 
 .step {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-  background: var(--surface);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
 .step-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .bars {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  max-width: 520px;
 }
 
 .bar-row {
@@ -515,22 +517,22 @@ onMounted(async () => {
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-soft);
 }
 
 .bar {
-  height: 8px;
-  border-radius: 999px;
-  background: #eef2f8;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
   overflow: hidden;
 }
 
 .bar i {
   display: block;
   height: 100%;
-  background: #93c5fd;
-  border-radius: 999px;
+  background: var(--accent);
+  border-radius: 3px;
 }
 
 .bar i.after {
@@ -545,20 +547,21 @@ onMounted(async () => {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 th,
 td {
-  border-bottom: 1px solid var(--border);
-  padding: 8px 10px;
+  border-bottom: 1px solid var(--rule);
+  padding: 9px 10px;
   text-align: left;
 }
 
 th {
   color: var(--text-muted);
-  font-weight: 600;
-  background: var(--surface-muted);
+  font-weight: 500;
+  font-size: 12px;
+  background: #1f1f1f;
 }
 
 .num {
@@ -579,6 +582,6 @@ th {
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 </style>

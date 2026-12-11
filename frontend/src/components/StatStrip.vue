@@ -20,38 +20,35 @@ defineProps({
 <style scoped>
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
 }
 
 .stat {
+  padding: 12px 14px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
-  padding: 13px 15px;
-  box-shadow: var(--shadow-sm);
 }
 
 .stat-label {
   font-size: 12px;
+  font-weight: 400;
   color: var(--text-muted);
-  font-weight: 600;
 }
 
 .stat-value {
-  margin-top: 6px;
-  font-size: 22px;
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
-.stat-value.primary {
-  color: var(--primary-strong);
-}
-
+.stat-value.primary,
 .stat-value.accent {
-  color: var(--accent);
+  color: var(--primary-text);
 }
 
 .stat-value.danger {
@@ -59,15 +56,15 @@ defineProps({
 }
 
 .unit {
+  margin-left: 3px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text-soft);
-  margin-left: 2px;
 }
 
 .stat-hint {
-  margin-top: 4px;
-  font-size: 11.5px;
+  margin-top: 3px;
+  font-size: 12px;
   color: var(--text-soft);
 }
 </style>

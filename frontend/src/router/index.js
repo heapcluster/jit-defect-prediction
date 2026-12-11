@@ -16,7 +16,7 @@ const routes = [
       { path: '', redirect: '/storage' },
       { path: 'storage', name: 'storage', component: () => import('../views/StorageView.vue'), meta: { title: '数据存储' } },
       { path: 'collect', name: 'collect', component: () => import('../views/CollectView.vue'), meta: { title: '数据收集' } },
-      { path: 'clean', name: 'clean', component: () => import('../views/CleanView.vue'), meta: { title: '数据清洗与预处理' } },
+      { path: 'clean', name: 'clean', component: () => import('../views/CleanView.vue'), meta: { title: '数据清洗' } },
       { path: 'train', name: 'train', component: () => import('../views/TrainView.vue'), meta: { title: '模型训练' } },
       { path: 'predict', name: 'predict', component: () => import('../views/PredictView.vue'), meta: { title: '模型预测' } },
       {
@@ -60,7 +60,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · JIT 缺陷预测` : 'JIT 缺陷预测'
+  document.title = to.meta.title ? `${to.meta.title} - JIT 缺陷预测` : 'JIT 缺陷预测'
 })
 
 setUnauthorizedHandler(() => {
