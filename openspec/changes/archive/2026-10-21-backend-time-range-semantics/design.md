@@ -1,5 +1,7 @@
 # Design: backend-time-range-semantics
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Context
 
 契约三冻结时只写了「ISO 8601 时间范围」，闭/开与纯日期串解释未定义；前端 date-picker 送纯日期串、后端按 00:00 解析、查询闭区间，三处相乘产生 #61。#55 重组后契约三位于 `docs/backend/api-spec.md`（**本 change 之前为 v1.4**；本 change 按 `docs/common/writing-norms.md` §4 的口径补充 0.1 步进升为 **v1.5**，见 tasks 2.1）。

@@ -1,3 +1,7 @@
+# ci-quality-gate — 变更提案
+
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 当前 main 没有自动 CI，人工验证不能保证每次提交均运行检查。需要自动执行 lint → test → build，并通过服务端必需检查阻断失败 PR。

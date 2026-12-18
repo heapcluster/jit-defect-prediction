@@ -1,9 +1,11 @@
 # lean-jit-prediction — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/predict-api/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[predict-api](specs/predict-api/spec.md)
 > 负责人：跨线（吕建江、刘帅华） ｜ 创建：2026-10-27
 > 关联需求：未登记编号（见 proposal.md，待负责人补关联）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 > 原则：**库内数据只由实时同步决定；不做种子、不做离线导入、不做历史回填。**
 
@@ -35,7 +37,7 @@
 - [ ] 4.2 质量看板增加「按预算」区块，阈值滑块联动曲线 — `frontend/src/views/QualityBoard.vue`
 - [ ] 4.3 校准逻辑增加「按 Recall@N% 目标选阈值」备选模式（仍写 `runtime_setting`） — `backend/app/services/quality.py`
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

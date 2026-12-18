@@ -1,9 +1,11 @@
 # frontend-integration — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/risk-list/spec.md`、`specs/commit-detail/spec.md`、`specs/trend-board/spec.md`、`specs/frontend-error-envelope/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[commit-detail](specs/commit-detail/spec.md)、[frontend-error-envelope](specs/frontend-error-envelope/spec.md)、[risk-list](specs/risk-list/spec.md)、[trend-board](specs/trend-board/spec.md)
 > 负责人：frontend 刘帅华 ｜ 创建：2026-10-09
 > 关联需求：F2 / F3 / F4
-> 状态：进行中（4.3/4.4 尚未勾选）
+> 状态：原记录为「进行中（4.3/4.4 尚未勾选）」
 
 ## 1. 页面实现
 
@@ -30,7 +32,7 @@
 - [ ] 4.4 回飞书看板更新任务状态
 - [ ] 4.5 浏览器人工冒烟补齐现行四页取证：在 `docs/想到什么取什么/integration_test/report.md` 登记提交号、结果及截图链接，覆盖加载中、空数据和契约错误码（40001/40100/50000）；历史 9 张截图只覆盖旧三页的部分场景
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

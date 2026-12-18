@@ -1,5 +1,7 @@
 # 预测服务瘦身：冠军模型单跑 + 只要最新，不做历史回填
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 两件事让「预测」比它该有的样子重：
@@ -28,7 +30,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `predict-api`：服务模型唯一（冠军）、批量模型范围、入口分层、量-不-回填、预算阈值。
 

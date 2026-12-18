@@ -1,9 +1,11 @@
 # path-references-alignment — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/commit-collection/spec.md`、`specs/labeled-dataset/spec.md`、`specs/feature-extraction/spec.md`、`specs/model-training/spec.md`、`specs/model-coverage/spec.md`
-> 负责人：model 蒋励 ｜ 创建：2026-10-16 ｜ 状态：已完成（2026-10-23 归档，证据见 `path-scan.md`）
-> 用户故事：无（工程化）—— 纯路径字符串修订，不改变任何规格行为语义
-> 统一格式见 `docs/common/openspec-task-template.md`；**本文件末的「测试与验证」为强制板块，缺失视为提案不完整。**
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[commit-collection](specs/commit-collection/spec.md)、[feature-extraction](specs/feature-extraction/spec.md)、[labeled-dataset](specs/labeled-dataset/spec.md)、[model-coverage](specs/model-coverage/spec.md)、[model-training](specs/model-training/spec.md)
+> 负责人：model 蒋励 ｜ 创建：2026-10-16
+> 关联需求：无（工程化）—— 纯路径字符串修订，不改变任何规格行为语义
+> 状态：原记录为「已完成（2026-10-23 归档，证据见 `path-scan.md`）」
 
 ## 1. 规格修订（5 个能力的 MODIFIED delta）
 
@@ -24,7 +26,7 @@
 - [x] 3.1 `openspec validate --all --strict` 全绿（19 项）
 - [x] 3.2 `git diff` 确认本 change 只动路径字符串，规格语义（阈值 / 判定 / 交付边界）逐字未改
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/common/test-strategy.md`：**单元测试**由写代码的人自己做、
 > **集成测试**在大版本合并后做、**验收测试**在交付时做，非功能验证并行。
@@ -34,7 +36,9 @@
 > 「路径引用全量扫描 + 严格规格校验 + 语义逐字比对」三类静态检查；
 > 不适用之处逐项注明，不省略板块。
 
-### 1. 单元测试（本 change 新增/改动代码的作者负责）
+### 1. 单元测试
+
+> 本 change 新增/改动代码的作者负责
 
 | 项 | 内容 |
 |---|---|
@@ -45,7 +49,9 @@
 | 正向用例 | 不适用 |
 | 异常 / 边界用例 | 不适用 |
 
-### 2. 集成测试（大版本合并后，由负责合入的一条线组织）
+### 2. 集成测试
+
+> 大版本合并后，由负责合入的一条线组织
 
 | 项 | 内容 |
 |---|---|
@@ -64,7 +70,9 @@
 | 复现命令 | `python -m pytest data_model` |
 | 关键断言 | 修订后的报告路径在仓库中真实存在：`data_model/preparation/reports/`、`data_model/pipelines/expert/reports/`、`data_model/pipelines/expert/models/feature_order.txt` |
 
-### 3. 验收测试（交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走）
+### 3. 验收测试
+
+> 交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走
 
 | 项 | 内容 |
 |---|---|
@@ -73,7 +81,9 @@
 | 复现命令 / 步骤 | `openspec validate path-references-alignment --strict`；随后对每条修订路径执行 `Test-Path <修订后路径>`（5/5 必须为 True） |
 | 证据归档 | `openspec/changes/archive/2026-10-23-path-references-alignment/path-scan.md`（§1 路径存在性 6/6 True、§2 残留扫描 6 处全被 delta 覆盖、§4 校验与回归） |
 
-### 4. 非功能验证（本 change 触及则必填，否则写「本 change 不触及」）
+### 4. 非功能验证
+
+> 本 change 触及则必填，否则写「本 change 不触及」
 
 | 维度 | 是否触及 | 证据 |
 |---|---|---|

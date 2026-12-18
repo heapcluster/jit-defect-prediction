@@ -1,3 +1,5 @@
+# model-coverage — 规格增量（已归档，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## MODIFIED Requirements
 
 ### Requirement: 模型组合 MUST 覆盖不少于 2 类且不少于 8 种

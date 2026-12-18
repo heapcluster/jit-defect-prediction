@@ -1,5 +1,7 @@
 # 前端信息架构重构：提升引导性、去除冗余表述
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 功能补齐后，页面反而更难用，两个问题最突出：
@@ -27,7 +29,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `ui`：页面引导结构、概览指标、风险标签、质量看板。
 

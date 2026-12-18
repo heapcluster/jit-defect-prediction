@@ -1,11 +1,11 @@
 # backend-model-load-paths — 任务清单
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/predict-api/spec.md`
-> 负责人：backend 吕建江 ｜ 创建：2026-10-23 ｜ 更新：2026-10-24
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[predict-api](specs/predict-api/spec.md)
+> 负责人：backend 吕建江 ｜ 创建：2026-10-23
 > 关联需求：无（工程化）；支撑契约三 POST /api/predict 与四接口 SQLite 联调
-> 当时状态：进行中（8/11；已 rebase 到 main `f5ca61d` 并叠加在 #96 清单加载之上，SQLite 验证完成，PR #99 head `d806e73` 待复审，真实环境验收与清单范围裁定待收口）
+> 状态：原记录为「进行中（8/11；已 rebase 到 main `f5ca61d` 并叠加在 #96 清单加载之上，SQLite 验证完成，PR #99 head `d806e73` 待复审，真实环境验收与清单范围裁定待收口）」
 
 ## 1. 模型加载与配置说明
 
@@ -27,7 +27,7 @@
 - [x] 3.4 把「#96 清单只声明 3 模型 vs T9 要求 8 模型全加载」的冲突提交裁定 — 交付物：PR #99 评论（https://github.com/heapcluster/jit-defect-prediction/pull/99#issuecomment-6370955484），附 2026-10-24 只读实测 `loaded models: ['lr_v1', 'rf_v1', 'xgb_v1']` 与 A/B 两条路；已重新请求 sober-hub + jolly326 复审。裁定前不自行改清单范围，3.2/3.3 不得勾选。
 - [ ] 3.5 飞书把同一裁定问题发给蒋励/苏哲勋 — 交付形式：吕建江本人粘贴我给的串；发出前本项不勾，不以 PR 评论代替飞书通知。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 命令使用按 `data_model/environment.yml` 建好并激活的 Python 3.12 环境；本次实际解释器版本3.12.15。严格校验与SQLite结果不代表T9完整通过。
 

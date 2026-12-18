@@ -1,3 +1,5 @@
+# predict-api — 规格增量（已撤回，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 有效默认模型解析

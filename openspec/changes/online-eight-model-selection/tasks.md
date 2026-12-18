@@ -1,11 +1,11 @@
 # online-eight-model-selection — 任务清单
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/model-coverage/spec.md`、`specs/predict-api/spec.md`
-> 负责人：repo 苏哲勋（跨线契约协调）｜ 创建：2026-10-24
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[model-coverage](specs/model-coverage/spec.md)、[predict-api](specs/predict-api/spec.md)
+> 负责人：repo 苏哲勋（跨线契约协调） ｜ 创建：2026-10-24
 > 关联需求：owner 要求——八个已训练模型均可在线切换（已由组长裁定落地）
-> 当时状态：待补证据（旧交付路径已删除；未复核前不得视为完成）
+> 状态：原记录为「待补证据（旧交付路径已删除；未复核前不得视为完成）」
 
 ## 1. 冻结口径变更（契约评审）
 
@@ -28,7 +28,7 @@
 - [ ] 4.2 每模型隔离 `MODEL_DIR` 各跑 n=100 压测并归档 —— 单次延迟已实测（8 模型全部 <130ms，见证据文件）；n=100 正式压测与八份 perf 证据归吕建江，未达标不得勾选。
 - [ ] 4.3 苏哲勋核对现行 `docs/api/models.md`、模型清单、前端清单及性能证据，组织非作者验收并归档 change —— 待 4.2 完成后执行；归档前跑 `openspec validate --specs --strict`、`openspec validate online-eight-model-selection --strict`，人工核对所有 MODIFIED 标题与活规格一致（旧 `infra/check_spec_references.py` 已删除）。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/README.md`。本 change 已过 propose 阶段进入实现；下列为**已执行**项的证据，未执行项如实标注。
 
@@ -73,7 +73,6 @@
 ### 5. 已知缺口与后续计划
 
 - 2026-11-14 规格统一复核：2.1 所引 `data_model/tests/test_feature_contract.py`、2.2 所引 `backend/scripts/evidence/online-eight-model-selection-2026-10-25.md` 已删除。八项清单本身仍在 `data_model/pipelines/expert/models/feature_order.txt`，但测试与逐模型证据需重取；历史 8/8 数字不等于当前验收。
-
 
 | 缺口 | 原因 | 归属 | 计划时间 |
 |---|---|---|---|

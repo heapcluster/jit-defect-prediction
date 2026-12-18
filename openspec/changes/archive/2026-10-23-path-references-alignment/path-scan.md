@@ -1,5 +1,7 @@
 # path-references-alignment — 路径扫描证据
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 > 产出时间：2026-10-23 ｜ 执行者：model 蒋励 ｜ 基线：`main` @ `3a9b7b0`
 > 复现环境：conda `jit-defect-prediction`（Python 3.12.x，仓库根执行）
 

@@ -1,9 +1,11 @@
 # backend-time-range-semantics — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/query-api/spec.md`
-> 负责人：backend 吕建江 ｜ 创建：2026-10-10 ｜ 状态：**已归档**（2026-10-21，`openspec archive`；余 3.2 一项跨线待办随归档留档，未伪勾）
-> 用户故事：A 组第 1 条「查看风险提交列表」＋第 5 / 6 条「缺陷趋势看板」「趋势按周/月切换」（时间范围筛选是这三条的过滤条件，映射见 `docs/repo/user-story-traceability.md`）；触发缺陷 Issue #61
-> 统一格式见 `docs/common/openspec-task-template.md`；**本文件末的「测试与验证」为强制板块，缺失视为提案不完整。**
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[query-api](specs/query-api/spec.md)
+> 负责人：backend 吕建江 ｜ 创建：2026-10-10
+> 关联需求：A 组第 1 条「查看风险提交列表」＋第 5 / 6 条「缺陷趋势看板」「趋势按周/月切换」（时间范围筛选是这三条的过滤条件，映射见 `docs/repo/user-story-traceability.md`）；触发缺陷 Issue #61
+> 状态：原记录为「**已归档**（2026-10-21，`openspec archive`；余 3.2 一项跨线待办随归档留档，未伪勾）」
 
 ## 1. 后端实现与单元测试（A1 · Issue #61）
 
@@ -30,13 +32,15 @@
 - [x] 3.3 归档本 change：delta 落 `openspec/specs/query-api/spec.md`，并同步该文件首段「契约三 1.4」→ 1.5 —— 交付给：backend 吕建江（自己）；形式：归档 PR（`openspec archive backend-time-range-semantics`）。前置已满足：#62 于 2026-10-16 07:49 由 sober-hub 合入 main（`7844f8e`）；待本 PR（集成证据）合入后紧接着提
       —— 完成判据：归档目录 `openspec/changes/archive/2026-10-21-backend-time-range-semantics/` 存在、`openspec/specs/query-api/spec.md` 含本 change 的两条 MODIFIED requirement 与 4 条新增 Scenario、首段版本为 1.5。完成：2026-10-21 在本归档 PR 内执行（前置 #75 已由 sober-hub 合入 main `07f4309`）。cwd=仓库根 `openspec archive backend-time-range-semantics -y` 输出 `Applying changes to openspec/specs/query-api/spec.md: ~ 2 modified` + `archived as '2026-10-21-backend-time-range-semantics'`（CLI 同时提示 `Warning: 2 incomplete task(s)`，即本条 3.3 与 3.2 前端线待办，见下）。落地核对：`grep -n "契约三 1.5" openspec/specs/query-api/spec.md`（首段第 4 行，本 PR 手工同步，delta 结构承载不到 Purpose 段）；新增 Scenario 可点回 `grep -c "Scenario: 纯日期串 end 含结束日全天\\|Scenario: 周下钻纯日期串不丢结束日" openspec/specs/query-api/spec.md` → 2
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/common/test-strategy.md`：**单元测试**由写代码的人自己做、**集成测试**在大版本合并后做、**验收测试**在交付时做，非功能验证并行。
 > 铁律：**勾了 tasks ≠ 功能合格，必须有可复现的运行证据。**
 > 统一复现口径 —— **cwd：仓库根下的 `backend/`**；解释器：仓库 `.venv`（Windows `..\.venv\Scripts\python.exe`，Linux/macOS `../.venv/bin/python`）；环境：Windows 11 / Python 3.12.7 / fastapi 0.141.1 / sqlalchemy 2.0.54 / pytest 9.1.1 / SQLite 夹具（`backend/tests/conftest.py`）；被测提交：单元 45/45 与集成 11/11 均在 head `9073cea` 上执行 —— 该 head 随 **PR #62 于 2026-10-16 07:49 由 sober-hub 合入 main（`7844f8e`）**，源分支已按仓库设置自动删除；证据文件与本次回写由后续 PR 承接，**不含任何应用代码改动**。
 
-### 1. 单元测试（本 change 新增/改动代码的作者负责 · 吕建江）
+### 1. 单元测试
+
+> 本 change 新增/改动代码的作者负责 · 吕建江
 
 | 项 | 内容 |
 |---|---|
@@ -47,7 +51,9 @@
 | 正向用例 | `GET /api/commits?start_time=2026-08-03&end_time=2026-08-03`（夹具提交 `committed_at=2026-08-03T09:00:00`）→ `code=0`、`data.total=1`、命中该提交（结束日全天被含，不再丢当天） |
 | 异常 / 边界用例 | `end_time=20260803` / `20260803T090000Z` / `20260803T090000+08:00`、`start_time=20260803` → HTTP 400 + `code=40001`，`message` 含参数名与合法写法；`end_time=2026-08-03T08:59:59` → 当天 09:00 的提交**不**被包含（显式时间分量不被收尾规则改写）；`start_time=2026-08-03` → 仍按当天 `00:00:00`（不一刀切） |
 
-### 2. 集成测试（大版本合并后，由负责合入的一条线组织）
+### 2. 集成测试
+
+> 大版本合并后，由负责合入的一条线组织
 
 | 项 | 内容 |
 |---|---|
@@ -57,7 +63,9 @@
 | 复现命令 | cwd=`backend`：`python -m scripts.seed_dev_data` → `python -m uvicorn app.main:app --host 127.0.0.1 --port 8010` → 按证据文件 §4 的 curl 逐条打（`DATABASE_URL` 指仓库外的 SQLite 文件、`API_TOKEN` 走环境变量，均不入库）。执行记录：分支 head `9073cea`，2026-10-16，Windows 11 / Python 3.12.7 |
 | 关键断言 | ① 同区间 列表 `total=3` == 趋势周桶 `2026-W31:2 + 2026-W32:1`；② **周下钻** `start=2026-07-27&end=2026-08-02` 得 2 条 == 同区间周桶 `W31:2`（修复前只返回 1 条，即 #61 原现象）；③ 月桶 `2026-08:3` == 列表 3 条；④ 紧凑格式 `20260803` / `20260803T090000Z` → 400 + `40001`，message 只含参数名与合法写法（无堆栈 / SQL）；⑤ 无 `X-API-Key` → 401 + `40100`；⑥ `end=2026-08-02` 与 `end=2026-08-03T08:59:59` 均返回 2 条 —— 证明收尾规则没有外溢成「多给一天」 |
 
-### 3. 验收测试（交付时，按 `specs/query-api/spec.md` 的 Scenario 逐条走）
+### 3. 验收测试
+
+> 交付时，按 `specs/query-api/spec.md` 的 Scenario 逐条走
 
 | 项 | 内容 |
 |---|---|
@@ -82,7 +90,9 @@ Scenario → 测试定位（9 条 Scenario + 2 条 requirement 级补充测试�
 | 补1 | **非独立 Scenario** —— 趋势侧紧凑格式拒收，出自 requirement「趋势聚合查询」正文的「紧凑基本格式拒收 40001」，与 Scenario 3 同口径 | `/api/trends?end_time=20260803`（含 `Z` / `+08:00` 变体） | 400 + `40001` | `backend/tests/test_trends_api.py::test_compact_basic_format_rejected` | PASS |
 | 补2 | **非独立 Scenario** —— start 侧护栏，出自 requirement 正文的 SHALL「start 纯日期串 = 当天 `00:00:00`」 | `start_time=2026-08-03` | 含当天全部提交，不随 end 收尾规则变 | `backend/tests/test_commits_api.py::test_start_pure_date_still_midnight` | PASS |
 
-### 4. 非功能验证（本 change 触及则必填）
+### 4. 非功能验证
+
+> 本 change 触及则必填
 
 | 维度 | 是否触及 | 证据 |
 |---|---|---|

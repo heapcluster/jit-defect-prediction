@@ -1,5 +1,7 @@
 # Design: backend-spec-path-references
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Context
 
 #55 契约重组后，后端线现行规格残留 5 处 `docs/contracts/*` 引用（清单见 proposal）；契约三已随 #62 升 v1.5 进 main（`7844f8e`），规格里的「1.4」版本标注也需按现状钉准。看板行 18 要求「先立 change 再改，不动冻结件」。

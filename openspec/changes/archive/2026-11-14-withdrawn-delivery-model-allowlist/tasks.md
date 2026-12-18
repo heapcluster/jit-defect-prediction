@@ -1,9 +1,11 @@
 # delivery-model-allowlist — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/predict-api/spec.md`
-> 负责人：backend 吕建江（PO 苏哲勋把关）｜ 创建：2026-10-23
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[predict-api](specs/predict-api/spec.md)
+> 负责人：backend 吕建江（PO 苏哲勋把关） ｜ 创建：2026-10-23
 > 关联需求：在线预测演示三模型交付；8 模型训练结果保留为离线扩展
-> 状态：进行中（实现与本地回归，待真实权重验收）
+> 状态：原记录为「进行中（实现与本地回归，待真实权重验收）」
 
 ## 1. 后端加载门禁
 
@@ -14,7 +16,7 @@
 
 - [ ] 2.1 模型线蒋励交付 `data_model/pipelines/expert/models/feature_order.txt` 与三款同名权重给 backend 吕建江 — 后端对照 `docs/api/README.md` 做真实加载与预测截图，未交付前不勾选。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

@@ -1,9 +1,11 @@
 # pr-review-automation-prototype — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/pr-review-automation/spec.md`
-> 负责人：repo 苏哲勋｜ 创建：2026-10-23
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[pr-review-automation](specs/pr-review-automation/spec.md)
+> 负责人：repo 苏哲勋 ｜ 创建：2026-10-23
 > 关联需求：无（工程化）
-> 状态：历史原型（工作流、脚本和测试均已从当前仓库删除；不可按已勾项认定当前具备自动审阅能力）
+> 状态：原记录为「历史原型（工作流、脚本和测试均已从当前仓库删除；不可按已勾项认定当前具备自动审阅能力）」
 
 > 文件核对：下文涉及 `.github/workflows/pr-auto-review-prototype.yml`、`infra/pr_auto_review.py`、`infra/pr_review_config.json` 及对应测试的路径均是历史交付物，不是现行可执行命令或可点击的仓库证据；如恢复该能力，须另开 change 并重新实施和验证。
 
@@ -14,7 +16,7 @@
 - [x] 1.3 落地默认不发布配置与使用说明 — `infra/pr_review_config.json`、`infra/README.md`；配置为 `provider=none`、`publish=false`。
 - [ ] 1.4 在线验证 Actions 在 PR 更新时只读执行 — GitHub Actions 运行链接与日志；工作流先合入默认分支，再由后续 PR 更新触发并补证据。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

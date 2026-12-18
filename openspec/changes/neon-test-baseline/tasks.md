@@ -1,13 +1,13 @@
 # neon-test-baseline — 任务清单
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/test-evidence/spec.md`
-> 负责人：neon（集成 / 系统 / 验收测试）
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[test-evidence](specs/test-evidence/spec.md)
+> 负责人：neon（集成 / 系统 / 验收测试） ｜ 创建：2026-11-13（按提案首次入库日期补录）
 > 关联需求：飞书「想到什么取什么」本周计划 N-2 / N-3 / N-4；四类测试交付要求见 `docs/README.md`
-> 当时状态：自动化部分已完成并在 `2734c1b` 上实跑（2026-11-15）；现场逐条判定与人工签字仍未完成
+> 状态：原记录为「自动化部分已完成并在 `2734c1b` 上实跑（2026-11-15）；现场逐条判定与人工签字仍未完成」
 
-## 1 · 集成测试取证前提
+## 1. 集成测试取证前提
 
 - [x] 1.1 端点清单核对 — 交付：`docs/想到什么取什么/integration_test/endpoint_inventory.md`；验收：11/11 路由与运行时 `/openapi.json` 一致，每个端点给出鉴权、参数边界、成功字段与业务码，附文件级证据。
 - [x] 1.2 四类场景用例设计（11 端点 × 正常/缺参/非法/边界） — 交付：`docs/想到什么取什么/integration_test/endpoint_inventory.md` §4；验收：每类给出具体输入与预期码/断言。
@@ -16,7 +16,7 @@
 - [x] 1.5 运行时 `/openapi.json` 逐端点比对 — 交付：`docs/README.md` §1；验收：11 个路径与清单一致，全部要求 `X-API-Key`。
 - [x] 1.6 按用例表实跑并回填状态 — 交付：`backend/scripts/integration_cases.py`（35 条）+ `docs/README.md`；验收：**34/35 通过、接口覆盖 11/11**，失败项 T-IN-29 定位到图集产物缺失。
 
-## 2 · 系统测试
+## 2. 系统测试
 
 - [x] 2.1 准备真实环境（MySQL 建库 + 后端依赖 + 模型权重 + 浏览器） — 交付：conda `jit-defect-prediction` + `infra/setup_mysql.py` + `uvicorn` + `vite`；验收：`health=ok, db=up, models_loaded=9`。
 - [x] 2.2 主线：同步真实提交 → 14 维特征 → 模型预测 → 四页展示 — 交付：25,404→25,414 同步、`et_v1` 0.97637、`docs/想到什么取什么/system_test/execution_records/` 六张截图；验收：链路三处风险值一致（T-IN-35）。
@@ -28,14 +28,14 @@
 - [x] 2.8 25 模型矩阵固化为门禁 — 交付：`backend/scripts/online_models_matrix.py`；验收：实跑 23/25 且退出码非 0（正确报警），#222 修完目标 25/25。
 - [x] 2.9 并发负载与容量口径 — 交付：`backend/scripts/load_test.py`；验收：四档实测（5×5 / 10×5 / 10×10 / 20×10），记录于 `docs/想到什么取什么/integration_test/execution_records/2026-11-15-load-test.md`，20 并发 p95 688.9ms 未达标如实登记。
 
-## 3 · 验收测试
+## 3. 验收测试
 
 - [x] 3.1 验收用例与自动子集 — 交付：`backend/scripts/acceptance_scenarios.py` 抽取活规格 **137 条 Scenario** 并实跑 **10/10** 自动可判定子集；验收：`docs/想到什么取什么/integration_test/execution_records/2026-11-15-acceptance-checklist.md`。
 - [x] 3.2 验收用例逐条实际结果回填 — 交付：`docs/想到什么取什么/acceptance_test/acceptance_cases.md`（20 条，11 通过 / 9 不通过）、`model-accuracy-evidence.md`；验收：每条有实测依据或明确标注缺据。
 - [ ] 3.3 现场逐条判定与签字 — **未执行：124+ 条 Scenario 的现场演示与 A-01~A-20 编号取证需 neon 组织并签字，AI 不代签**。
 - [ ] 3.4 验收方案 / 报告签字 — 文档已成文（`docs/想到什么取什么/acceptance_test/acceptance_plan.md`、`acceptance_report.md`），待 neon 复核签字（AI-R5）。
 
-## 4 · 过程记录与缺陷
+## 4. 过程记录与缺陷
 
 - [x] 4.1 执行边界与未执行清单 — 交付：`docs/想到什么取什么/README.md`；验收：已执行与未执行分别标明，未执行项给出阻断原因与解除条件。
 - [x] 4.2 证据索引口径说明 — 交付：`docs/想到什么取什么/README.md` §2；验收：代码真源与文档目录分工写清，未执行项不写「通过」。

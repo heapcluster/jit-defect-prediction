@@ -1,5 +1,7 @@
 # 模型训练与交付
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 > Sprint 1 ｜ 对应飞书《工作周报》「模型线训练与交付」；看板同名列（迭代 Sprint 1）
 > 起草 2026-09-16 ｜ 起草人 蒋励 ｜ 关联契约：`docs/contracts/feature-columns.md`（契约二，冻结日期 2026-09-18）、`data-fields.md`（表三 `prediction`）、`api-format.md`
 >

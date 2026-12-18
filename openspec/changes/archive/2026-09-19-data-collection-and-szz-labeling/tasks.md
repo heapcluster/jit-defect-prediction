@@ -1,3 +1,12 @@
+# data-collection-and-szz-labeling — 任务清单
+
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[commit-collection](specs/commit-collection/spec.md)、[labeled-dataset](specs/labeled-dataset/spec.md)、[szz-labeling](specs/szz-labeling/spec.md)
+> 负责人：蒋励 ｜ 创建：2026-09-16
+> 关联需求：飞书周报 2026-09-11 任务 3、6（采集与打标）
+> 状态：已归档，原清单未单列验收结论
+
 ## 1. 仓库与版本固定
 
 - [x] 1.1 克隆 ActiveMQ 并固定到 `activemq-5.18.7`（只取该线），记录 `git rev-parse HEAD` 的完整哈希
@@ -82,12 +91,16 @@
 
 ---
 
-## 测试与验证（强制板块 · 2026-10-13 回溯补录）
+## 测试与验证
+
+> 2026-10-13 回溯补录。
 
 > 本节由 2026-10-13 课堂反馈后统一补录，**按实际已发生的验证写实**，未做的一律进 §5 缺口，不倒填。
 > 分层口径见 `docs/common/test-strategy.md`；模板见 `docs/common/openspec-task-template.md`。
 
-### 1. 单元测试（蒋励）
+### 1. 单元测试
+
+> 蒋励
 | 项 | 内容 |
 |---|---|
 | 覆盖对象 | SZZ 打标判据（`is_fix_commit`）、diff 解析（`parse_old_ranges`）、区间合并（`merge_ranges`）、blame 缓存键（`blame_cache_key`）；时间序切分（`split_index` / `sort_key` / `validate_split` / `parse_ts`） |
@@ -99,7 +112,9 @@
 
 > **2026-10-13 补齐说明**：本 change 归档时（Sprint 0）**没有单元测试**，验证方式是跑全链路 + 出示九份统计报告。2026-10-13 课堂反馈「缺少测试」后，由蒋励按「谁写代码谁写单测」补齐上述 51 条，只覆盖纯函数、不依赖 git 与仓库数据。
 
-### 2. 集成测试（数据线内部端到端）
+### 2. 集成测试
+
+> 数据线内部端到端
 | 项 | 内容 |
 |---|---|
 | 集成范围 | 01 抽取 → 02 SZZ 打标 → 03 特征 → 04 样本 → 05 切分 的产物衔接 |
@@ -108,7 +123,9 @@
 | 复现命令 | 按 `docs/model/data-pipeline.md` 的顺序执行 01→05，再比对 `data_model/reports/*.md` |
 | 关键断言 | 两套 SZZ（`szz` 标准行级 / `szz_lite` 文件级）差异**量化并出示**，不静默取其一；样本集行数、正负比例、时间序边界与报告一致 |
 
-### 3. 验收测试（交付时）
+### 3. 验收测试
+
+> 交付时
 | 项 | 内容 |
 |---|---|
 | 验收依据 | `specs/commit-collection/spec.md`、`specs/szz-labeling/spec.md`、`specs/labeled-dataset/spec.md` 的 SHALL/MUST 与 Scenario |
@@ -116,6 +133,7 @@
 | 证据归档 | `data_model/reports/`（含 `dataset_stats.md`） |
 
 ### 4. 非功能验证
+
 | 维度 | 是否触及 | 证据 |
 |---|---|---|
 | 性能 | 否 | 数据线为离线批处理，无在线性能要求 |
@@ -124,6 +142,7 @@
 | 易用 | 否 | —— |
 
 ### 5. 已知缺口与后续计划
+
 | 缺口 | 原因 | 归属 | 计划时间 |
 |---|---|---|---|
 | **无单元测试**（01–05 全部） | Sprint 0 以「跑通 + 出报告」为验收，未建测试 | 蒋励 | Sprint 2（优先补 SZZ 判据与特征口径两条） |

@@ -1,3 +1,7 @@
+# ci-quality-gate — 设计决策
+
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Context
 
 main 已有前端 lint/build 与后端 pytest，测试入口在其他分支上的状态不同。分支保护使用 ruleset，不使用经典 branch protection。

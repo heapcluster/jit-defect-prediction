@@ -1,16 +1,18 @@
 # ci-quality-gate — 任务清单
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 > 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[ci-quality-gate](specs/ci-quality-gate/spec.md)
 > 负责人：repo 苏哲勋 ｜ 创建：2026-10-16
 > 关联需求：无（工程化）
-> 状态：进行中
+> 状态：原记录为「进行中」
 
-> 历史核对：本清单记录 2026-10 的 #72/#92 实施过程；`infra/ci-validation.md` 与 `infra/ci.md` 已删除，当前流程以 [ci.yml](../../../.github/workflows/ci.yml) 和 [CI 范围选择器](../../../infra/ci_scope.py) 为准。原运行结果可从 [#92 Actions 记录](https://github.com/heapcluster/jit-defect-prediction/actions/runs/39958442585) 追溯，不能视为当前提交的 CI 结果。现行工作流已按目录选择测试，纯文档改动走轻量检查；旧“所有阶段每次必跑”的描述仅是历史。
+> 历史核对：本清单记录 2026-10 的 #72/#92 实施过程；`infra/ci-validation.md` 与 `infra/ci.md` 已删除，当前流程以 [ci.yml](../../../../.github/workflows/ci.yml) 和 [CI 范围选择器](../../../../.github/ci/ci_scope.py) 为准。原运行结果可从 [#92 Actions 记录](https://github.com/heapcluster/jit-defect-prediction/actions/runs/39958442585) 追溯，不能视为当前提交的 CI 结果。现行工作流已按目录选择测试，纯文档改动走轻量检查；旧“所有阶段每次必跑”的描述仅是历史。
 
 ## 1. 流水线与交付
 
-- [x] 1.1 顺序质量检查 — 交付 [ci.yml](../../../.github/workflows/ci.yml)，顺序配置 lint/test/build；首轮 lint 失败即 CI failure，后续跳过，历史运行见 [#92 Actions 记录](https://github.com/heapcluster/jit-defect-prediction/actions/runs/39958442585)。
-- [x] 1.2 防回退验证 — 交付 [静态约束测试](../../../infra/tests/test_ci_contract.py)，当时 8 条 unittest 通过，actionlint 无错误；当前结论需重跑。
+- [x] 1.1 顺序质量检查 — 交付 [ci.yml](../../../../.github/workflows/ci.yml)，顺序配置 lint/test/build；首轮 lint 失败即 CI failure，后续跳过，历史运行见 [#92 Actions 记录](https://github.com/heapcluster/jit-defect-prediction/actions/runs/39958442585)。
+- [x] 1.2 防回退验证 — 交付静态约束测试，见[现存文件](../../../../.github/ci/tests/test_ci_contract.py)，当时 8 条 unittest 通过，actionlint 无错误；当前结论需重跑。
 - [x] 1.3 跨线交付 — 向 backend/frontend/model 三线交付 PR #72 的 `CI` 日志，失败定位到阶段；历史运行见 [#92 Actions 记录](https://github.com/heapcluster/jit-defect-prediction/actions/runs/39958442585)，不代修业务代码。
 - [x] 1.4 模型线 lint 清理 — 对 `data_model/` 存量规则逐项修复，不新增忽略项；本地 `ruff check backend data_model infra` 为 0，`python -m pytest data_model/tests infra/tests -q` 全绿（1 条既有 skip）；[#92 run 39958442585](https://github.com/heapcluster/jit-defect-prediction/actions/runs/39958442585) 完整 CI success。
 
@@ -19,14 +21,14 @@
 - [x] 2.1 创建独立 PR 并观察首次运行 — PR #72 与失败原因见 [PR 记录](https://github.com/heapcluster/jit-defect-prediction/pull/72)，未称首跑全绿。
 - [ ] 2.2 复核 main 当前必需检查配置 — 此项原计划已过时；须读取当前 ruleset 与最新 main CI 运行记录，再记录证据并决定是否勾选。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 
 | 项 | 内容 |
 |---|---|
 | 覆盖对象 | CI job 名称、阶段顺序、失败不忽略、触发、安全、action SHA、已存在测试入口 |
-| 测试文件 | [infra/tests/test_ci_contract.py](../../../infra/tests/test_ci_contract.py) |
+| 测试文件 | [现存 CI 契约测试](../../../../.github/ci/tests/test_ci_contract.py) |
 | 命令 | 仓库根执行 `python -m unittest discover -s infra/tests -p 'test_*.py' -v` |
 | 正向 / 边界 | 单 job + lint→test→build；禁止 continue-on-error/忽略失败，后端套件无条件执行 |
 | 用例数与结果 | 当时 8/8 passed；actionlint exit 0；当前结果未重跑 |
@@ -57,7 +59,7 @@
 | 性能 | 是 | 前端 npm 缓存、完整 conda 环境与 60 分钟超时；实际耗时待新 run 验证，不伪造提速数据 |
 | 安全 | 是 | 上述 unittest 曾检查只读权限、无业务 secrets、禁持久凭据与 action SHA；现行需重跑 |
 | 可靠 | 是 | unittest + 首轮真实失败传播；中止/未上报应由必需检查阻断 |
-| 易用 | 是 | `gh pr checks <PR>` 可定位阶段；当前检查范围见 [CI 范围选择器](../../../infra/ci_scope.py) |
+| 易用 | 是 | `gh pr checks <PR>` 可定位阶段；当前检查范围见 [CI 范围选择器](../../../../.github/ci/ci_scope.py) |
 
 ### 5. 已知缺口与后续计划
 

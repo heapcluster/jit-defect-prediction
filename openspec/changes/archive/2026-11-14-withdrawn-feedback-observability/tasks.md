@@ -1,9 +1,11 @@
 # feedback-observability — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/feedback/spec.md`、`specs/observability/spec.md`、`specs/query-api/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[feedback](specs/feedback/spec.md)、[observability](specs/observability/spec.md)、[query-api](specs/query-api/spec.md)
 > 负责人：backend 吕建江 ｜ 创建：2026-10-27
 > 关联需求：未登记编号（见 proposal.md，待负责人补关联）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 ## 1. 解释因子中文名集中（query-api）
 
@@ -35,7 +37,7 @@
 - [x] 5.2 新增 `tests/test_feedback_api.py`（标记 / 撤销 / 404 / 参数非法）与 `tests/test_health_api.py`（ok / degraded / 无模型）— `backend/tests/`
 - [x] 5.3 `docs/api/README.md` 登记两个新端点 — `docs/api/README.md`
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

@@ -1,5 +1,7 @@
 # 设计决策（pr-review-automation-prototype）
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## D1 默认只读
 
 - 决策：工作流使用 `pull_request_target`，只检出目标分支，令 `GITHUB_TOKEN` 仅有读取内容、PR 与检查状态的权限。

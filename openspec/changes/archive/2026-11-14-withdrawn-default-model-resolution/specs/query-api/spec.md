@@ -1,3 +1,5 @@
+# query-api — 规格增量（已撤回，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## MODIFIED Requirements
 
 ### Requirement: 风险列表查询
@@ -28,6 +30,7 @@
 
 - **WHEN** 以 `end_time=2026-08-03T08:59:59` 调用
 - **THEN** 当天 09:00 的提交 MUST NOT 被包含（时间分量不被「收尾」规则改写）
+
 #### Scenario: 历史高版本模型已卸载（边界场景）
 
 - **WHEN** `prediction` 表存在某个未加载模型的历史行，且其 `version_key` 高于全部已加载模型

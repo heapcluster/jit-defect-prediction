@@ -1,5 +1,7 @@
 # 移除离线 CSV 灌库口径，把 db-schema 活规格与活文档对齐到当前实现
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 2026-10-25 裁定**彻底移除离线 CSV 灌库**（`backend/app/ingest.py` 与 `tests/test_ingest.py` 已删，数据入口统一为实时同步 `POST /api/sync` / `POST /api/sync-prs`）。但三处**活规格**与若干**活文档**仍停留在旧口径，导致：

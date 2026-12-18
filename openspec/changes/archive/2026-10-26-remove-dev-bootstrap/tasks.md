@@ -1,8 +1,11 @@
 # remove-dev-bootstrap — 任务清单
 
-> 提案：`proposal.md` ｜ 规格：`specs/db-schema/spec.md`
-> 负责人：backend（owner 口径落地）｜ 创建：2026-10-26 ｜ 状态：已实现并归档
-> 用户故事：无（口径收紧：空库一律按需现算，杜绝提前灌库）
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[db-schema](specs/db-schema/spec.md)
+> 负责人：backend（owner 口径落地） ｜ 创建：2026-10-26
+> 关联需求：无（口径收紧：空库一律按需现算，杜绝提前灌库）
+> 状态：原记录为「已实现并归档」
 
 ## 1. 规格 delta
 
@@ -26,7 +29,7 @@
 - [x] 4.2 `docs/backend/mysql-setup.md`：撤 §4.4 初始化脚本，改为「空库 → 界面同步」说明
 - [x] 4.3 `docs/common/local-runbook.md`：撤 bootstrap 行
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

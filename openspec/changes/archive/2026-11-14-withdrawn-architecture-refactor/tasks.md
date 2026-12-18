@@ -1,9 +1,11 @@
 # architecture-refactor — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：无（纯重构）
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：无（纯重构）
 > 负责人：backend 吕建江 ｜ 创建：2026-10-27
 > 关联需求：无（纯重构）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 ## 1. 共享工具模块
 
@@ -30,7 +32,7 @@
 - [x] 4.1 `test_health_api.py`：monkeypatch 目标改为 `app.services.health.SessionLocal` — `backend/tests/test_health_api.py`
 - [x] 4.2 `test_commits_api.py`：「查看过滤不触发预测」改为断言 `prediction` 行数不变 — `backend/tests/test_commits_api.py`
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

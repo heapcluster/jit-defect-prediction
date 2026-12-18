@@ -1,9 +1,11 @@
 # realtime-pr-prediction — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/predict-api/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[predict-api](specs/predict-api/spec.md)
 > 负责人：backend 吕建江 ｜ 创建：2026-10-26
 > 关联需求：无（PR 预测能力）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 ## 1. 后端 PR 实时预测能力
 
@@ -31,7 +33,7 @@
 - [ ] 4.2 定时器与同步频率配置化
 - [ ] 4.3 前端 PR 页面接 GET /api/prs 全量字段与「同步最新 PR」按钮（已在飞，随前端线 PR 合入）
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

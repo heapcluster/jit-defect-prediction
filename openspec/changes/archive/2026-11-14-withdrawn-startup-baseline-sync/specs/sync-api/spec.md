@@ -1,3 +1,5 @@
+# sync-api — 规格增量（已撤回，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 启动自动同步（首启分级）

@@ -1,3 +1,5 @@
+# observability — 规格增量（已撤回，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 健康检查与运行状态

@@ -1,6 +1,6 @@
 # test-set-eval-figures — 测试集评估图集
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 ## Why
 

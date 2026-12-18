@@ -1,5 +1,7 @@
 # contract-completion — 设计说明
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## 图集读取模型
 
 - `model_figure` 主键保持 `(job_id, model_name, figure_type)`。

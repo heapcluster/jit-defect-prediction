@@ -1,4 +1,11 @@
-# 模型训练与交付 — 任务清单
+# model-training-and-delivery — 任务清单
+
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[feature-extraction](specs/feature-extraction/spec.md)、[model-delivery](specs/model-delivery/spec.md)、[model-training](specs/model-training/spec.md)
+> 负责人：蒋励 ｜ 创建：2026-09-16
+> 关联需求：飞书周报「模型线训练与交付」
+> 状态：已归档，原清单未单列验收结论
 
 > 骨架版：按 spec-driven 依赖序生成，任务粒度以「可跑通、有证据」为准。
 > 每组任务的验证方式写在该任务行内；跨线交付在任务行尾标注「交付给：后端线」。
@@ -105,12 +112,16 @@
 
 ---
 
-## 测试与验证（强制板块 · 2026-10-13 回溯补录）
+## 测试与验证
+
+> 2026-10-13 回溯补录。
 
 > 本节由 2026-10-13 课堂反馈后统一补录，**按实际已发生的验证写实**，未做的一律进 §5 缺口，不倒填。
 > 分层口径见 `docs/common/test-strategy.md`；模板见 `docs/common/openspec-task-template.md`。
 
-### 1. 单元测试（蒋励）
+### 1. 单元测试
+
+> 蒋励
 | 项 | 内容 |
 |---|---|
 | 覆盖对象 | 特征计算（03）、时间序切分（05）、训练（06）、全量预测（07）、模型加载契约 |
@@ -121,6 +132,7 @@
 | 异常 / 边界用例 | `feature_order.txt` 与契约 14 项顺序一致性断言；列数不符即失败 |
 
 ### 2. 集成测试
+
 | 项 | 内容 |
 |---|---|
 | 集成范围 | 样本集 → 训练 → `.pkl` 交付 → 后端 `model_registry` 加载 → `/api/predict` 推理 |
@@ -129,7 +141,9 @@
 | 复现命令 | `cd backend && python -m pytest tests/test_model_registry.py -q` |
 | 关键断言 | `joblib.load` 可加载、特征数自检不符时跳过、`explain()` 残差归零 |
 
-### 3. 验收测试（交付时）
+### 3. 验收测试
+
+> 交付时
 | 项 | 内容 |
 |---|---|
 | 验收依据 | `specs/model-training/spec.md`、`specs/feature-extraction/spec.md`、`specs/model-delivery/spec.md` 的 SHALL/MUST 与 Scenario |
@@ -137,6 +151,7 @@
 | 证据归档 | `data_model/reports/model_matrix.md`（8 模型 × 两类指标）、`calibration_threshold.md`（阈值与重排） |
 
 ### 4. 非功能验证
+
 | 维度 | 是否触及 | 证据 |
 |---|---|---|
 | 性能 | 否 | 模型侧性能由后端接口实测（见 backend change 的非功能表） |
@@ -145,6 +160,7 @@
 | 易用 | 否 | —— |
 
 ### 5. 已知缺口与后续计划
+
 | 缺口 | 原因 | 归属 | 计划时间 |
 |---|---|---|---|
 | 训练/预测脚本无单元测试（06/07/08/09） | 当时以指标报告为验收 | 蒋励 | Sprint 2 |

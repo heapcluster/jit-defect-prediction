@@ -1,4 +1,6 @@
-# 撤回说明
+# startup-baseline-sync — 撤回说明
+
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。
 
 状态：**已撤回，未按本 change 的 delta 合并到活规格**。原 proposal、design、tasks 和 specs 保留为历史记录；旧勾选与证据仅反映当时的实施，不能作为当前验收结论。
 
