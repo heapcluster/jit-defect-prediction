@@ -77,6 +77,14 @@ def check_change(folder: Path, index: set[Path], errors: list[str]) -> None:
             errors.append(f"{folder.name}: missing {name}")
             return
     meta = (folder / ".openspec.yaml").read_text(encoding="utf-8").splitlines()
+    if archived:
+        try:
+            archive_date = folder.name[:10]
+            date.fromisoformat(archive_date)
+            if folder.name[10:11] != "-" or f"archived: {archive_date}" not in meta:
+                raise ValueError
+        except ValueError:
+            errors.append(f"{folder.name}: archive date must match directory name and metadata")
     specs = set(folder.glob("specs/*/spec.md"))
     tasks = (folder / "tasks.md").read_text(encoding="utf-8")
     fields = tasks.splitlines()[4:8]
@@ -120,6 +128,8 @@ def main() -> int:
     old_specs = sorted((OPEN_SPEC / "specs").glob("*/spec.md"))
     old_drafts = sorted(path for path in CHANGES.iterdir() if path.is_dir() and path.name != "archive")
     archived = sorted(path for path in (CHANGES / "archive").iterdir() if path.is_dir())
+    for folder in old_drafts:
+        errors.append(f"{folder.name}: historical change must be under changes/archive")
 
     change_index = CHANGES / "index.md"
     index = set()
