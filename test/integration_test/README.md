@@ -54,7 +54,7 @@ python -m pytest -c test/integration_test/pytest.ini test/integration_test
 
 | 路径 | 内容 |
 |---|---|
-| `cases/` | 测试代码，按模块拆开 |
+| `scripts/` | 测试代码，按模块拆开 |
 | `conftest.py` | 公共夹具：临时库、假 Git、HTTP 客户端 |
 | `pytest.ini` | pytest 配置 |
 | `postman/api_collection.json` | Postman 接口集，56 条请求，每条都写了来源 |
