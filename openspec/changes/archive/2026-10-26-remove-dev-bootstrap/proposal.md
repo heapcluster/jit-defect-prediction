@@ -15,6 +15,10 @@ owner 裁定：**不允许提前灌库**。2026-10-26 短暂存在的 `infra/boo
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
 ### Modified Capabilities
 
 - `db-schema`: 数据入口口径收紧回「只有实时同步」，空库首启行为写进规格。

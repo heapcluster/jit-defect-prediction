@@ -34,6 +34,18 @@
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
+### Modified Capabilities
+
+- [commit-collection](specs/commit-collection/spec.md)
+- [feature-extraction](specs/feature-extraction/spec.md)
+- [labeled-dataset](specs/labeled-dataset/spec.md)
+- [model-coverage](specs/model-coverage/spec.md)
+- [model-training](specs/model-training/spec.md)
+
 涉及的规格增量见 [commit-collection](specs/commit-collection/spec.md)、[feature-extraction](specs/feature-extraction/spec.md)、[labeled-dataset](specs/labeled-dataset/spec.md)、[model-coverage](specs/model-coverage/spec.md)、[model-training](specs/model-training/spec.md)。
 
 ## Impact

@@ -19,6 +19,14 @@
 
 ## Capabilities
 
+### New Capabilities
+
+- [environment](specs/environment/spec.md)
+
+### Modified Capabilities
+
+无。
+
 涉及的规格增量见 [environment](specs/environment/spec.md)。
 
 ## Impact
