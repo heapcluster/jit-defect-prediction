@@ -15,6 +15,10 @@
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
 ### Modified Capabilities
 
 - `commit-collection`: 明确 Camel 固定源和仓库字段值。

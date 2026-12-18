@@ -27,6 +27,10 @@
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
 ### Modified Capabilities
 
 - `db-schema`：数据入口口径不变（实时同步唯一），新增「开发初始化脚本」的例外边界。

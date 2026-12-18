@@ -27,6 +27,14 @@
 
 ## Capabilities
 
+### New Capabilities
+
+- [test-evidence](specs/test-evidence/spec.md)
+
+### Modified Capabilities
+
+无。
+
 - `test-evidence`（新增）：测试清单来源、执行记录与执行边界的记录规则。
 - 关联但本轮不改动：`nfr-evidence`（非功能脚本缺失，另立 change 处理）、`query-api` / `predict-api` / `ui`（偏差项待裁定）。
 
