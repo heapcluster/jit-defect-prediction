@@ -1,5 +1,7 @@
 # 启动即基线同步与实时可见
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 空库首启是体验痛点：当前启动同步默认关闭、无进度可见、前端靠手动按钮触发，且 PR 主视图直接展示原始概率，审 PR 的人看不懂；同时 commit 主链路只落默认模型一行、与 PR 链路落全部模型不对称，导致"切换模型"在 commit 视图残疾。
@@ -23,7 +25,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `sync-api`：启动自动同步（首启分级）、同步状态查询、同步进度 SSE 推送、补齐到最新（catchup）。
 

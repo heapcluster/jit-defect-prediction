@@ -1,9 +1,11 @@
 # backend-mysql-schema-sql — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/db-schema/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[db-schema](specs/db-schema/spec.md)
 > 负责人：backend 吕建江 ｜ 创建：2026-10-23
 > 关联需求：无（工程化）；SQL客户端四表初始化交付，infra/schema.sql由用户明确交给后端
-> 状态：进行中（5/8；SQL与静态验证完成，PR #100已创建，MySQL未执行）
+> 状态：原记录为「进行中（5/8；SQL与静态验证完成，PR #100已创建，MySQL未执行）」
 
 ## 1. SQL 与使用入口
 
@@ -22,7 +24,7 @@
 - [ ] 3.2 另一个隔离空库运行 `app.db init`，逐项对比两库元数据并分别跑 `_assert_indexes` — 交付物：列、主键、唯一约束、普通索引的对照结果。
 - [ ] 3.3 测试唯一键拒重、错误schema索引自检失败且业务数据不被重复执行修改 — 交付给 backend 吕建江；完成后补验收记录，再判断归档条件。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 2026-10-23 已完成 SQL、README 与静态测试，以下仅记录真实离线结果。Python环境以 `data_model/environment.yml` 为准；MySQL目标库和授权在实际执行前确认，未来命令不能直接用于共享联调库。今天未连接MySQL；现有SQLite回归不作为MySQL DDL执行证据。
 
@@ -94,4 +96,4 @@
 
 警告如实保留：target为FastAPI/Starlette TestClient使用httpx的弃用提示；全量另有matplotlib调用pyparsing的弃用提示，共15条。本次未通过新增依赖或修改配置消除它们。
 
-设计偏离：无。上述离线测量时完成1.1/1.2/2.1/2.2，之后主助手独立复跑联合测试得28 passed（0.14s），复核代码并创建PR #100，现2.3也已完成。第3节MySQL操作仍待后续：未创建数据库、修改权限、建表或灌入数据；SQLite仅运行回归。旧`openspec/changes/env-single-source/evidence/env-create-verify-log.txt`原有换行dirty未处理，前后`git hash-object`均为`d2ef8bbb9c2fb42933c0249be97ade55d5dee8cc`。
+设计偏离：无。上述离线测量时完成1.1/1.2/2.1/2.2，之后主助手独立复跑联合测试得28 passed（0.14s），复核代码并创建PR #100，现2.3也已完成。第3节MySQL操作仍待后续：未创建数据库、修改权限、建表或灌入数据；SQLite仅运行回归。旧[环境验证日志](../2026-10-23-env-single-source/evidence/env-create-verify-log.txt)原有换行dirty未处理，前后`git hash-object`均为`d2ef8bbb9c2fb42933c0249be97ade55d5dee8cc`。

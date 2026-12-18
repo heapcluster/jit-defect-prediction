@@ -1,5 +1,7 @@
 # PR 自动审阅原型
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 > 工程化线 ｜ 起草 2026-10-23 ｜ 起草人 苏哲勋
 
 ## Why
@@ -14,11 +16,11 @@ PR 量增多后，审阅人需要重复核对差异完整性、CI 状态与上�
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `pr-review-automation`：只读预审与离线模型决策约束，详见 `specs/pr-review-automation/spec.md`。
 
-## Impact（影响与边界）
+## Impact
 
 | 项 | 内容 |
 |---|---|

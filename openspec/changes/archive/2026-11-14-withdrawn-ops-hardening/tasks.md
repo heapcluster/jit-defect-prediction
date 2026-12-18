@@ -1,9 +1,11 @@
 # ops-hardening — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/ops/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[ops](specs/ops/spec.md)
 > 负责人：backend 吕建江 ｜ 创建：2026-10-27
 > 关联需求：无（工程化）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 ## 1. 运行时配置
 
@@ -33,7 +35,7 @@
 - [x] 5.4 新增 `tests/test_webhook_api.py`（未配置 / 错签 / 缺签 / ping / push / PR / 无关动作）— `backend/tests/test_webhook_api.py`
 - [x] 5.5 `docs/api/README.md` 登记 §17~§20 与 §四安全行 — `docs/api/README.md`
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

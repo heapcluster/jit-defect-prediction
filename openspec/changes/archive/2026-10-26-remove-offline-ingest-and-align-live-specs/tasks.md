@@ -1,9 +1,13 @@
 # remove-offline-ingest-and-align-live-specs — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无 `design.md`（本 change 只改规格与文档，不含技术选型） ｜ 规格：`specs/db-schema/spec.md`
-> 负责人：repo（文档与契约线；PR 把关：苏哲勋）｜ 创建：2026-10-26 ｜ 状态：进行中（规格 delta 与活文档已改，待 PR 合入后归档）
-> 用户故事：无（工程化：把活规格与活文档对齐到已落地的实现）
-> 统一格式见 `docs/common/openspec-task-template.md`；**本文件末的「测试与验证」为强制板块，缺失视为提案不完整。**
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[db-schema](specs/db-schema/spec.md)
+> 负责人：repo（文档与契约线；PR 把关：苏哲勋） ｜ 创建：2026-10-26
+> 关联需求：无（工程化：把活规格与活文档对齐到已落地的实现）
+> 状态：原记录为「进行中（规格 delta 与活文档已改，待 PR 合入后归档）」
+
+> 设计说明（本 change 只改规格与文档，不含技术选型）
 
 ## 1. 规格 delta（`openspec/changes/<change>/specs/`）
 
@@ -48,13 +52,15 @@
 - [x] 5.2 归档后自验：`openspec validate --specs --strict --no-interactive` + `python infra/check_spec_references.py links` / `deltas` 全通过
 - [x] 5.3 归档后活规格的两处**指针**同步（openspec delta 只覆盖 Requirement，不含 Purpose 与正文里的契约版本号）：Purpose 的「建库与灌入」改为「建库与实时同步入库」；「建表字段逐字对齐契约」正文里的契约版本号 `v1.5` 改为 `v1.6`（字段定义未变）
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/common/test-strategy.md`：**单元测试**由写代码的人自己做、
 > **集成测试**在大版本合并后做、**验收测试**在交付时做，非功能验证并行。
 > 铁律：**勾了 tasks ≠ 功能合格，必须有可复现的运行证据。**
 
-### 1. 单元测试（本 change 新增/改动代码的作者负责）
+### 1. 单元测试
+
+> 本 change 新增/改动代码的作者负责
 
 | 项 | 内容 |
 |---|---|
@@ -65,7 +71,9 @@
 | 正向用例 | `python infra/check_spec_references.py links` → `links: passed`（活文档与活规格里的仓内链接全部可解析） |
 | 异常 / 边界用例 | `python infra/check_spec_references.py deltas` → `deltas: passed`（无两个 change 同时 MODIFIED 同一 Requirement 标题）；`npx @fission-ai/openspec@1.11.0 validate --specs --strict --no-interactive` → 通过（归档后的活规格结构与 Requirement 数量合规） |
 
-### 2. 集成测试（大版本合并后，由负责合入的一条线组织）
+### 2. 集成测试
+
+> 大版本合并后，由负责合入的一条线组织
 
 | 项 | 内容 |
 |---|---|
@@ -75,7 +83,9 @@
 | 复现命令 | `python -m pytest backend -q` ；`python -m pytest data_model -q` |
 | 关键断言 | 规格 delta 与实现一致：`db-schema` 的幂等键与失败隔离口径对得上 `backend/app/api/sync.py`（逐条 `skipped` 不中断整批）；「特征行缺失」场景对得上 `backend/app/api/predict.py` 的现算失败路径；「一条命令建库」对得上 `backend/app/db.py` 的四表建表命令 |
 
-### 3. 验收测试（交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走）
+### 3. 验收测试
+
+> 交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走
 
 | 项 | 内容 |
 |---|---|
@@ -84,7 +94,9 @@
 | 复现命令 / 步骤 | ① `npx @fission-ai/openspec@1.11.0 validate --specs --strict --no-interactive`；② `python infra/check_spec_references.py links`；③ `python infra/check_spec_references.py deltas`；④ 全仓检索活文档与活规格无 `app.ingest` / `--ingest` 残留（仅存于历史证据档与归档 change，已加说明） |
 | 证据归档 | 归档件 `openspec/changes/archive/2026-10-26-remove-offline-ingest-and-align-live-specs/`（proposal / tasks / `db-schema` delta）；活规格 `openspec/specs/db-schema/spec.md` |
 
-### 4. 非功能验证（本 change 触及则必填，否则写「本 change 不触及」）
+### 4. 非功能验证
+
+> 本 change 触及则必填，否则写「本 change 不触及」
 
 | 维度 | 是否触及 | 证据 |
 |---|---|---|

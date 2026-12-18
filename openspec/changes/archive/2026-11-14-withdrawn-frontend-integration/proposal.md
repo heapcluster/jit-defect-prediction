@@ -1,5 +1,7 @@
 # 前端三页面实现与联调
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 > Sprint 1 ｜ 对应飞书《工作周报》任务 F2/F3/F4（建 change 提案 + 三页面实现 + 前后端联调）
 > 起稿 2026-10-09 ｜ 起稿人 刘帅华 ｜ 关联契约：`docs/web_page/README.md`、`docs/api/README.md`
 

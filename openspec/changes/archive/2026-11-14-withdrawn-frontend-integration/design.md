@@ -1,5 +1,7 @@
 # frontend-integration — 设计要点
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Context
 
 脚手架已合入 `main`（PR #33），但三个页面仍是 `el-empty` 骨架。前端线需要在 Sprint 1 实现风险列表 / 提交详情 / 趋势看板三页面并对接后端接口，打通「界面到数据层」的完整流程。字段口径以 `docs/web_page/README.md`（v1.4 已裁定）为唯一依据。

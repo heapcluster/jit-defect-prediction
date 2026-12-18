@@ -1,11 +1,11 @@
 # on-demand-commit-prediction — 任务清单
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/predict-api/spec.md`、`specs/query-api/spec.md`
-> 负责人：backend 吕建江（PO 苏哲勋联调把关）｜ 创建：2026-10-23
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[predict-api](specs/predict-api/spec.md)、[query-api](specs/query-api/spec.md)
+> 负责人：backend 吕建江（PO 苏哲勋联调把关） ｜ 创建：2026-10-23
 > 关联需求：新提交现算 14 维特征并通过已加载模型在线预测
-> 当时状态：进行中（合成联调通过，真实环境待验收）
+> 状态：原记录为「进行中（合成联调通过，真实环境待验收）」
 
 ## 1. 接口接入
 
@@ -18,7 +18,7 @@
 - [ ] 2.1 模型线蒋励向 backend 吕建江交付可访问的 Camel Git 副本、expert 在线权重与 `data_model/pipelines/expert/models/feature_order.txt`；后端按 `docs/api/predict.md` 对新 hash 完成真实 HTTP 演示并提供可打开的测试证据。权重和 Git 副本不入库，本条未交付前保持未勾选。
 - [ ] 2.2 以真实 Camel 新提交和已加载模型分别测量启动、首次请求及 100 次调用的 p95 — 结果写入实际测试报告并给出可打开路径；未达性能目标时如实记录，不静默降级。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

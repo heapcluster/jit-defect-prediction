@@ -1,5 +1,7 @@
 # 反馈闭环与可观测性
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 当前系统是一条「单向」链路：抽取提交 → 现算特征 → 预测 → 前端展示。它缺了工业级 JIT 系统最重要的两环：
@@ -25,7 +27,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `feedback`：提交缺陷标签的人工确认（写入 / 读取 / 撤销）与按标签过滤，形成「预测 → 确认 → 回流」的最小闭环。
 - `observability`：健康检查与运行状态可见（`GET /api/health`）。

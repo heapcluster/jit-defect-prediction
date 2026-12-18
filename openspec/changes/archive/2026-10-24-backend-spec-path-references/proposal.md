@@ -1,5 +1,7 @@
 # Proposal: backend-spec-path-references
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 PR #55 把三条契约重组进四线目录后，`docs/contracts/` 已不存在，但**后端线现行规格仍有 5 处指向已删目录**：`openspec/specs/query-api/spec.md` 3 处（错误码来源 `docs/contracts/api-format.md` 1.4 ×2、详情特征键名 `docs/contracts/feature-columns.md` ×1）、`openspec/specs/db-schema/spec.md` 2 处（建表依据 `docs/contracts/data-fields.md` 1.4、特征列名 `docs/contracts/feature-columns.md` §2/§3）。任何人照 `AGENTS.md` 硬红线打开现行规格找契约，都会扑空 —— 规格自己在违反「唯一来源」。这是看板行 18「openspec/specs 与 archive 中旧路径修订」的**后端线部分**；模型线部分蒋励已立 change `path-references-alignment`（同主题、不同文件集，互不重叠）。

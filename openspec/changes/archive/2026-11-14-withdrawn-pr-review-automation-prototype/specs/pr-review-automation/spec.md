@@ -1,4 +1,4 @@
-# PR 自动审阅原型规格
+# pr-review-automation — 规格增量（已撤回，现行口径见[文档索引](../../../../../../docs/index.md)）
 
 ## ADDED Requirements
 

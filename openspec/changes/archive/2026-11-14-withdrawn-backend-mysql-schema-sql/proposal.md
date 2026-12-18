@@ -1,3 +1,7 @@
+# backend-mysql-schema-sql — 变更提案
+
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 现有 `python -m app.db init` 依赖 Python 环境；本次交付另要求通过 mysql 客户端直接建立四张表，而仓库尚无 `infra/schema.sql`。从同一份 SQLAlchemy 元数据生成 SQL，避免维护两套字段和索引定义。

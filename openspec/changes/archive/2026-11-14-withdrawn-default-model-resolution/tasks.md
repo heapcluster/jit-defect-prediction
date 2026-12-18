@@ -1,9 +1,11 @@
 # default-model-resolution — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/predict-api/spec.md`、`specs/query-api/spec.md`
-> 负责人：backend 吕建江｜ 创建：2026-10-28
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[predict-api](specs/predict-api/spec.md)、[query-api](specs/query-api/spec.md)
+> 负责人：backend 吕建江 ｜ 创建：2026-10-28
 > 关联需求：无（工程化：默认模型口径收口 + 同步判据修正）
-> 状态：待重写/撤销（现行五表已删除 `runtime_setting`；以下勾选仅表示当时分支完成，不代表可按现行规格归档）
+> 状态：原记录为「待重写/撤销（现行五表已删除 `runtime_setting`；以下勾选仅表示当时分支完成，不代表可按现行规格归档）」
 
 > 历史证据提示：`infra/check_spec_references.py` 已删除；2.5 的通过结果仅属于当时提交。当前须重新执行 `openspec validate default-model-resolution --strict`、`openspec validate --specs --strict`，并人工核对与 `on-demand-commit-prediction` 的语义冲突。
 
@@ -34,13 +36,15 @@
 - [ ] 4.2 评审：sober-hub（格式与 openspec 把关）、jolly326（冠军降级口径拍板，见 design「Open Questions」）
 - [ ] 4.3 合入后按 `openspec` 流程归档本 change（归档时须把 `on-demand-commit-prediction` 里「在线预测入口」的旧缺省模型句一并对齐）
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/common/test-assessment-guide.md`：**单元测试**由写代码的人自己做、
 > **集成测试**在大版本合并后做、**验收测试**在交付时做，非功能验证并行。
 > 铁律：**勾了 tasks ≠ 功能合格，必须有可复现的运行证据。**
 
-### 1. 单元测试（本 change 新增/改动代码的作者负责）
+### 1. 单元测试
+
+> 本 change 新增/改动代码的作者负责
 
 | 项 | 内容 |
 |---|---|
@@ -51,7 +55,9 @@
 | 正向用例 | 冠军 `fixture_v2` 有行 → `resolve` 返回 `fixture_v2`，列表与缺省 predict 同名同分 |
 | 异常 / 边界用例 | 库中只有未加载的 `xgb_v1` 历史行、注册表为 `fixture_v1/v2` → 缺省 predict 不得 40001，须用注册表冠军；注册表清空 → 50000 且 message 为 `internal error` |
 
-### 2. 集成测试（大版本合并后，由负责合入的一条线组织）
+### 2. 集成测试
+
+> 大版本合并后，由负责合入的一条线组织
 
 | 项 | 内容 |
 |---|---|
@@ -61,7 +67,9 @@
 | 复现命令 | `cd backend && python -m pytest -q`（前置：`infra/setup_mysql.py` 建好 `jit_test`） |
 | 关键断言 | 同一提交在列表/详情/predict 三处 `model_name` 与 `risk_score` 一致；`(commit_hash, model_name)` 幂等单行；错误码只用 0/40001/40100/40400/50000 |
 
-### 3. 验收测试（交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走）
+### 3. 验收测试
+
+> 交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走
 
 | 项 | 内容 |
 |---|---|
@@ -70,7 +78,9 @@
 | 复现命令 / 步骤 | `cd backend && python -m pytest tests/test_champion_single_source.py tests/test_champion_model.py -q` |
 | 证据归档 | 本机全量日志 `D:\TeamWork\Temp\pr186-full2.log`（344 passed）；**待补**：合入后把 CI 运行链接写回本行 |
 
-### 4. 非功能验证（本 change 触及则必填，否则写「本 change 不触及」）
+### 4. 非功能验证
+
+> 本 change 触及则必填，否则写「本 change 不触及」
 
 | 维度 | 是否触及 | 证据 |
 |---|---|---|

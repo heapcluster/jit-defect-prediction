@@ -1,6 +1,6 @@
 # 单条提交特征抽取
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 ## Why
 
@@ -14,7 +14,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `single-commit-features`: 对 HEAD 可达的非合并提交按既有 v1 契约计算 14 项特征。
 

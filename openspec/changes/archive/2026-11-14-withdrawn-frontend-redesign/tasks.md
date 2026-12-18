@@ -1,9 +1,11 @@
 # frontend-redesign — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/ui/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[ui](specs/ui/spec.md)
 > 负责人：frontend 刘帅华 ｜ 创建：2026-10-27
 > 关联需求：无（界面优化）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 ## 1. 共享组件
 
@@ -28,7 +30,7 @@
 - [x] 3.1 `api/index.js` 补 `getQuality` / `getQualityDataset` / `postCalibrate` / `getConfig` / `putConfig` — `frontend/src/api/index.js`
 - [x] 3.2 `router/index.js` 注册 `/quality` — `frontend/src/router/index.js`
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

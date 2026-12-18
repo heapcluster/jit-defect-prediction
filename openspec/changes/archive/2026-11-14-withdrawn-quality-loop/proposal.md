@@ -1,5 +1,7 @@
 # 预测质量度量与标签回流闭环
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 `feedback-observability` 打通了「人工标记」这一环，但闭环是断的：
@@ -25,7 +27,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `quality`：预测质量度量、标签回流样本导出、阈值校准。
 

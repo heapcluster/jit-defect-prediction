@@ -1,5 +1,7 @@
 # Proposal: backend-time-range-semantics
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 Issue #61（P1）：风险列表与趋势接口的时间范围筛选**每次丢结束日当天**——前端 `el-date-picker` 送纯日期串 `2026-07-26`，后端 `_parse_time` 解析为当天 `00:00:00`，查询 `committed_at <= end` 闭区间，三者相乘把结束日整天（除整点）排除；趋势周下钻每周丢 1/7、与看板 `commit_count` 对不上，10/23 端到端演示会露。根因是契约三（现 `docs/backend/api-spec.md`）从未定义区间语义（闭/开、纯日期串如何解释），单修代码不补契约，下次还踩。

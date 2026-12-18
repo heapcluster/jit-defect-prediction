@@ -1,5 +1,7 @@
 # 环境依赖收敛为单一权威文件（environment.yml 归位 data_model/）
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 > Sprint 2 ｜ 起草 2026-10-21 ｜ 起草人 蒋励（模型线负责人）
 > 关联：`data_model/environment.yml`、各线 README、`docs/common/dev-handbook.md`
 
@@ -15,7 +17,11 @@
 4. `environment.yml` 去 `prefix`、去 win-64 专属 build（跨平台）。
 5. 同步更新所有活文档的安装命令与路径引用。
 
-## 影响与边界
+## Capabilities
+
+涉及的规格增量见 [environment](specs/environment/spec.md)。
+
+## Impact
 
 | 项 | 内容 |
 |---|---|

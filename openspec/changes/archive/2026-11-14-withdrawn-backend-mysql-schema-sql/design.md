@@ -1,3 +1,7 @@
+# backend-mysql-schema-sql — 设计决策
+
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Context
 
 基线为 main `eea910e`。`Base.metadata.create_all()` 已被 `app.db.init_db()` 使用；`INDEX_ASSERTIONS` 要求 commit_hash 唯一、committed_at 普通索引、prediction 的复合唯一键与 commit_hash 普通索引。本次用户明确授权后端在 `infra/schema.sql` 交付四表 SQL，但不在今天操作 MySQL 数据。

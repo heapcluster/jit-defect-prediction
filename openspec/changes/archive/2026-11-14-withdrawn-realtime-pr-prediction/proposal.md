@@ -1,5 +1,7 @@
 # 拉取 Camel open PR 并实时预测入库
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 `realtime-commit-sync`（`POST /api/sync`）解决了「主干新提交」的实时预警，但评审真正关注的**入口是 PR**：Camel 的缺陷引入提交在合入主干前都活在 open PR 里，等 sync 到主干时预警已经晚了一步。同时前端三个页面只覆盖主干提交，看不出来「哪个 PR 危险」。

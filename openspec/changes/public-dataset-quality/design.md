@@ -1,6 +1,6 @@
 # 公开数据集加载与质量治理 — 设计要点
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 > 只记技术决策与取舍，不重复 proposal 的内容。关联：`docs/overview.md` §3、`docs/README.md`；待决策事项见本 change 的 `tasks.md`。
 

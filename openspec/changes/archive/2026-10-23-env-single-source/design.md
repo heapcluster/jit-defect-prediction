@@ -1,5 +1,7 @@
 # 设计决策（env-single-source）
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## D1 唯一权威文件放 `data_model/` 而非仓库根
 
 - **决策**：把 `environment.yml` 放到 `data_model/environment.yml`。

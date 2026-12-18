@@ -1,6 +1,6 @@
 # 训练口径收敛为 8 个分类器（12 → 8），并新增「预算感知」effort 对照口径
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 > 起草 2026-10-23 ｜ 起草人 蒋励（模型线）｜ 触发：PR #88 评审意见 #2 / #3
 > 关联契约：`docs/database/commit_feature.md`（契约二）、`docs/api/README.md`（契约三）
@@ -34,7 +34,7 @@
 - 不切换契约三的排序主口径（`risk_score` 降序保持不变），口径切换另立提案（Issue #37）。
 - 不补 semantic / fused / e2e 的产物，它们按 `semantic-feature-mainline` 的 SF-5 推进。
 
-## Impact（影响与边界）
+## Impact
 
 | 受影响 | 变化 |
 |---|---|

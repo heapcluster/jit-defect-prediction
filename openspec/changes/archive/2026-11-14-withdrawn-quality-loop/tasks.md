@@ -1,9 +1,11 @@
 # quality-loop — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/quality/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[quality](specs/quality/spec.md)
 > 负责人：backend 吕建江 ｜ 创建：2026-10-27
 > 关联需求：未登记编号（见 proposal.md，待负责人补关联）
-> 状态：进行中（以任务勾选和证据为准）
+> 状态：原记录为「进行中（以任务勾选和证据为准）」
 
 ## 1. 运行时配置底座
 
@@ -31,7 +33,7 @@
 - [x] 4.1 `conftest.py` 清空 `runtime_setting` 并 `reset_cache()`，避免阈值串味 — `backend/tests/conftest.py`
 - [x] 4.2 新增 `tests/test_quality_api.py`：指标、无标签、标签无预测、导出、校准落库、样本不足、阈值即时生效 — `backend/tests/test_quality_api.py`
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

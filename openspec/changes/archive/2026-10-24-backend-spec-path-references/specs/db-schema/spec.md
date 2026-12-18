@@ -1,3 +1,5 @@
+# db-schema — 规格增量（已归档，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## MODIFIED Requirements
 
 ### Requirement: 建表字段逐字对齐契约

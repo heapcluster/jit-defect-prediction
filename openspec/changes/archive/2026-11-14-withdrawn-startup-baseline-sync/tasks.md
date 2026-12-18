@@ -1,9 +1,11 @@
 # startup-baseline-sync — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无独立 design.md ｜ 规格：`specs/db-schema/spec.md`、`specs/query-api/spec.md`、`specs/sync-api/spec.md`
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[db-schema](specs/db-schema/spec.md)、[query-api](specs/query-api/spec.md)、[sync-api](specs/sync-api/spec.md)
 > 负责人：跨线（吕建江、刘帅华） ｜ 创建：2026-10-27
 > 关联需求：未登记编号（见 proposal.md，待负责人补关联）
-> 状态：未开始（以任务勾选和证据为准）
+> 状态：原记录为「未开始（以任务勾选和证据为准）」
 
 ## 1. 启动分级基线
 
@@ -48,7 +50,7 @@
 - [ ] 7.2 `prediction.model_name` 改 FK → `model.model_name`；四表加 `commit_hash` 外键；各表加 `updated_at` — 迁移脚本。
 - [ ] 7.3 更新 `db-schema` spec 与迁移脚本；验证 14 项数值口径、幂等键不变。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

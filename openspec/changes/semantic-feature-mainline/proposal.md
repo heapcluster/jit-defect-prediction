@@ -1,6 +1,6 @@
 # 语义特征提升为模型线主线（Kamei 14 降为基线对照）
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 > Sprint 2 启动 ｜ 起草 2026-10-13 ｜ 起草人 蒋励（模型线负责人）
 > 关联契约：`docs/database/commit_feature.md`（契约二）、`docs/api/README.md`（契约三）、`docs/database/README.md`（契约一）
@@ -45,7 +45,7 @@
 
 - `semantic-features`：预训练语义特征提取、三类设置对比、契约边界与降级策略。规格见 `specs/semantic-features/spec.md`（7 Requirement / 10 Scenario）。
 
-## Impact（影响与边界）
+## Impact
 
 | 项 | 内容 |
 |---|---|

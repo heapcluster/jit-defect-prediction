@@ -1,5 +1,7 @@
 # Design — path-references-alignment
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## 决策一：archive 不改，只改活跃 specs 与进行中 change
 
 archive/ 下 4 个已归档 change 的 tasks / specs / proposal 共 40+ 处旧路径引用**保持原样**。

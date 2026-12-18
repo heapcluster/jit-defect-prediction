@@ -1,11 +1,11 @@
 # single-commit-feature-extraction — 任务清单
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/single-commit-features/spec.md`
-> 负责人：model 苏哲勋（联调入口；模型线蒋励需复核 v1 口径）｜ 创建：2026-10-23
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[single-commit-features](specs/single-commit-features/spec.md)
+> 负责人：model 苏哲勋（联调入口；模型线蒋励需复核 v1 口径） ｜ 创建：2026-10-23
 > 关联需求：在线预测服务新提交现算特征；不扩大 14 项特征与现行八模型交付边界
-> 当时状态：进行中（单条入口已验证，待模型线复核和后端接入）
+> 状态：原记录为「进行中（单条入口已验证，待模型线复核和后端接入）」
 
 ## 1. 单条入口（模型线）
 
@@ -16,7 +16,7 @@
 
 - [ ] 2.1 将入口与字段顺序交付给 backend 吕建江 — `data_model/preparation/03_extract_features.py` 的 `extract_single_commit(repo_dir, commit_hash)` 返回值；后端在独立 PR 中接入 `POST /api/predict`，不得直接把全量扫描放进请求路径；以真实 Camel 仓库压测并归档证据。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

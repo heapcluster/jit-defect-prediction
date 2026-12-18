@@ -1,3 +1,5 @@
+# model-figure — 规格增量（已归档，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 图集可按评估批次查询

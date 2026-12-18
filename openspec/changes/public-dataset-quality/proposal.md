@@ -1,6 +1,6 @@
 # 公开缺陷数据集加载与质量治理（回应课程附加功能 (3)）
 
-> 历史草案。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史草案。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 > Sprint 2 启动 ｜ 起草 2026-10-13 ｜ 起草人 蒋励（模型线负责人）
 > 关联契约：`docs/database/README.md`（契约一）、`docs/database/commit_feature.md`（契约二）
@@ -47,7 +47,7 @@
 
 - `public-dataset`：公开 JIT 数据集加载、三维度质量治理、与 Apache Camel 基线并列对照。规格见 `specs/public-dataset/spec.md`。
 
-## Impact（影响与边界）
+## Impact
 
 | 项 | 内容 |
 |---|---|

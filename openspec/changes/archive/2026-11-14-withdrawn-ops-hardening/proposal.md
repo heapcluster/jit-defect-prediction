@@ -1,5 +1,7 @@
 # 运维加固：配置热更新、探针拆分、事件驱动、风险门禁
 
+> 已撤回。现行设计与验收见[文档索引](../../../../docs/index.md)。撤回原因见[撤回说明](WITHDRAWN.md)。
+
 ## Why
 
 `quality-loop` 让阈值能校准了，但运维侧还有四处硬伤：
@@ -22,7 +24,7 @@
 
 ## Capabilities
 
-### Added Capabilities
+### New Capabilities
 
 - `ops`：事件驱动接入、运行时配置、探针拆分、CI 风险门禁。
 
