@@ -35,7 +35,7 @@
 
 ```powershell
 cd d:/Study-doc/homework/software-test
-python -m pytest -c test/integration_test/pytest.ini test/integration_test/cases/test_integration_frontend_contract.py -v
+python -m pytest -c test/integration_test/pytest.ini test/integration_test/scripts/test_integration_frontend_contract.py -v
 ```
 
 57 条契约用例，全部通过。截图是按上面描述在浏览器里人工走查采集的，不随自动化测试重新生成。
