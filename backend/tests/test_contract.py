@@ -27,6 +27,27 @@ def _row(commit_hash: str = "a" * 40, label: bool = True) -> dict:
     }
 
 
+# [AI生成] JIT 导入兼容性回归
+def test_jit_import_preserves_metrics_and_identity():
+    columns = "transactionid commitdate ns nm nf entropy la ld lt fix ndev pd npt exp rexp sexp bug".split()
+    values = ["3", "2001/12/12 17:41", 1, 2, 3, 0.58, 0.09, 0, 480.66, 1, 14, 596, 0.67, 143, 133.5, 129, 0]
+    raw = dict(zip(columns, values, strict=True))
+    line, names, rows = validation.normalize_table(columns[::-1], [raw], source_id="a")
+    assert line == "expert" and names == EXPERT_COLUMNS
+    row = rows[0]
+    assert [row[k] for k in ("nd", "entrophy", "age", "nuc", "la", "lt")] == [2, 0.58, 596, 0.67, 0.09, 480.66]
+    assert row["fix"] is True and row["contains_bug"] is False
+    assert row["commit_message"] == "JIT transactionid=3"
+    assert validation.normalize_table(names, rows)[2] == rows
+    other = validation.normalize_table(columns, [raw], source_id="b")[2][0]
+    assert row["commit_hash"] != other["commit_hash"]
+    with pytest.raises(AppError):
+        validation.normalize_table(columns, [raw, raw])
+    for key in ("transactionid", "commitdate", "bug"):
+        with pytest.raises(AppError):
+            validation.normalize_table(columns, [{**raw, key: "invalid"}])
+
+
 def test_raw_kamei_27_normalized_to_21():
     row = _row()
     for name in RAW_KAMEI_COLUMNS:

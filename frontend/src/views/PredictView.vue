@@ -466,6 +466,8 @@ async function startPredict() {
       threshold: Number(state.threshold)
     })
     state.job_id = data.job_id
+    state.saveName = ''
+    state.exportName = ''
     track(data.job_id, data.total)
   } catch (error) {
     ElMessage.error(humanError(error))

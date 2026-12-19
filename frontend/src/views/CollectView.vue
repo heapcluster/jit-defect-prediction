@@ -227,7 +227,7 @@ import JobPanel from '../components/JobPanel.vue'
 import { saveDataset as saveDatasetApi } from '../api/datasets'
 import { exportResult, getBranches, getCommitRange, getRows, precheck, run } from '../api/collect'
 import { getJob } from '../api/jobs'
-import { columnLabel, formatCell, humanError } from '../utils/format'
+import { columnLabel, formatCell, humanError, jobName } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
@@ -433,7 +433,6 @@ async function startCollect() {
   state.job_id = null
   resultColumns.value = []
   state.saved = false
-  state.datasetName = state.datasetName || defaultName()
   try {
     const data = await run({
       repo_url: state.form.repo_url,
@@ -443,6 +442,7 @@ async function startCollect() {
       until: state.form.until || null
     })
     state.job_id = data.job_id
+    state.datasetName = jobName(defaultName(), data.job_id)
     state.step = 3
     track(data.job_id, data.total || 0)
   } catch (requestError) {
@@ -495,8 +495,7 @@ function applySuccess() {
   state.result_ref = { job_id: job.value.job_id, kind: 'collect' }
   state.step = 3
   resultColumns.value = []
-  state.datasetName = state.datasetName || defaultName()
-  exportName.value = `${defaultName()}-${job.value.job_id.slice(4, 12)}`
+  exportName.value = jobName(defaultName(), job.value.job_id)
   resultSummary.value = { total: job.value.total, pos: 0, neg: 0 }
   rowPage.value = 1
   loadRows()

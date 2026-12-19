@@ -72,10 +72,11 @@ def save_data_upload(
     folder = artifacts.upload_dir(user_id, file_id)
     stored = folder / f"source{suffix}"
     stored.write_bytes(payload)
+    source_id = sha256_hex(payload)
     try:
         columns, rows = artifacts.read_table(stored)
         line, columns, rows = validation.normalize_table(
-            columns, rows, allow_missing_label=allow_missing_bug, require_unique=require_unique
+            columns, rows, allow_missing_label=allow_missing_bug, require_unique=require_unique, source_id=source_id
         )
         normalized = folder / "normalized.csv"
         artifacts.write_csv(normalized, columns, rows)
@@ -90,7 +91,7 @@ def save_data_upload(
         "original_name": filename,
         "stored_name": normalized.name,
         "size": len(payload),
-        "sha256": sha256_hex(payload),
+        "sha256": source_id,
         "line": line,
         "columns": columns,
         "row_count": len(rows),

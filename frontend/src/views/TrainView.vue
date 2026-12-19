@@ -225,7 +225,7 @@ import { listDatasets } from '../api/datasets'
 import { listAlgorithms } from '../api/storage'
 import * as trainApi from '../api/train'
 import { getJob } from '../api/jobs'
-import { humanError, LINE, METRIC_LABEL, formatPercent } from '../utils/format'
+import { humanError, LINE, METRIC_LABEL, formatPercent, jobName } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { CHART } from '../utils/chart'
 import { useJob } from '../composables/useJob'
@@ -431,7 +431,7 @@ async function onValidated(info) {
     return
   }
   state.step = 2
-  state.testName = `${info.label}-test`
+  state.testName = ''
   await loadAlgorithms(info.line)
   await refreshPreview()
 }
@@ -480,6 +480,7 @@ async function startTrain() {
       split: state.split
     })
     state.job_id = data.job_id
+    state.testName = jobName(state.sourceInfo?.label, data.job_id, 'test')
     track(data.job_id, data.total)
   } catch (error) {
     ElMessage.error(humanError(error))

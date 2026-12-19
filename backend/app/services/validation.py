@@ -16,7 +16,7 @@ from app.constants import (
     SEMANTIC_UNLABELED_COLUMNS,
 )
 from app.errors import AppError
-from app.utils import is_commit_hash, iso
+from app.utils import is_commit_hash, iso, sha256_hex
 
 _TIME_FORMATS = (
     "%Y-%m-%d %H:%M:%S %z",
@@ -115,12 +115,49 @@ def _candidates(allow_missing_label: bool) -> list[tuple[str, list[str]]]:
     return items
 
 
+_JIT_COLUMNS = {
+    "transactionid", "commitdate", "ns", "nm", "nf", "entropy", "la", "ld", "lt",
+    "fix", "ndev", "pd", "npt", "exp", "rexp", "sexp", "bug",
+}
+
+
+def _is_jit(columns: list[str]) -> bool:
+    return len(columns) == len(_JIT_COLUMNS) and set(columns) == _JIT_COLUMNS
+
+
+def _jit_rows(rows: list[dict], source_id: str) -> list[dict]:
+    """以文件和变更编号生成内部键，保留原始编号和度量值。"""
+    aliases = {"nd": "nm", "entrophy": "entropy", "age": "pd", "nuc": "npt"}
+    result = []
+    for index, row in enumerate(rows, 1):
+        tx = str(row.get("transactionid", "")).strip()
+        if not tx.isascii() or not tx.isdecimal():
+            raise AppError(42201, "transactionid 必须为数字编号", {"invalid_rows": [index]})
+        try:
+            date = datetime.strptime(str(row["commitdate"]).strip(), "%Y/%m/%d %H:%M").astimezone()
+        except (ValueError, OverflowError, OSError):
+            raise AppError(42201, "commitdate 应为 年/月/日 时:分", {"invalid_rows": [index]}) from None
+        # 缺失值清洗会检查作者元数据，显式标注来源未提供的字段。
+        item = {name: row[aliases.get(name, name)] for name in EXPERT_FEATURES}
+        item.update(
+            commit_hash=sha256_hex(f"jit:{source_id}:{tx}".encode())[:40],
+            author_name="未提供", author_email="未提供",
+            author_date=date.isoformat(), author_date_unix_timestamp=int(date.timestamp()),
+            commit_message=f"JIT transactionid={tx}", contains_bug=row["bug"],
+        )
+        result.append(item)
+    return result
+
+
 def normalize_table(
     columns: list[str],
     rows: list[dict],
     allow_missing_label: bool = False,
     require_unique: bool = True,
+    source_id: str = "",
 ) -> tuple[str, list[str], list[dict]]:
+    if _is_jit(columns):
+        columns, rows = EXPERT_COLUMNS, _jit_rows(rows, source_id)
     if columns == RAW_KAMEI_COLUMNS:
         columns = [name for name in columns if name not in RAW_KAMEI_AUX_COLUMNS]
         rows = [{key: value for key, value in row.items() if key not in RAW_KAMEI_AUX_COLUMNS} for row in rows]
@@ -187,6 +224,8 @@ def normalize_table(
 
 
 def detect_line(columns: list[str], allow_missing_bug: bool = False) -> str:
+    if _is_jit(columns):
+        return "expert"
     candidates = _candidates(allow_missing_bug)
     matched = next((line for line, target in candidates if columns == target), None)
     if matched is not None:

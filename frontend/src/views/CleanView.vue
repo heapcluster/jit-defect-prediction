@@ -153,7 +153,7 @@ import DataSourcePicker from '../components/DataSourcePicker.vue'
 import { saveDataset as saveDatasetApi, getDataset, listDatasets } from '../api/datasets'
 import * as cleanApi from '../api/clean'
 import { getJob } from '../api/jobs'
-import { columnLabel, formatCell, humanError } from '../utils/format'
+import { columnLabel, formatCell, humanError, jobName } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
@@ -176,7 +176,7 @@ const OP_HINT = {
   dedup: '同一份改动被提交了多次（cherry-pick、重复提交）时只留最早一条，只对仓库收集的数据集有效',
   missing: '任何一列空着的行，整行删掉',
   label: '真实标签不是 0 或 1 的行，整行删掉',
-  outlier: '某个数值远大于或远小于其他值时整行删掉，只处理专家线 14 个特征列'
+  outlier: '对清洗后的 14 个专家特征逐列计算。Q1 和 Q3 分别为第 25 和第 75 百分位数，四分位距 IQR = Q3 − Q1。任一列低于 Q1 − 1.5 × IQR 或高于 Q3 + 1.5 × IQR 时删除整行。等于边界时保留，IQR 为 0 的列和语义特征跳过。'
 }
 
 const SUPPORTED_OPS = ['dedup', 'missing', 'label', 'outlier']
@@ -273,9 +273,8 @@ function onValidated(info) {
   state.result_ref = null
   state.job_id = null
   resultColumns.value = []
-  const base = String(info?.label || '').replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
-  if (info && !state.datasetName) state.datasetName = `${base}-cleaned`
-  if (info && !exportName.value) exportName.value = `${base}-cleaned`
+  state.datasetName = ''
+  exportName.value = ''
 }
 
 async function startClean() {
@@ -293,6 +292,8 @@ async function startClean() {
   try {
     const data = await cleanApi.run({ source: state.source, operations })
     state.job_id = data.job_id
+    state.datasetName = jobName(state.sourceInfo?.label, data.job_id, 'cleaned')
+    exportName.value = state.datasetName
     state.step = 3
     track(data.job_id, operations.length)
   } catch (error) {
@@ -416,9 +417,11 @@ async function confirmReset() {
 }
 
 async function restore() {
-  if (!state.result_ref?.job_id) return
+  const jobId = state.result_ref?.job_id || state.job_id
+  if (!jobId) return
+  exportName.value = jobName(state.sourceInfo?.label, jobId, 'cleaned')
   try {
-    const data = await getJob(state.result_ref.job_id)
+    const data = await getJob(jobId)
     if (data.status === 'success') {
       job.value = data
       state.job_id = data.job_id

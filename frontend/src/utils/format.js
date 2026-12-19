@@ -128,6 +128,12 @@ export function maskHash(hash, head = 8) {
   return hash.length > head + 4 ? `${hash.slice(0, head)}…` : hash
 }
 
+export function jobName(label, jobId, kind = '') {
+  const base = String(label || '').replace(/\.(csv|xlsx)$/i, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-') || 'data'
+  const suffix = `${kind ? '-' + kind : ''}-${shortId(jobId)}`
+  return base.slice(0, 128 - suffix.length) + suffix
+}
+
 export function shortId(value) {
   if (!value) return '—'
   return String(value).replace(/^[a-z]+_/, '').slice(0, 8)
