@@ -29,7 +29,7 @@
 
 ## 已建立的审核入口
 
-[系统逐条审核表](system_test/review_record.md) · [验收逐条审核表](acceptance_test/review_record.md)。已存在的人工执行截图可证明执行，不足以单独证明初稿曾被人工实质修改。原有两个用例表本轮均保持不变。
+[系统逐条审核表](system_test/review/review_record.md) · [验收逐条审核表](acceptance_test/review/review_record.md)。已存在的人工执行截图可证明执行，不足以单独证明初稿曾被人工实质修改。原有两个用例表本轮均保持不变。
 
 
 ## 提示词数量与采纳率
