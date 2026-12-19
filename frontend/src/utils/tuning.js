@@ -1,3 +1,5 @@
+import { paramLabel } from './paramLabels'
+
 const trees = { n_estimators: '100, 200, 300', max_depth: '5, 10, 15, 20' }
 const boost = { learning_rate: '0.05, 0.1', n_estimators: '100, 200' }
 const presets = {
@@ -18,22 +20,22 @@ const integers = new Set(['max_iter', 'max_depth', 'min_samples_split', 'n_estim
 const choices = { kernel: ['linear', 'rbf', 'poly'], weights: ['uniform', 'distance'] }
 
 function parse(key, value) {
-  if (value == null || String(value).trim() === '') throw Error(key + ' 不能为空')
+  if (value == null || String(value).trim() === '') throw Error(paramLabel(key) + ' 不能为空')
   if (key === 'hidden_layers') {
     const layers = Array.isArray(value) ? value : String(value).split(/[,，]/).map(Number)
     if (!layers.length || layers.some(v => !Number.isInteger(v) || v <= 0)) throw Error('隐藏层大小应为正整数')
     return layers
   }
   if (choices[key]) {
-    if (!choices[key].includes(value)) throw Error(key + ' 可选 ' + choices[key].join('、'))
+    if (!choices[key].includes(value)) throw Error(paramLabel(key) + ' 可选 ' + choices[key].join('、'))
     return value
   }
   if (key === 'gamma' && ['scale', 'auto'].includes(value)) return value
   const n = Number(value)
-  if (!Number.isFinite(n) || (integers.has(key) && !Number.isSafeInteger(n))) throw Error(key + ' 数值或步长无效')
-  if (['dropout', 'alpha'].includes(key) ? n < 0 : n <= 0) throw Error(key + ' 超出可用范围')
-  if (key === 'dropout' && n >= 1) throw Error('Dropout 应小于 1')
-  if (['min_samples_split', 'num_leaves'].includes(key) && n < 2) throw Error(key + ' 至少为 2')
+  if (!Number.isFinite(n) || (integers.has(key) && !Number.isSafeInteger(n))) throw Error(paramLabel(key) + ' 数值或步长无效')
+  if (['dropout', 'alpha'].includes(key) ? n < 0 : n <= 0) throw Error(paramLabel(key) + ' 超出可用范围')
+  if (key === 'dropout' && n >= 1) throw Error('随机失活率应小于 1')
+  if (['min_samples_split', 'num_leaves'].includes(key) && n < 2) throw Error(paramLabel(key) + ' 至少为 2')
   return n
 }
 
@@ -43,7 +45,7 @@ function expand(key, rule) {
     const start = parse(key, rule.start)
     const end = parse(key, rule.end)
     const step = Number(rule.step)
-    if (!(end > start && step > 0 && Number.isFinite(step))) throw Error(key + ' 终点应大于起点，步长应为正数')
+    if (!(end > start && step > 0 && Number.isFinite(step))) throw Error(paramLabel(key) + ' 终点应大于起点，步长应为正数')
     const count = Math.floor((end - start) / step + 1e-10) + 1
     if (count > 256) throw Error('请缩小范围，单次任务最多训练 256 次')
     values = Array.from({ length: count }, (_, i) => parse(key, Number((start + step * i).toPrecision(13))))
@@ -51,7 +53,7 @@ function expand(key, rule) {
     values = rule.text.split(key === 'hidden_layers' ? /[;；]/ : /[,，]/).map(x => parse(key, x.trim()))
   }
   if ((rule.mode === 'range' && values.length < 2) || new Set(values.map(v => JSON.stringify(v))).size !== values.length) {
-    throw Error(key + ' 至少需要两个不同的值，请勿重复')
+    throw Error(paramLabel(key) + ' 至少需要两个不同的值，请勿重复')
   }
   return values
 }

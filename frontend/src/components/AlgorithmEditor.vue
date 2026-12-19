@@ -43,11 +43,11 @@
             <el-button link :disabled="disabled" @click="restoreDefaults(item)">恢复默认</el-button>
           </div>
           <div v-for="(value, key) in paramsOf(item.algo)" :key="key" class="param">
-            <span>{{ paramLabel(key) }}</span>
+            <span>{{ paramLabel(key, item.algo) }}</span>
             <select
               v-if="entry(item.algo).rules"
               :value="entry(item.algo).rules[key].mode"
-              :aria-label="paramLabel(key) + '设置方式'"
+              :aria-label="paramLabel(key, item.algo) + '设置方式'"
               :disabled="disabled"
               @change="changeMode(item.algo, key, $event.target.value)"
             >
@@ -83,6 +83,9 @@
               @update:model-value="(next) => setParam(item.algo, key, parseValue(defaultsOf(item.algo)[key], next))"
             />
           </div>
+          <small v-if="item.algo === 'lr' && entry(item.algo).rules" class="muted">
+            C 越小，正则化越强。建议先试 0.001, 0.01, 0.1, 1, 10。迭代次数是上限，收敛后会提前停止。
+          </small>
           <div v-if="plan(entry(item.algo)).error" class="form-error">{{ plan(entry(item.algo)).error }}</div>
           <strong v-else class="estimate">预计训练 {{ plan(entry(item.algo)).count }} 次</strong>
         </div>
@@ -93,6 +96,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { paramLabel } from '../utils/paramLabels'
 import { plan, recommended } from '../utils/tuning'
 
 const props = defineProps({
@@ -134,33 +138,8 @@ function algoHint(algo) {
   return ALGO_HINT[algo] || '暂无说明'
 }
 
-const PARAM_LABEL = {
-  C: 'C',
-  max_iter: '最大迭代',
-  max_depth: '最大深度',
-  min_samples_split: '最小分裂样本',
-  n_estimators: '树数量',
-  learning_rate: '学习率',
-  num_leaves: '叶子数',
-  kernel: '核函数',
-  gamma: 'gamma',
-  n_neighbors: '近邻数',
-  weights: '权重',
-  hidden_layers: '隐藏层',
-  alpha: 'alpha',
-  dropout: 'Dropout',
-  epochs: '训练轮数',
-  batch_size: '批大小',
-  n_d: 'n_d',
-  n_a: 'n_a'
-}
-
 function familyLabel(value) {
   return FAMILY[value] || value || '—'
-}
-
-function paramLabel(key) {
-  return PARAM_LABEL[key] || key
 }
 
 function defaultsOf(algo) {

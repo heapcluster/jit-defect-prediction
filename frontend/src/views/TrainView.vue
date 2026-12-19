@@ -87,7 +87,7 @@
     <SectionCard index="04" title="执行训练" description="运行中锁定上游；单个算法失败不阻断其余算法">
       <div v-if="job">
         <JobPanel
-          :job="job"
+          :job="displayJob"
           :elapsed="elapsed"
           :progress="progress"
           :is-running="isRunning"
@@ -115,7 +115,7 @@
       </template>
     </SectionCard>
 
-    <SectionCard v-if="result" index="05" title="训练结果" description="指标为训练 / 验证两段；缺类指标显示 —">
+    <SectionCard v-if="result" index="05" title="训练结果总览" description="横向比较各模型的最终表现，每种算法只展示一组入选参数的结果。">
       <template #aside>
         <span class="kv-row">
           <span class="kv"><em>训练</em><b>{{ result.split_counts?.train ?? 0 }}</b></span>
@@ -128,7 +128,6 @@
         <p v-for="item in result.warnings" :key="item">{{ item }}</p>
       </div>
 
-      <TuningChart v-for="report in result.tuning" :key="report.algo" :report="report" />
       <div class="result-grid">
         <div class="table-wrap">
           <el-table :data="successModels" size="small">
@@ -173,6 +172,29 @@
         </div>
       </div>
 
+    </SectionCard>
+
+    <SectionCard
+      v-if="result?.tuning?.length"
+      index="06"
+      title="单模型调参详情"
+      description="切换算法，查看同一模型在不同参数组合下的验证得分。"
+    >
+      <div class="row wrap tuning-tabs">
+        <el-button
+          v-for="report in result.tuning"
+          :key="report.algo"
+          :type="activeReport.algo === report.algo ? 'primary' : 'default'"
+          :aria-pressed="activeReport.algo === report.algo"
+          @click="selectedReport = report.algo"
+        >
+          {{ report.algo.toUpperCase() }} · {{ report.trials.length }} 组
+        </el-button>
+      </div>
+      <TuningChart :key="activeReport.algo" :report="activeReport" />
+    </SectionCard>
+
+    <SectionCard v-if="result" :index="result.tuning?.length ? '07' : '06'" title="保存模型与测试集">
       <div class="model-cards">
         <article v-for="item in successModels" :key="item.model_name" class="model-card">
           <div class="row-between">
@@ -236,6 +258,7 @@ import JobPanel from '../components/JobPanel.vue'
 import DataSourcePicker from '../components/DataSourcePicker.vue'
 import AlgorithmEditor from '../components/AlgorithmEditor.vue'
 import TuningChart from '../components/TuningChart.vue'
+import { trainingStage } from '../utils/paramLabels'
 import { plan } from '../utils/tuning'
 import EChart from '../components/EChart.vue'
 import { listDatasets } from '../api/datasets'
@@ -305,6 +328,9 @@ const metrics = computed(() => {
 
 const running = computed(() => isRunning.value)
 const lineLabel = computed(() => LINE[state.sourceInfo?.line] || '—')
+const selectedReport = ref('')
+const activeReport = computed(() => result.value?.tuning?.find(r => r.algo === selectedReport.value) || result.value?.tuning?.[0])
+const displayJob = computed(() => job.value && { ...job.value, current_stage: trainingStage(job.value.current_stage) })
 const selectedCount = computed(() => state.algorithms.length)
 const ratioTotal = computed(() => {
   const ratios = state.split.ratios
@@ -341,7 +367,7 @@ const algorithmStatus = computed(() => {
     return {
       algo: item.algo, count: completed + ' / ' + total, done: completed === total,
       failed: result.value?.failed?.some(x => x.algo === item.algo),
-      running: active, stage: active ? job.value.current_stage : final
+      running: active, stage: active ? displayJob.value.current_stage : final
     }
   })
 })
@@ -751,6 +777,8 @@ onMounted(async () => {
   margin-top: 12px;
 }
 
+.tuning-tabs { margin-bottom: 18px; }
+.tuning-tabs .el-button { margin-left: 0; }
 .result-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);

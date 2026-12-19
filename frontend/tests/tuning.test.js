@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ElButton, ElCheckbox, ElSwitch, ElInput, ElInputNumber } from 'element-plus'
+import { trainingStage } from '../src/utils/paramLabels'
 import { plan, recommended } from '../src/utils/tuning'
 import AlgorithmEditor from '../src/components/AlgorithmEditor.vue'
 import TuningChart from '../src/components/TuningChart.vue'
@@ -68,5 +69,24 @@ it.each([[1, 'line'], [2, 'heatmap'], [3, null]])('shows %i dimensional results'
   else expect(wrapper.findComponent(EChart).exists()).toBe(false)
   wrapper.get('button').element.click()
   expect(saveBlob.mock.lastCall[0].data).toContain('failed')
+  wrapper.unmount()
+})
+
+it('localizes grid labels and reports a tie only for identical original scores', async () => {
+  expect(trainingStage('ada 1/6 learning_rate=0.1 n_estimators=200')).toBe('ada 1/6 学习率=0.1 基学习器数量=200')
+  const report = { algo: 'lr', metric: 'f1', best: 1,
+    trials: [1, 101].map((C, i) => ({ index: i + 1, values: { C, max_iter: 1000 },
+      metrics: { train: { f1: 0.8 }, valid: { f1: 0.707045735, auc: 0.795943 - i / 10000 } } })) }
+  const wrapper = mount(TuningChart, { props: { report },
+    global: { components: { ElButton }, stubs: { ElTable: true, ElTableColumn: true } } })
+  expect(wrapper.text()).toContain('原始得分相同')
+  expect(wrapper.text()).toContain('最大迭代次数')
+  const option = wrapper.getComponent(EChart).props('option')
+  expect(option.yAxis.name).toBe('最大迭代次数')
+  expect(option.tooltip.formatter({ value: [0,0,0.707] })).toContain('最大迭代次数=1000')
+  const changed = structuredClone(report)
+  changed.trials[1].metrics.valid.f1 -= 0.000001
+  await wrapper.setProps({ report: changed })
+  expect(wrapper.text()).not.toContain('原始得分相同')
   wrapper.unmount()
 })
