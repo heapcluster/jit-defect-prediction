@@ -85,7 +85,7 @@
         <div v-else class="muted">选择解释技术后展示特征贡献。</div>
       </SectionCard>
 
-      <SectionCard index="03" title="缺陷定位与修复" description="基于本地仓库缓存定位高风险改动行，建议由规则模板生成">
+      <SectionCard index="03" title="缺陷定位与修复" description="基于本地仓库定位可疑改动。配置模型后优先使用 LLM，未配置或调用失败时使用本地规则。">
         <div v-if="localizeLoading" class="loading-block">
           <span class="spinner" /> 正在解析变更文件…
         </div>
@@ -115,7 +115,10 @@
                 <span class="line-mark">{{ line.type === 'added' ? '+' : line.type === 'removed' ? '−' : ' ' }}</span>
                 <span class="line-code">{{ line.content || ' ' }}</span>
                 <span v-if="line.suspicious" class="pill danger">可疑</span>
-                <p v-if="line.suspicious && line.suggestion" class="suggestion">修复建议：{{ line.suggestion }}</p>
+                <p v-if="line.suspicious && line.suggestion" class="suggestion">
+                  <strong>修复建议 · {{ line.suggestion_source === 'llm' ? 'LLM' : '本地规则' }}</strong>
+                  {{ line.suggestion }}
+                </p>
               </div>
             </div>
           </article>
@@ -493,6 +496,8 @@ onMounted(load)
 .diff-row .pill {
   font-size: 12px;
 }
+
+.suggestion strong { margin-right: 8px; }
 
 .suggestion {
   grid-column: 2 / -1;

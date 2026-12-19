@@ -7,6 +7,7 @@ import math
 from app.errors import AppError
 from app.models import User
 from app.services import predict
+from app.services.repair_advice import enrich_suggestions
 from data_model import gitops
 
 NOISE = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "go.sum", "Cargo.lock"}
@@ -46,7 +47,7 @@ def _localize_repo(repo_url: str, commit_hash: str) -> dict:
     try:
         commit = repo.commit(commit_hash)
     except Exception:  # noqa: BLE001
-        raise AppError(40901, "本地仓库缓存缺少该提交", {"reason": "commit_missing"})
+        raise AppError(40901, "本地仓库缓存缺少该提交", {"reason": "commit_missing"}) from None
     hunks = gitops.diff_hunks(commit)
     files = []
     for file, lines in hunks.items():
@@ -69,6 +70,7 @@ def _localize_repo(repo_url: str, commit_hash: str) -> dict:
             })
         files.append({"path": file, "suspicious_score": score, "lines": entries})
     files.sort(key=lambda item: item["suspicious_score"], reverse=True)
+    enrich_suggestions(files)
     return {"files": files}
 
 
