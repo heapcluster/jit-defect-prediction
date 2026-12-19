@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -39,6 +39,7 @@ class CleanRunRequest(BaseModel):
 
 
 class TrainRunRequest(BaseModel):
+    metric: Literal["f1", "accuracy", "precision", "recall", "auc", "mcc"] = "f1"
     source: SourceRef
     algorithms: list[dict[str, Any]] = Field(default_factory=list)
     split: dict[str, Any] = Field(default_factory=lambda: {"mode": "time", "ratios": {"train": 70, "valid": 15, "test": 15}})

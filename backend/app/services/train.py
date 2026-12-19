@@ -17,8 +17,8 @@ from app.constants import (
     TRAIN_ELIGIBLE_SOURCES,
 )
 from app.errors import AppError
-from app.models import Dataset, DatasetCommit, User
-from app.services import artifacts, datasets, uploads
+from app.models import DatasetCommit, User
+from app.services import artifacts, datasets, tuning, uploads
 from app.services.jobs import JobContext
 from app.services.validation import (
     author_timestamp,
@@ -175,6 +175,24 @@ def precheck(user: User, dataset_id: str, db) -> dict:
     }
 
 
+def _validate_values(spec, incoming):
+    algo = spec["algo"]
+    for key, value in incoming.items():
+        kind = spec["types"].get(key)
+        if kind == "int" and (not isinstance(value, int) or isinstance(value, bool)):
+            raise AppError(40001, f"参数类型不符：{algo}.{key}")
+        if kind == "number" and (type(value) not in (int, float) or not math.isfinite(value)):
+            raise AppError(40001, f"参数类型不符：{algo}.{key}")
+        if kind == "int_list" and not (isinstance(value, list) and all(isinstance(v, int) for v in value)):
+            raise AppError(40001, f"参数类型不符：{algo}.{key}")
+        if kind and kind.startswith("choice:") and str(value) not in kind.split(":", 1)[1].split(","):
+            raise AppError(40001, f"参数取值非法：{algo}.{key}")
+        if kind == "text" and not (value in ("scale", "auto") or (
+            isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0
+        )):
+            raise AppError(40001, "gamma 应为 scale、auto 或正数")
+
+
 def _validate_algorithms(items: list[dict]) -> list[dict]:
     if not items:
         raise AppError(40001, "至少选择一个算法")
@@ -189,21 +207,15 @@ def _validate_algorithms(items: list[dict]) -> list[dict]:
             raise AppError(40001, f"未知算法：{algo}")
         params = dict(spec["defaults"])
         incoming = item.get("params") or {}
+        if not isinstance(incoming, dict):
+            raise AppError(40001, "算法参数必须为对象")
         unknown = set(incoming) - set(spec["defaults"])
         if unknown:
             raise AppError(40001, f"未知算法参数：{sorted(unknown)[0]}")
-        for key, value in incoming.items():
-            kind = spec["types"].get(key)
-            if kind == "int" and (not isinstance(value, int) or isinstance(value, bool)):
-                raise AppError(40001, f"参数类型不符：{algo}.{key}")
-            if kind == "number" and not isinstance(value, (int, float)):
-                raise AppError(40001, f"参数类型不符：{algo}.{key}")
-            if kind == "int_list" and not (isinstance(value, list) and all(isinstance(v, int) for v in value)):
-                raise AppError(40001, f"参数类型不符：{algo}.{key}")
-            if kind and kind.startswith("choice:") and str(value) not in kind.split(":", 1)[1].split(","):
-                raise AppError(40001, f"参数取值非法：{algo}.{key}")
+        _validate_values(spec, incoming)
+        choices = tuning.candidates(item, spec, _validate_values)
         params.update(incoming)
-        result.append({"algo": algo, "params": params, "family": spec["family"]})
+        result.append({"algo": algo, "params": params, "family": spec["family"], "choices": choices})
     return result
 
 
@@ -215,7 +227,7 @@ def validate_split(split: dict) -> tuple[str, float, float, float]:
         valid_pct = float(ratios.get("valid"))
         test_pct = float(ratios.get("test"))
     except (TypeError, ValueError):
-        raise AppError(40001, "切分比例非法")
+        raise AppError(40001, "切分比例非法") from None
     if min(train_pct, valid_pct, test_pct) <= 0 or abs(train_pct + valid_pct + test_pct - 100) > 1e-6:
         raise AppError(40001, "三段比例必须为正且合计 100")
     if mode not in ("time", "random"):
@@ -266,32 +278,42 @@ def run_train(ctx: JobContext) -> None:
     warnings = _segment_warnings(segments)
     X_train, y_train = _matrix(rows, train_idx, line)
     X_valid, y_valid = _matrix(rows, valid_idx, line)
-    X_test, y_test = _matrix(rows, test_idx, line)
+    metric = params.get("metric", "f1")
+    if any(len(item["choices"]) > 1 for item in algorithms) and len(set(y_valid)) < 2:
+        raise AppError(40001, "自动调参需要验证集同时包含正常和缺陷记录，请调整切分比例或方式")
 
-    ctx.set_total(len(algorithms))
+    ctx.set_total(sum(len(item["choices"]) for item in algorithms))
     ctx.update(force=True)
     out_dir = artifacts.output_dir(ctx.user_id, ctx.job_id)
     models_dir = out_dir / "models"
     models_dir.mkdir(parents=True, exist_ok=True)
     suffix = ctx.job_id[4:12]
-    models, failed = [], []
+    models, failed, searches = [], [], []
     for item in algorithms:
-        ctx.check()
-        ctx.set_stage(item["algo"])
         model_name = f"{line}-{item['algo']}-{suffix}"
-        try:
-            model, framework, fmt, metrics = ml.train_model(
-                item["algo"], item["params"], X_train, y_train, X_valid, y_valid,
+
+        def fit(candidate, algo=item["algo"]):
+            return ml.train_model(
+                algo, candidate, X_train, y_train, X_valid, y_valid,
                 line=line, feature_version=source["feature_version"] or FEATURE_VERSION[line],
                 features=EXPERT_FEATURES if line == "expert" else SEMANTIC_FEATURES,
             )
+
+        winner, report = tuning.search(ctx, item, metric, fit)
+        if len(item["choices"]) > 1:
+            searches.append(report)
+        if winner is None:
+            failed.append({"algo": item["algo"], "reason": report["trials"][0]["error"]})
+            continue
+        model, framework, fmt, metrics, best_params = winner
+        try:
             path = models_dir / f"{model_name}.{fmt}"
             ml.save_model(model, path, framework)
             models.append({
                 "model_name": model_name,
                 "algo": item["algo"],
                 "status": "success",
-                "params": item["params"],
+                "params": best_params,
                 "metrics": metrics,
                 "framework": framework,
                 "format": fmt,
@@ -304,7 +326,9 @@ def run_train(ctx: JobContext) -> None:
             })
         except Exception as exc:  # noqa: BLE001
             failed.append({"algo": item["algo"], "reason": str(exc)[:500]})
-        ctx.advance(1)
+        del model, winner
+    if searches:
+        artifacts.write_json(out_dir / "tuning_results.json", searches)
     if not models:
         reason = failed[0]["reason"] if failed else "未知原因"
         raise AppError(40901, f"全部算法训练失败：{reason}")
@@ -331,6 +355,7 @@ def run_train(ctx: JobContext) -> None:
     }
     artifacts.write_manifest(out_dir / "manifest.json", manifest)
     ctx.set_output({
+        "tuning_path": artifacts.rel(out_dir / "tuning_results.json") if searches else None,
         "line": line,
         "feature_version": source["feature_version"] or FEATURE_VERSION[line],
         "parent_dataset_id": source["parent_dataset_id"],
@@ -364,6 +389,7 @@ def public_result(ref: dict) -> dict:
             "file": {k: item["file"].get(k) for k in ("name", "size_bytes", "sha256")},
         })
     return {
+        "tuning": artifacts.read_json(artifacts.resolve(ref["tuning_path"])) if ref.get("tuning_path") else [],
         "line": ref.get("line"),
         "split_counts": ref.get("split_counts") or {},
         "segments": ref.get("segments") or {},

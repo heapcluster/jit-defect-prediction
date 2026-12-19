@@ -31,6 +31,19 @@
         :disabled="running"
       />
       <p v-else class="hint">选择数据源后，这里会按模型线列出可训练算法。</p>
+      <div v-if="state.algorithms.some(a => a.rules)" class="tune-settings">
+        <strong>网格搜索</strong>
+        <span>优化目标</span>
+        <el-select v-model="state.metric" :disabled="running" style="width: 135px" aria-label="优化目标">
+          <el-option v-for="key in METRICS" :key="key" :label="METRIC_LABEL[key]" :value="key" />
+        </el-select>
+        <span class="muted">每种算法保留验证集得分最高的模型。所有组合使用相同切分，测试集仅用于后续评估。</span>
+      </div>
+      <p v-if="selectedCount" class="estimate">
+        已选 {{ selectedCount }} 个算法 · {{ invalidPlan ? '请检查参数' : '共训练 ' + totalTrials + ' 次' }}
+      </p>
+      <p v-if="totalTrials > 256" class="form-error">单次任务最多训练 256 次，请缩小范围。</p>
+      <p v-else-if="totalTrials > 20" class="warn-box">组合较多，训练可能耗时较长。可减少候选值或增大步长。</p>
       <div v-if="algoError" class="form-error">{{ algoError }}</div>
     </SectionCard>
 
@@ -86,17 +99,18 @@
           <el-table-column prop="algo" label="算法" width="120" />
           <el-table-column prop="state" label="状态" width="120">
             <template #default="{ row }">
-              <span class="pill" :class="row.done ? 'success' : row.running ? 'warning' : ''">
-                {{ row.done ? '完成' : row.running ? '运行中' : '等待' }}
+              <span class="pill" :class="row.failed ? 'danger' : row.done ? 'success' : row.running ? 'warning' : ''">
+                {{ row.failed ? '失败' : row.done ? '完成' : row.running ? '运行中' : '等待' }}
               </span>
             </template>
           </el-table-column>
+          <el-table-column prop="count" label="训练次数" width="105" />
           <el-table-column prop="stage" label="阶段" />
         </el-table>
       </div>
       <div v-else class="muted">开始训练后，这里显示进度、当前模型与耗时。</div>
       <template #footer>
-        <span class="muted">已选 {{ selectedCount }} 个算法，当前模型线 {{ lineLabel }}</span>
+        <span class="muted">已选 {{ selectedCount }} 个算法，预计训练 {{ totalTrials }} 次，当前模型线 {{ lineLabel }}</span>
         <el-button type="primary" :disabled="!canRun" :loading="starting" @click="startTrain">开始训练</el-button>
       </template>
     </SectionCard>
@@ -114,6 +128,7 @@
         <p v-for="item in result.warnings" :key="item">{{ item }}</p>
       </div>
 
+      <TuningChart v-for="report in result.tuning" :key="report.algo" :report="report" />
       <div class="result-grid">
         <div class="table-wrap">
           <el-table :data="successModels" size="small">
@@ -173,7 +188,7 @@
           <div class="kv-row model-meta">
             <span class="kv"><em>模型线</em><b>{{ LINE[result.line] || result.line }}</b></span>
             <span class="kv"><em>算法</em><b>{{ item.algo }}</b></span>
-            <span class="kv"><em>验证 F1</em><b>{{ formatPercent(item.metrics?.valid?.f1) }}</b></span>
+            <span class="kv"><em>验证 {{ METRIC_LABEL[modelMetric(item)] }}</em><b>{{ formatPercent(item.metrics?.valid?.[modelMetric(item)]) }}</b></span>
             <span class="kv"><em>格式</em><b>{{ item.format }}</b></span>
           </div>
           <div class="row-between">
@@ -220,6 +235,8 @@ import SectionCard from '../components/SectionCard.vue'
 import JobPanel from '../components/JobPanel.vue'
 import DataSourcePicker from '../components/DataSourcePicker.vue'
 import AlgorithmEditor from '../components/AlgorithmEditor.vue'
+import TuningChart from '../components/TuningChart.vue'
+import { plan } from '../utils/tuning'
 import EChart from '../components/EChart.vue'
 import { listDatasets } from '../api/datasets'
 import { listAlgorithms } from '../api/storage'
@@ -249,6 +266,7 @@ function defaults() {
     source: null,
     sourceInfo: null,
     algorithms: [],
+    metric: 'f1',
     split: { mode: 'time', ratios: { train: 70, valid: 15, test: 15 } },
     job_id: null,
     result_ref: null,
@@ -292,9 +310,16 @@ const ratioTotal = computed(() => {
   const ratios = state.split.ratios
   return Number(ratios.train || 0) + Number(ratios.valid || 0) + Number(ratios.test || 0)
 })
+const plans = computed(() => state.algorithms.map(plan))
+const totalTrials = computed(() => plans.value.reduce((n, p) => n + p.count, 0))
+const invalidPlan = computed(() => plans.value.some(p => p.error))
 const canRun = computed(() =>
+  !invalidPlan.value && totalTrials.value <= 256 &&
   state.source && state.sourceInfo && state.algorithms.length > 0 && ratioTotal.value === 100 && !running.value && !starting.value
 )
+function modelMetric(item) {
+  return result.value?.tuning?.find(report => report.algo === item.algo)?.metric || 'f1'
+}
 const successModels = computed(() => (result.value?.models || []).filter((item) => item.status === 'success'))
 const hasSelection = computed(() =>
   (state.saveTest && state.testName.trim() && !state.testSaved) ||
@@ -303,12 +328,22 @@ const hasSelection = computed(() =>
 const algorithmStatus = computed(() => {
   if (!job.value) return []
   const done = job.value.done || 0
-  return state.algorithms.map((item, index) => ({
-    algo: item.algo,
-    done: done > index,
-    running: isRunning.value && done === index,
-    stage: job.value.current_stage || ''
-  }))
+  let offset = 0
+  const submitted = job.value.params?.algorithms || plans.value.map(p => p.payload).filter(Boolean)
+  return submitted.map(item => {
+    const total = Object.values(item.grid || {}).reduce((n, v) => n * v.length, 1)
+    const completed = Math.max(0, Math.min(total, done - offset))
+    const active = isRunning.value && done >= offset && completed < total
+    offset += total
+    const report = result.value?.tuning?.find(r => r.algo === item.algo)
+    const best = report?.trials.find(t => t.index === report.best)
+    const final = best ? '最佳 ' + METRIC_LABEL[report.metric] + ' ' + best.metrics.valid[report.metric].toFixed(4) : ''
+    return {
+      algo: item.algo, count: completed + ' / ' + total, done: completed === total,
+      failed: result.value?.failed?.some(x => x.algo === item.algo),
+      running: active, stage: active ? job.value.current_stage : final
+    }
+  })
 })
 
 const barOption = computed(() => {
@@ -432,6 +467,7 @@ async function onValidated(info) {
   }
   state.step = 2
   state.testName = ''
+  state.algorithms = []
   await loadAlgorithms(info.line)
   await refreshPreview()
 }
@@ -441,7 +477,6 @@ async function loadAlgorithms(line) {
   try {
     const data = await listAlgorithms({ line })
     algorithms.value = data.items
-    state.algorithms = []
   } catch (error) {
     algoError.value = humanError(error)
     algorithms.value = []
@@ -476,7 +511,8 @@ async function startTrain() {
   try {
     const data = await trainApi.run({
       source: state.source,
-      algorithms: state.algorithms,
+      algorithms: plans.value.map(p => p.payload),
+      metric: state.metric,
       split: state.split
     })
     state.job_id = data.job_id
@@ -617,6 +653,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.tune-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 18px; }
+.estimate { margin: 12px 0 0; color: var(--text); font-variant-numeric: tabular-nums; }
 .split {
   display: flex;
   flex-direction: column;

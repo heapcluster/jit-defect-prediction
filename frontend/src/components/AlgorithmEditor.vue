@@ -28,10 +28,48 @@
         </div>
         <p class="algo-hint">{{ algoHint(item.algo) }}</p>
         <div v-if="isSelected(item.algo)" class="params">
-          <label v-for="(value, key) in paramsOf(item.algo)" :key="key" class="param">
+          <div class="row-between">
+            <el-switch
+              :model-value="!!entry(item.algo).rules"
+              active-text="自动调参"
+              inactive-text="固定参数"
+              :disabled="disabled"
+              @change="value => setRules(item.algo, value ? recommended(item.algo) : null)"
+            />
+          </div>
+          <div v-if="entry(item.algo).rules" class="row-between">
+            <el-button link type="primary" :disabled="disabled" @click="setRules(item.algo, recommended(item.algo))">
+              使用推荐范围
+            </el-button>
+            <el-button link :disabled="disabled" @click="restoreDefaults(item)">恢复默认</el-button>
+          </div>
+          <div v-for="(value, key) in paramsOf(item.algo)" :key="key" class="param">
             <span>{{ paramLabel(key) }}</span>
+            <select
+              v-if="entry(item.algo).rules"
+              :value="entry(item.algo).rules[key]?.mode || 'fixed'"
+              :aria-label="paramLabel(key) + '设置方式'"
+              :disabled="disabled"
+              @change="changeMode(item.algo, key, $event.target.value)"
+            >
+              <option value="fixed">固定值</option>
+              <option value="list">候选值</option>
+              <option v-if="typeof defaultsOf(item.algo)[key] === 'number'" value="range">范围</option>
+            </select>
+            <div v-if="entry(item.algo).rules?.[key]" class="variable">
+              <template v-if="entry(item.algo).rules[key].mode === 'range'">
+                <label v-for="(title, field) in rangeLabels" :key="field">
+                  {{ title }}
+                  <el-input v-model="entry(item.algo).rules[key][field]" size="small" :disabled="disabled" @input="emitSelected" />
+                </label>
+              </template>
+              <template v-else>
+                <el-input v-model="entry(item.algo).rules[key].text" size="small" :disabled="disabled" @input="emitSelected" />
+                <small>{{ key === 'hidden_layers' ? '分号分组，如 64,32;128,64' : '用逗号分隔候选值' }}</small>
+              </template>
+            </div>
             <el-input-number
-              v-if="typeof defaultsOf(item.algo)[key] === 'number'"
+              v-else-if="typeof defaultsOf(item.algo)[key] === 'number'"
               :model-value="Number(value)"
               :disabled="disabled"
               :controls="false"
@@ -45,7 +83,9 @@
               size="small"
               @update:model-value="(next) => setParam(item.algo, key, parseValue(defaultsOf(item.algo)[key], next))"
             />
-          </label>
+          </div>
+          <div v-if="plan(entry(item.algo)).error" class="form-error">{{ plan(entry(item.algo)).error }}</div>
+          <strong v-else class="estimate">预计训练 {{ plan(entry(item.algo)).count }} 次</strong>
         </div>
       </div>
     </div>
@@ -54,6 +94,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { plan, recommended } from '../utils/tuning'
 
 const props = defineProps({
   algorithms: { type: Array, default: () => [] },
@@ -141,7 +182,7 @@ function clone(value) {
 
 function sync(value) {
   const normalized = (value || []).map((item) => ({
-    algo: item.algo,
+    ...clone(item),
     params: { ...clone(defaultsOf(item.algo)), ...(item.params || {}) }
   }))
   if (JSON.stringify(normalized) !== JSON.stringify(selected.value)) {
@@ -152,7 +193,30 @@ function sync(value) {
 watch(() => props.modelValue, sync, { deep: true, immediate: true })
 
 function emitSelected() {
-  emit('update:modelValue', selected.value.map((item) => ({ algo: item.algo, params: { ...item.params } })))
+  emit('update:modelValue', clone(selected.value))
+}
+
+const rangeLabels = { start: '起点', end: '终点', step: '步长' }
+const entry = algo => selected.value.find(x => x.algo === algo)
+
+function setRules(algo, rules) {
+  if (rules) entry(algo).rules = rules
+  else delete entry(algo).rules
+  emitSelected()
+}
+
+function restoreDefaults(item) {
+  entry(item.algo).params = clone(item.defaults)
+  setRules(item.algo, null)
+}
+
+function changeMode(algo, key, mode) {
+  const { rules, params } = entry(algo)
+  const value = params[key]
+  if (mode === 'fixed') delete rules[key]
+  if (mode === 'list') rules[key] = recommended(algo)[key] || { mode, text: displayValue(value) }
+  if (mode === 'range') rules[key] = { mode, start: value, end: '', step: '' }
+  emitSelected()
 }
 
 function toggle(item, checked) {
@@ -167,7 +231,7 @@ function toggle(item, checked) {
 }
 
 function selectAll() {
-  selected.value = props.algorithms.map((item) => ({ algo: item.algo, params: clone(item.defaults || {}) }))
+  selected.value = props.algorithms.map(item => entry(item.algo) || { algo: item.algo, params: clone(item.defaults || {}) })
   emitSelected()
 }
 
@@ -199,6 +263,21 @@ function parseValue(original, text) {
 </script>
 
 <style scoped>
+.param select {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px;
+}
+.param:has(select) > :nth-child(3), .variable {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.variable { display: flex; flex-wrap: wrap; gap: 5px; }
+.variable label { flex: 1; min-width: 48px; }
+.estimate { font-size: 12px; color: var(--accent); }
+.param :deep(.el-input-number) { width: 100%; min-width: 0; }
 .algo-editor {
   display: flex;
   flex-direction: column;
