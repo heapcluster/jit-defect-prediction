@@ -17,7 +17,7 @@ from app.models import Dataset, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
 from app.services.validation import expected_columns, label_int, normalize_table, validate_table
-from app.utils import iso
+from app.utils import dumps, iso, sha256_hex
 
 
 IQR_FACTOR = 1.5
@@ -128,7 +128,18 @@ def _apply(rows: list[dict], op: dict, line: str, patch_ids: dict[str, str]) -> 
     return _outlier(rows, line)
 
 
-def load_source(user: User, source: dict, db) -> dict:
+def _row_fingerprints(rows: list[dict], columns: list[str]) -> dict[str, str]:
+    """无 Git 指纹时按固定列序计算记录哈希，包含提交标识，避免合并不同变更。"""
+    fingerprints = {}
+    for row in rows:
+        key = row["commit_hash"]
+        digest = sha256_hex(dumps([row.get(col) for col in columns]).encode("utf-8"))
+        if fingerprints.setdefault(key, digest) != digest:
+            raise AppError(42201, "同一提交编号对应不同内容，请检查上传文件中的重复记录")
+    return fingerprints
+
+
+def load_source(user: User, source: dict, db, *, dedup: bool = False) -> dict:
     kind = source.get("kind")
     if kind == "dataset":
         dataset = datasets.owned(db, user, source.get("id", ""))
@@ -158,7 +169,7 @@ def load_source(user: User, source: dict, db) -> dict:
         if meta.get("role") != "data":
             raise AppError(40401, "导入文件不存在")
         columns, rows = artifacts.read_table(path)
-        line, columns, rows = normalize_table(columns, rows)
+        line, columns, rows = normalize_table(columns, rows, require_unique=not dedup)
         return {
             "columns": columns,
             "rows": rows,
@@ -176,14 +187,13 @@ def run_clean(ctx: JobContext) -> None:
     from app.db import SessionLocal
 
     params = ctx.params
+    operations = _normalize_operations(params.get("operations") or [])
+    dedup = any(item["op"] == "dedup" for item in operations)
     with SessionLocal() as session:
         user = session.get(User, ctx.user_id)
-        source = load_source(user, params.get("source") or {}, session)
-    operations = _normalize_operations(params.get("operations") or [])
-    if any(item["op"] == "dedup" for item in operations) and not source["patch_ids"]:
-        if source["parent_dataset_id"]:
-            raise AppError(40001, "该数据集未采集改动内容指纹，无法按改动内容去重；请重新收集，或取消勾选去重")
-        raise AppError(40001, "上传文件没有改动内容指纹，无法按改动内容去重；请改用已收集的数据集，或取消勾选去重")
+        source = load_source(user, params.get("source") or {}, session, dedup=dedup)
+    if not source["patch_ids"]:
+        source["patch_ids"] = _row_fingerprints(source["rows"], source["columns"])
     ctx.set_total(len(operations))
     ctx.update(force=True)
     rows = source["rows"]
