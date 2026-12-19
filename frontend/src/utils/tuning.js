@@ -50,7 +50,7 @@ function expand(key, rule) {
   } else {
     values = rule.text.split(key === 'hidden_layers' ? /[;；]/ : /[,，]/).map(x => parse(key, x.trim()))
   }
-  if (values.length < 2 || new Set(values.map(v => JSON.stringify(v))).size !== values.length) {
+  if ((rule.mode === 'range' && values.length < 2) || new Set(values.map(v => JSON.stringify(v))).size !== values.length) {
     throw Error(key + ' 至少需要两个不同的值，请勿重复')
   }
   return values
@@ -64,11 +64,15 @@ export function plan(item) {
     for (const [key, value] of Object.entries(item.params)) {
       const rule = item.rules?.[key]
       if (rule) {
-        grid[key] = expand(key, rule)
-        count *= grid[key].length
+        const values = expand(key, rule)
+        if (values.length === 1) params[key] = values[0]
+        else {
+          grid[key] = values
+          count *= values.length
+        }
       } else params[key] = parse(key, value)
     }
-    if (item.rules && count < 2) throw Error('请选择至少一个参数设置范围或候选值')
+    if (item.rules && count < 2) throw Error('至少一个参数需要两个不同的候选值或有效范围')
     if (count > 256) throw Error('请缩小范围，单次任务最多训练 256 次')
     return { count, payload: { algo: item.algo, params, grid } }
   } catch (error) {

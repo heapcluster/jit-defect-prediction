@@ -32,20 +32,25 @@ describe('grid plans', () => {
   it('updates candidates and switches back without losing the fixed value', async () => {
     const wrapper = mount(AlgorithmEditor, {
       global: { components: { ElButton, ElCheckbox, ElSwitch, ElInput, ElInputNumber } },
-      props: { algorithms: [{ algo: 'lr', defaults: { C: 2 } }], modelValue: [{ algo: 'lr', params: { C: 2 } }] }
+      props: { algorithms: [{ algo: 'lr', defaults: { C: 2, max_iter: 1000 } }], modelValue: [{ algo: 'lr', params: { C: 2 } }] }
     })
     const latest = () => wrapper.emitted('update:modelValue').at(-1)[0][0]
     await wrapper.find('.el-switch').trigger('click')
+    expect(wrapper.findAll('select')).toHaveLength(2)
+    expect(wrapper.get('select').findAll('option').map(o => o.text())).toEqual(['候选值', '范围'])
+    expect(wrapper.text()).toContain('用逗号')
+    expect(plan(latest()).payload.params.max_iter).toBe(1000)
     expect(plan(latest()).count).toBe(5)
     await wrapper.get('.variable input').setValue('0.1, 1, 10')
     expect(plan(latest()).count).toBe(3)
     await wrapper.get('select').setValue('range')
+    expect(wrapper.text()).toContain('按步长递增')
     const fields = wrapper.findAll('.variable input')
     await fields[1].setValue('8')
     await fields[2].setValue('2')
     expect(plan(latest()).payload.grid.C).toEqual([2,4,6,8])
     await wrapper.find('.el-switch').trigger('click')
-    expect(plan(latest()).payload.params).toEqual({ C: 2 })
+    expect(plan(latest()).payload.params).toEqual({ C: 2, max_iter: 1000 })
     wrapper.unmount()
   })
 })

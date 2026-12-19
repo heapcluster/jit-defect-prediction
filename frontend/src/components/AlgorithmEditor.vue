@@ -32,14 +32,13 @@
             <el-switch
               :model-value="!!entry(item.algo).rules"
               active-text="自动调参"
-              inactive-text="固定参数"
               :disabled="disabled"
               @change="value => setRules(item.algo, value ? recommended(item.algo) : null)"
             />
           </div>
           <div v-if="entry(item.algo).rules" class="row-between">
             <el-button link type="primary" :disabled="disabled" @click="setRules(item.algo, recommended(item.algo))">
-              使用推荐范围
+              使用推荐组合
             </el-button>
             <el-button link :disabled="disabled" @click="restoreDefaults(item)">恢复默认</el-button>
           </div>
@@ -47,12 +46,11 @@
             <span>{{ paramLabel(key) }}</span>
             <select
               v-if="entry(item.algo).rules"
-              :value="entry(item.algo).rules[key]?.mode || 'fixed'"
+              :value="entry(item.algo).rules[key].mode"
               :aria-label="paramLabel(key) + '设置方式'"
               :disabled="disabled"
               @change="changeMode(item.algo, key, $event.target.value)"
             >
-              <option value="fixed">固定值</option>
               <option value="list">候选值</option>
               <option v-if="typeof defaultsOf(item.algo)[key] === 'number'" value="range">范围</option>
             </select>
@@ -62,10 +60,11 @@
                   {{ title }}
                   <el-input v-model="entry(item.algo).rules[key][field]" size="small" :disabled="disabled" @input="emitSelected" />
                 </label>
+                <small>从起点按步长递增，不超过终点。</small>
               </template>
               <template v-else>
                 <el-input v-model="entry(item.algo).rules[key].text" size="small" :disabled="disabled" @input="emitSelected" />
-                <small>{{ key === 'hidden_layers' ? '分号分组，如 64,32;128,64' : '用逗号分隔候选值' }}</small>
+                <small>{{ candidateHint(key) }}</small>
               </template>
             </div>
             <el-input-number
@@ -180,11 +179,27 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value))
 }
 
+function candidateHint(key) {
+  if (key === 'hidden_layers') return '每组代表一种网络结构，用分号分组，如 64,32;128,64。'
+  if (key === 'kernel') return '用逗号分隔，可选 linear、rbf、poly。'
+  if (key === 'weights') return '用逗号分隔，可选 uniform、distance。'
+  if (key === 'gamma') return '用逗号分隔，可选 scale、auto 或正数。'
+  return '用逗号分隔要试的值。只填一个值时，该项不变。'
+}
+
+function completeRules(params, rules) {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) =>
+    [key, rules[key] || { mode: 'list', text: displayValue(value) }]))
+}
+
 function sync(value) {
   const normalized = (value || []).map((item) => ({
     ...clone(item),
     params: { ...clone(defaultsOf(item.algo)), ...(item.params || {}) }
   }))
+  for (const item of normalized) {
+    if (item.rules) item.rules = completeRules(item.params, item.rules)
+  }
   if (JSON.stringify(normalized) !== JSON.stringify(selected.value)) {
     selected.value = normalized
   }
@@ -200,7 +215,7 @@ const rangeLabels = { start: '起点', end: '终点', step: '步长' }
 const entry = algo => selected.value.find(x => x.algo === algo)
 
 function setRules(algo, rules) {
-  if (rules) entry(algo).rules = rules
+  if (rules) entry(algo).rules = completeRules(entry(algo).params, rules)
   else delete entry(algo).rules
   emitSelected()
 }
@@ -213,9 +228,8 @@ function restoreDefaults(item) {
 function changeMode(algo, key, mode) {
   const { rules, params } = entry(algo)
   const value = params[key]
-  if (mode === 'fixed') delete rules[key]
-  if (mode === 'list') rules[key] = recommended(algo)[key] || { mode, text: displayValue(value) }
-  if (mode === 'range') rules[key] = { mode, start: value, end: '', step: '' }
+  const current = rules[key]
+  rules[key] = { text: displayValue(value), start: value, end: '', step: '', ...current, mode }
   emitSelected()
 }
 
@@ -275,6 +289,7 @@ function parseValue(original, text) {
   width: 100%;
 }
 .variable { display: flex; flex-wrap: wrap; gap: 5px; }
+.variable small { flex-basis: 100%; color: var(--text-soft); font-size: 12px; line-height: 1.5; }
 .variable label { flex: 1; min-width: 48px; }
 .estimate { font-size: 12px; color: var(--accent); }
 .param :deep(.el-input-number) { width: 100%; min-width: 0; }
