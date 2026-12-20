@@ -42,6 +42,8 @@ def run(payload: EvaluateRunRequest, user: User = Depends(current_user), db: Ses
     figures = evaluate.planned_figures(payload.metrics)
     if bool(payload.source) == bool(payload.sources):
         raise AppError(40001, "请提供一个数据源或一组数据源")
+    if len(payload.sources) > 5:
+        raise AppError(40001, "一次最多评估 5 个模型")
     total = len(figures) * (len(payload.sources) or 1)
     job = jobs.manager.create(db, user, "evaluate", payload.model_dump(), total=total)
     jobs.manager.start(job.job_id, evaluate.run_evaluate)

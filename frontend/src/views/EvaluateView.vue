@@ -17,18 +17,19 @@
     <div v-if="page.syncError" class="pill warning">进度未同步：{{ page.syncError }}</div>
 
     <template v-if="state.mode === 'new'">
-      <SectionCard index="01" title="选择预测结果" description="每份结果对应一个模型，可混合添加数据集和文件">
+      <SectionCard index="01" title="选择预测结果" description="每份结果对应一个模型，数据集和上传文件合计最多 5 个">
         <div class="row wrap">
-          <el-select v-model="pending" multiple filterable collapse-tags placeholder="选择已保存的预测结果" :disabled="running" style="width: 310px">
+          <el-select v-model="pending" multiple :multiple-limit="remaining" filterable collapse-tags placeholder="选择已保存的预测结果" :disabled="running || !remaining" style="width: 310px">
             <el-option v-for="item in predictionDatasets" :key="item.dataset_id" :label="item.name" :value="item.dataset_id"
               :disabled="state.sources.some(s => s.id === item.dataset_id)" />
           </el-select>
           <el-button :disabled="running || !pending.length" @click="addDatasets">添加所选</el-button>
           <input ref="fileInput" type="file" hidden multiple accept=".csv,.xlsx" @change="addFiles" />
-          <el-button :disabled="running" :loading="adding" @click="fileInput.click()">上传 CSV / Excel</el-button>
+          <el-button :disabled="running || !remaining" :loading="adding" @click="fileInput.click()">上传 CSV / Excel</el-button>
+          <span class="muted">已添加 {{ state.sources.length }} / {{ MAX_MODELS }}</span>
           <el-button v-if="state.sources.length" text :disabled="running" @click="removeSource()">清空</el-button>
         </div>
-        <p class="threshold-hint">文件需含真实标签 contains_bug（或 bug）和 risk_score。对比时按 commit_hash 核对样本。旧文件可手动填写模型显示名。</p>
+        <p class="threshold-hint">文件需含真实标签 contains_bug（或 bug）和 risk_score。请用同一份测试集分别预测，提交哈希 commit_hash 和对应真实标签一致即可对比，行序不限。旧文件可手动填写模型显示名。</p>
         <el-table v-if="state.sources.length" :data="state.sources">
           <el-table-column label="模型显示名" min-width="190">
             <template #default="{ row }"><el-input v-model="row.display_name" maxlength="128" :disabled="running" @change="resetResult" /></template>
@@ -45,6 +46,7 @@
             <template #default="{ row }"><el-button link type="danger" :disabled="running" @click="removeSource(row)">移除</el-button></template>
           </el-table-column>
         </el-table>
+        <p v-if="state.sources.length > MAX_MODELS" class="form-error">请移除多余的模型，最多保留 5 个。</p>
         <p v-if="invalidNames" class="form-error">请填写不同的模型显示名，以便区分结果。</p>
       </SectionCard>
 
@@ -338,6 +340,8 @@ function defaults() {
 const page = usePageState('evaluate', defaults)
 const state = page.state
 const predictionDatasets = ref([])
+const MAX_MODELS = 5
+const remaining = computed(() => Math.max(0, MAX_MODELS - state.sources.length))
 const pending = ref([])
 const adding = ref(false)
 const fileInput = ref(null)
@@ -375,7 +379,7 @@ const invalidNames = computed(() => {
   return names.includes('') || new Set(names).size !== names.length
 })
 const canRun = computed(() =>
-  Boolean(state.sources.length && !invalidNames.value && state.metrics.length && thresholdValid.value && !running.value)
+  Boolean(state.sources.length && state.sources.length <= MAX_MODELS && !invalidNames.value && state.metrics.length && thresholdValid.value && !running.value)
 )
 const canSave = computed(() => {
   const name = state.saveName.trim()
@@ -468,6 +472,11 @@ function removeSource(row) {
 }
 
 async function addBatch(items, kind) {
+  const slots = remaining.value - pending.value.length
+  if (items.length > slots) {
+    ElMessage.warning(`最多评估 ${MAX_MODELS} 个模型，还能添加 ${slots} 个。请重新选择。`)
+    return
+  }
   adding.value = true
   try {
     for (const item of items) {
