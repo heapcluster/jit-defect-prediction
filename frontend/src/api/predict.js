@@ -17,6 +17,8 @@ export const importModel = (file, line) => {
 
 export const saveModel = (payload) => http.post('/predict/save-model', payload)
 
+export const projectNotice = (payload) => http.post('/predict/project-notice', payload)
+
 export const run = (payload) => http.post('/predict/run', payload)
 
 export const getRows = (jobId, params) => http.get(`/predict/results/${jobId}/rows`, { params })

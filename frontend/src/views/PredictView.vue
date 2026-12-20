@@ -90,6 +90,7 @@
       </div>
 
       <div v-if="modelMismatch" class="form-error">模型线（{{ LINE[modelLine] || modelLine }}）与数据线（{{ LINE[state.sourceInfo?.line] || state.sourceInfo?.line }}）不一致，请重新选择模型。</div>
+      <div v-if="projectNotice" role="status" class="project-notice">{{ projectNotice }}</div>
       <div v-if="state.model" class="selected-model">
         <span class="kv-row">
           <span class="kv"><em>已选模型</em><b class="mono">{{ state.model.kind === 'saved' ? state.model.model_name : state.model.label }}</b></span>
@@ -532,6 +533,24 @@ watch(
   }
 )
 
+const projectNotice = ref('')
+watch(
+  [() => state.source?.id, () => state.model?.model_name, modelMismatch],
+  async ([id, name, mismatch], previous, onCleanup) => {
+    projectNotice.value = ''
+    if (!id || !name || mismatch || state.model?.kind !== 'saved') return
+    let active = true
+    onCleanup(() => { active = false })
+    try {
+      const message = await predictApi.projectNotice({ source: state.source, model: modelPayload() })
+      if (active) projectNotice.value = message || ''
+    } catch {
+      // 来源提示不可用时仍允许预测。
+    }
+  },
+  { immediate: true }
+)
+
 function rowIndex(index) {
   return (state.resultPage - 1) * pageSize + index + 1
 }
@@ -698,6 +717,16 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.project-notice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .selected-model {
