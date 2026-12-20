@@ -2,7 +2,7 @@
   <section class="tuning">
     <div class="row-between">
       <strong>{{ report.algo.toUpperCase() }} · 验证集 {{ label }} 寻优</strong>
-      <el-button size="small" @click="download">导出调参记录</el-button>
+      <el-button size="small" @click="download">导出寻优记录</el-button>
     </div>
     <p v-if="best" class="summary">
       <span class="pill success">最佳 {{ score(best) }}</span>

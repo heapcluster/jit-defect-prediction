@@ -31,7 +31,7 @@
           <div class="row-between">
             <el-switch
               :model-value="!!entry(item.algo).rules"
-              active-text="自动调参"
+              active-text="参数寻优"
               :disabled="disabled"
               @change="value => setRules(item.algo, value ? recommended(item.algo) : null)"
             />

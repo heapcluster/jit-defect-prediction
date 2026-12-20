@@ -33,8 +33,8 @@
       <p v-else class="hint">选择数据源后，这里会按模型线列出可训练算法。</p>
       <div v-if="state.algorithms.some(a => a.rules)" class="tune-settings">
         <strong>网格搜索</strong>
-        <span>优化目标</span>
-        <el-select v-model="state.metric" :disabled="running" style="width: 135px" aria-label="优化目标">
+        <span>寻优指标</span>
+        <el-select v-model="state.metric" :disabled="running" style="width: 135px" aria-label="寻优指标">
           <el-option v-for="key in METRICS" :key="key" :label="METRIC_LABEL[key]" :value="key" />
         </el-select>
         <span class="muted">每种算法保留验证集得分最高的模型。所有组合使用相同切分，测试集仅用于后续评估。</span>
@@ -177,7 +177,7 @@
     <SectionCard
       v-if="result?.tuning?.length"
       index="06"
-      title="单模型调参详情"
+      title="单模型寻优详情"
       description="切换算法，查看同一模型在不同参数组合下的验证得分。"
     >
       <div class="row wrap tuning-tabs">

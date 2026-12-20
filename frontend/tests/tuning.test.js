@@ -1,4 +1,4 @@
-// [AI生成] 自动调参的参数输入、计数和结果图表
+// [AI生成] 参数寻优的参数输入、计数和结果图表
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { ElButton, ElCheckbox, ElSwitch, ElInput, ElInputNumber } from 'element-plus'

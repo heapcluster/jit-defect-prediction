@@ -280,7 +280,7 @@ def run_train(ctx: JobContext) -> None:
     X_valid, y_valid = _matrix(rows, valid_idx, line)
     metric = params.get("metric", "f1")
     if any(len(item["choices"]) > 1 for item in algorithms) and len(set(y_valid)) < 2:
-        raise AppError(40001, "自动调参需要验证集同时包含正常和缺陷记录，请调整切分比例或方式")
+        raise AppError(40001, "参数寻优需要验证集同时包含正常和缺陷记录，请调整切分比例或方式")
 
     ctx.set_total(sum(len(item["choices"]) for item in algorithms))
     ctx.update(force=True)

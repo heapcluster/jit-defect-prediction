@@ -12,12 +12,12 @@ MAX_TRIALS = 256
 def candidates(item, spec, validate):
     grid = item.get("grid", {})
     if not isinstance(grid, dict) or set(grid) - spec["defaults"].keys():
-        raise AppError(40001, "调参字段不合法")
+        raise AppError(40001, "寻优字段不合法")
     if any(not isinstance(values, list) or not values for values in grid.values()):
         raise AppError(40001, "候选值必须是非空列表")
     count = math.prod(map(len, grid.values()))
     if count > MAX_TRIALS or (grid and count < 2):
-        raise AppError(40001, f"自动调参需要 2 至 {MAX_TRIALS} 组参数")
+        raise AppError(40001, f"参数寻优需要 2 至 {MAX_TRIALS} 组参数")
     for name, values in grid.items():
         if any(v in values[:i] for i, v in enumerate(values)):
             raise AppError(40001, f"{name} 的候选值重复")
