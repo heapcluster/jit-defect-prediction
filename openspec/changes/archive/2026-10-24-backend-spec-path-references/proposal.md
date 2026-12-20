@@ -24,6 +24,15 @@ PR #55 把三条契约重组进四线目录后，`docs/contracts/` 已不存在�
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
+### Modified Capabilities
+
+- [db-schema](specs/db-schema/spec.md)
+- [query-api](specs/query-api/spec.md)
+
 - New: （无）
 - Modified: `query-api`（统一包络与错误码 / Swagger 实现镜像 **两条** requirement，仅引用路径与版本变化）、`db-schema`（建表字段逐字对齐契约 / 特征列名与顺序 两条 requirement，同上）—— 合计 **4 条 requirement**。范围两次收缩都留痕：初版为 6 条（另含 `predict-api` 的「模型加载」与 `query-api` 的「提交详情查询」），因分别与 **#96**、**#97** 的 MODIFIED delta 撞同一条 requirement 而撤出，理由见上条与 design D6
 

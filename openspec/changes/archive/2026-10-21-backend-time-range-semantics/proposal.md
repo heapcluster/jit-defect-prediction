@@ -14,6 +14,14 @@ Issue #61（P1）：风险列表与趋势接口的时间范围筛选**每次丢�
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
+### Modified Capabilities
+
+- [query-api](specs/query-api/spec.md)
+
 - New: （无）
 - Modified: `query-api`（风险列表与趋势聚合两条 requirement 的时间过滤语义：闭区间 + 纯日期串 end 含全天 + 紧凑格式拒收；新增 4 条 scenario）
 

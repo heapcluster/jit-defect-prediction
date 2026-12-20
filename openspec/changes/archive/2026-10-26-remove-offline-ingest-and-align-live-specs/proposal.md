@@ -33,6 +33,10 @@
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
 ### Modified Capabilities
 
 - `db-schema`: 数据入口从离线 CSV 灌入改为实时同步；建表与特征列口径不变。

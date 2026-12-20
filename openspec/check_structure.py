@@ -51,13 +51,21 @@ VERIFY = ("单元测试", "集成测试", "验收测试", "非功能验证", "�
 
 def check_change(folder: Path, index: set[Path], errors: list[str]) -> None:
     archived = folder.parent.name == "archive"
-    withdrawn = (folder / "WITHDRAWN.md").is_file()
+    for name in (".openspec.yaml", "proposal.md", "tasks.md"):
+        if not (folder / name).is_file():
+            errors.append(f"{folder.name}: missing {name}")
+            return
+    meta = (folder / ".openspec.yaml").read_text(encoding="utf-8").splitlines()
+    proposal = (folder / "proposal.md").read_text(encoding="utf-8")
+    withdrawn = "x-status: withdrawn" in meta
     status = "已撤回" if withdrawn else "已归档" if archived else "历史草案"
-    key = re.sub(r"^\d{4}-\d{2}-\d{2}-(withdrawn-)?", "", folder.name)
-    if withdrawn != bool(re.match(r"^\d{4}-\d{2}-\d{2}-withdrawn-", folder.name)):
+    key = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", folder.name)
+    if (folder / "WITHDRAWN.md").exists() or withdrawn != bool(re.search(r"^## Withdrawal$", proposal, re.M)):
         errors.append(f"{folder.name}: inconsistent withdrawal record")
+    if not withdrawn and "x-status: archived" not in meta:
+        errors.append(f"{folder.name}: missing archive status")
 
-    for name in ["proposal.md", "tasks.md"] + (["WITHDRAWN.md"] if withdrawn else []):
+    for name in ("proposal.md", "tasks.md"):
         if (folder / name).resolve() not in index:
             errors.append(f"{folder.name}: missing index entry for {name}")
 
@@ -72,19 +80,17 @@ def check_change(folder: Path, index: set[Path], errors: list[str]) -> None:
             if not re.search(r"^## (ADDED|MODIFIED|REMOVED|RENAMED) Requirements$", content, re.M):
                 errors.append(f"{folder.name}: missing delta section for {path.parent.name}")
 
-    for name in (".openspec.yaml", "proposal.md", "tasks.md"):
-        if not (folder / name).is_file():
-            errors.append(f"{folder.name}: missing {name}")
-            return
-    meta = (folder / ".openspec.yaml").read_text(encoding="utf-8").splitlines()
     if archived:
         try:
-            archive_date = folder.name[:10]
-            date.fromisoformat(archive_date)
-            if folder.name[10:11] != "-" or f"archived: {archive_date}" not in meta:
+            catalog_date = date.fromisoformat(folder.name[:10])
+            original_date = date.fromisoformat(next(
+                line.split(": ", 1)[1] for line in meta if line.startswith("x-archived: ")
+            ))
+            if (folder.name[10:11] != "-" or f"x-catalog-date: {catalog_date}" not in meta
+                    or catalog_date > original_date):
                 raise ValueError
-        except ValueError:
-            errors.append(f"{folder.name}: archive date must match directory name and metadata")
+        except (ValueError, StopIteration):
+            errors.append(f"{folder.name}: invalid catalogue or original archive date")
     specs = set(folder.glob("specs/*/spec.md"))
     tasks = (folder / "tasks.md").read_text(encoding="utf-8")
     fields = tasks.splitlines()[4:8]
@@ -111,11 +117,20 @@ def check_change(folder: Path, index: set[Path], errors: list[str]) -> None:
         errors.append(f"{folder.name}: check schema and creation date")
     if ("skip_specs: true" in meta) != (not specs):
         errors.append(f"{folder.name}: check skip_specs and delta files")
-    proposal = (folder / "proposal.md").read_text(encoding="utf-8")
     if re.findall(r"^## (Why|What Changes|Capabilities|Impact)$", proposal, re.M) != [
         "Why", "What Changes", "Capabilities", "Impact"
     ]:
         errors.append(f"{folder.name}: incorrect proposal sections")
+    if re.findall(r"^### (New Capabilities|Modified Capabilities)$", proposal, re.M) != [
+        "New Capabilities", "Modified Capabilities"
+    ]:
+        errors.append(f"{folder.name}: incorrect capability sections")
+    design = folder / "design.md"
+    if design.is_file():
+        design_content = design.read_text(encoding="utf-8")
+        for section in ("Context", "Goals / Non-Goals", "Decisions", "Risks / Trade-offs"):
+            if not re.search(rf"^## {re.escape(section)}$", design_content, re.M):
+                errors.append(f"{folder.name}: missing design section {section}")
     sections = tasks.split("\n## 测试与验证\n")
     if len(sections) != 2 or re.findall(r"^### (.+)$", sections[-1], re.M) != [
         f"{i}. {title}" for i, title in enumerate(VERIFY, 1)
