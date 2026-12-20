@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import config
-from app.constants import EXPERT_FEATURES, PREDICTION_VIEW_COLUMNS, SEMANTIC_FEATURES
+from app.constants import EXPERT_FEATURES, PREDICTION_EXTRA_COLUMNS, PREDICTION_VIEW_COLUMNS, SEMANTIC_FEATURES
 from app.errors import AppError
 from app.models import Commit, Dataset, DatasetCommit, Job, Prediction, User
 from app.services import artifacts, uploads
@@ -270,7 +270,9 @@ def save_prediction(db: Session, user: User, job_id: str, name: str) -> Dataset:
     try:
         db.add(dataset)
         db.flush()
-        dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["rows_path"], {"columns": ref.get("columns") or [], "row_count": len(rows)})
+        dataset.manifest_path = _write_dataset_asset(dataset.dataset_id, ref["rows_path"], {
+            "columns": ref.get("columns") or [], "row_count": len(rows), "algorithm": ref.get("algorithm"),
+        })
         repo_name = dataset.repo_name
         if not repo_name:
             raise AppError(40901, "预测结果缺少数据集级 repo_name")
@@ -406,9 +408,18 @@ def member_page(db: Session, dataset: Dataset, page: int, page_size: int) -> dic
     return {"items": items, "total": total, "page": page, "page_size": page_size, "patch_ids": patch_ids}
 
 
+def prediction_algorithm(dataset: Dataset) -> str | None:
+    if dataset.manifest_path:
+        path = artifacts.resolve(dataset.manifest_path)
+        if path.is_file():
+            return artifacts.read_json(path).get("algorithm")
+    return None
+
+
 def export_rows(db: Session, dataset: Dataset) -> tuple[list[str], list[dict]]:
     if dataset.source_type == "prediction":
-        columns = expected_columns(dataset.line or "expert") + ["risk_score", "predicted_label", "threshold"]
+        columns = expected_columns(dataset.line or "expert") + PREDICTION_EXTRA_COLUMNS
+        algorithm = prediction_algorithm(dataset)
         predictions = db.scalars(select(Prediction).where(Prediction.dataset_id == dataset.dataset_id).order_by(Prediction.commit_hash)).all()
 
         commit_rows = {}
@@ -432,6 +443,8 @@ def export_rows(db: Session, dataset: Dataset) -> tuple[list[str], list[dict]]:
                 "risk_score": float(item.risk_score),
                 "predicted_label": item.predicted_label,
                 "threshold": float(item.threshold),
+                "model_name": item.model_label or item.model_name or "",
+                "algorithm": algorithm or "",
             })
             if dataset.line == "expert":
                 row["fix"] = ""

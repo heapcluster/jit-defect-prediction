@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import shutil
-from datetime import datetime
 
 import numpy as np
+from sklearn.metrics import precision_recall_curve, roc_curve
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, select
 
-from app.constants import EVAL_METRICS, FIGURE_TYPES, PREDICTION_EXTRA_COLUMNS
+from app.constants import EVAL_METRICS, FIGURE_TYPES
 from app.errors import AppError
 from app.models import Dataset, Evaluation, EvaluationFigure, Prediction, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
-from app.services.validation import expected_columns, label_int
+from app.services.validation import label_int
 from app.utils import iso, loads, new_id, now, valid_name
 from data_model import charts, metrics as metric_lib
 
@@ -22,6 +22,8 @@ from data_model import charts, metrics as metric_lib
 def import_file(user: User, filename: str, payload: bytes, label: str | None) -> dict:
     result = uploads.save_prediction_upload(user.user_id, filename, payload, label)
     return {
+        "model_label": result["meta"].get("model_name"),
+        "algorithm": result["meta"].get("algorithm"),
         "file_id": result["meta"]["file_id"],
         "label": result["meta"]["label"],
         "line": result["line"],
@@ -56,6 +58,7 @@ def precheck_dataset(db, user: User, dataset_id: str) -> dict:
     pos = sum(1 for row in rows if row.actual_label == 1)
     model_label = next((row.model_label or row.model_name for row in rows if row.model_label or row.model_name), None)
     return {
+        "algorithm": datasets.prediction_algorithm(dataset),
         "line": dataset.line,
         "sample_count": len(rows),
         "pos": pos,
@@ -103,10 +106,11 @@ def _load_source(db, user: User, source: dict) -> dict:
             raise AppError(42201, "预测结果为空")
         if any(row.actual_label is None for row in rows):
             raise AppError(42201, "预测结果缺少真实标签")
-        columns, export_rows = datasets.export_rows(db, dataset)
+        export_rows = [{"commit_hash": row.commit_hash, "contains_bug": row.actual_label,
+                        "risk_score": row.risk_score} for row in rows]
         model_label = next((row.model_label or row.model_name for row in rows if row.model_label or row.model_name), None)
         return {
-            "columns": columns, "rows": export_rows, "line": dataset.line,
+            "algorithm": datasets.prediction_algorithm(dataset), "rows": export_rows, "line": dataset.line,
             "model_name": next((row.model_name for row in rows if row.model_name), None),
             "model_label": model_label, "source_kind": "dataset",
             "source_label": dataset.name, "threshold": _threshold_of(rows),
@@ -114,12 +118,12 @@ def _load_source(db, user: User, source: dict) -> dict:
         }
     if kind == "file":
         meta, path = uploads.read_import(user.user_id, source.get("id", ""))
-        if meta.get("role") != "data":
+        if meta.get("role") != "data" or meta.get("page") != "evaluate":
             raise AppError(40401, "导入文件不存在")
-        columns, rows = artifacts.read_table(path)
+        _, rows = artifacts.read_table(path)
         return {
-            "columns": columns, "rows": rows, "line": meta.get("line") or "expert",
-            "model_name": None, "model_label": None, "source_kind": "file",
+            "rows": rows, "line": meta.get("line") or "expert",
+            "model_name": None, "model_label": meta.get("model_name"), "algorithm": meta.get("algorithm"), "source_kind": "file",
             "source_label": meta.get("label") or meta.get("original_name") or "imported",
             "threshold": meta.get("threshold"), "source_id": None,
         }
@@ -143,30 +147,51 @@ def _labels_scores(rows: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     return np.array(labels, dtype=int), np.array(scores, dtype=float)
 
 
-def run_evaluate(ctx: JobContext) -> None:
-    from app.db import SessionLocal
+def _curves(y_true, y_score, metrics):
+    def points(x, y):
+        indices = np.linspace(0, len(x) - 1, min(len(x), 500), dtype=int)
+        return np.column_stack((x[indices], y[indices])).round(6).tolist()
 
-    params = ctx.params
-    metrics = list(params.get("metrics") or [])
-    threshold = float(params.get("threshold", 0.5))
-    _validate_request(metrics, threshold)
-    with SessionLocal() as session:
-        user = session.get(User, ctx.user_id)
-        source = _load_source(session, user, params.get("source") or {})
+    curves = {}
+    if "auc" in metrics:
+        x, y, _ = roc_curve(y_true, y_score)
+        curves["roc"] = points(x, y)
+    if "ap" in metrics:
+        y, x, _ = precision_recall_curve(y_true, y_score)
+        curves["pr"] = points(x[::-1], y[::-1])
+    x, *series = charts._threshold_data(y_true, y_score)
+    for name, values in zip(("precision", "recall", "f1"), series):
+        curves[name] = points(x, np.asarray(values))
+    return curves
+
+
+def _sample_labels(rows):
+    labels = {str(row.get("commit_hash") or "").strip().lower(): label_int(row) for row in rows}
+    return labels if "" not in labels and len(labels) == len(rows) else None
+
+
+def _comparison_warning(reference, current):
+    if reference is None or current is None:
+        return "缺少唯一提交哈希，无法核对样本"
+    if reference.keys() != current.keys():
+        return "提交样本不同"
+    if reference != current:
+        return "同一提交的真实标签不一致"
+    return ""
+
+
+def _evaluate_one(ctx, source, metrics, threshold, fig_dir, prefix, stage):
     y_true, y_score = _labels_scores(source["rows"])
     if len(set(y_true.tolist())) < 2 and ("auc" in metrics or "ap" in metrics):
         raise AppError(42201, "单类别数据无法计算 AUC / AP")
     figures = planned_figures(metrics)
-    ctx.set_total(len(figures))
-    ctx.update(force=True)
-    out_dir = artifacts.output_dir(ctx.user_id, ctx.job_id)
-    fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
     paths: dict[str, str] = {}
+    values = metric_lib.compute_metrics(y_true, y_score, threshold, metrics)
     for figure in figures:
         ctx.check()
-        ctx.set_stage(f"生成 {figure} 图")
-        target = fig_dir / f"{figure}.png"
+        ctx.set_stage(f"{stage}生成 {figure} 图")
+        target = fig_dir / f"{prefix}{figure}.png"
         if figure == "roc":
             charts.roc_figure(y_true, y_score, target)
         elif figure == "pr":
@@ -180,12 +205,10 @@ def run_evaluate(ctx: JobContext) -> None:
         elif figure == "calibration":
             charts.calibration_figure(y_true, y_score, target)
         else:
-            values = metric_lib.compute_metrics(y_true, y_score, threshold, metrics)
             display = {name: values.get(name) for name in metrics}
             charts.bar_figure(display, target)
-        paths[figure] = artifacts.rel(target)
+        paths[prefix + figure] = artifacts.rel(target)
         ctx.advance(1)
-    values = metric_lib.compute_metrics(y_true, y_score, threshold, metrics)
     pos = int((y_true == 1).sum())
     result = {
         "threshold": threshold,
@@ -196,16 +219,69 @@ def run_evaluate(ctx: JobContext) -> None:
         "figure_paths": paths,
         "metric_names": metrics,
     }
-    artifacts.write_json(out_dir / "evaluate.json", result)
-    ctx.set_output({
-        **result,
-        "source_kind": source["source_kind"],
-        "source_label": source["source_label"],
-        "model_name": source["model_name"],
-        "model_label": source["model_label"],
-        "line": source["line"],
-        "source_id": source["source_id"],
-    })
+    result.update({key: source.get(key) for key in (
+        "source_kind", "source_label", "model_name", "model_label", "algorithm", "line", "source_id"
+    )})
+    if prefix:
+        result["curves"] = _curves(y_true, y_score, metrics)
+        result["prefix"] = prefix
+    return result
+
+
+def run_evaluate(ctx: JobContext) -> None:
+    from app.db import SessionLocal
+
+    params = ctx.params
+    metrics = list(params.get("metrics") or [])
+    threshold = float(params.get("threshold", 0.5))
+    _validate_request(metrics, threshold)
+    sources = params.get("sources") or [params.get("source") or {}]
+    multi = len(sources) > 1
+    count = len(planned_figures(metrics))
+    ctx.set_total(count * len(sources))
+    out_dir = artifacts.output_dir(ctx.user_id, ctx.job_id)
+    models, errors, paths = [], [], {}
+    reference, warning = None, ""
+    for i, spec in enumerate(sources, 1):
+        ctx.check()
+        stage = f"模型 {i}/{len(sources)} " if multi else ""
+        ctx.set_stage(stage + "读取预测结果")
+        name = (spec.get("display_name") or "").strip()
+        try:
+            with SessionLocal() as session:
+                source = _load_source(session, session.get(User, ctx.user_id), spec)
+            source["model_name"] = source["model_name"] or source["model_label"]
+            source["model_label"] = (name or source["model_label"] or source["source_label"])[:128]
+            result = _evaluate_one(ctx, source, metrics, threshold, out_dir / "figures",
+                                   f"{i}_" if multi else "", stage)
+        except AppError as exc:
+            if not multi:
+                raise
+            errors.append({"name": name or f"模型 {i}", "message": exc.message})
+            ctx.set_done(i * count)
+            continue
+        if multi:
+            current = _sample_labels(source["rows"])
+            if models:
+                warning = warning or _comparison_warning(reference, current)
+            else:
+                reference = current
+            paths.update(result.pop("figure_paths"))
+        models.append(result)
+
+    if not models:
+        raise AppError(42201, "所有模型评估失败：" + errors[0]["message"])
+    if multi:
+        result = {
+            "models": models, "errors": errors, "warning": warning, "threshold": threshold,
+            "metric_names": metrics, "figure_paths": paths, "source_kind": "comparison",
+            "source_label": f"{len(models)} 组预测结果", "model_label": f"{len(models)} 个模型",
+            "sample_count": sum(item["sample_count"] for item in models),
+            "pos": sum(item["pos"] for item in models), "neg": sum(item["neg"] for item in models),
+        }
+    path = out_dir / "evaluate.json"
+    artifacts.write_json(path, result)
+    ctx.set_output({"comparison_path": artifacts.rel(path)} if multi else result)
 
 
 def _job_ref(db, user: User, job_id: str) -> dict:
@@ -217,23 +293,39 @@ def _job_ref(db, user: User, job_id: str) -> dict:
     if job.kind != "evaluate" or job.status != "success":
         raise AppError(40901, "评估结果未就绪")
     ref = loads(job.output_ref_json, {}) or {}
+    if ref.get("comparison_path"):
+        path = artifacts.resolve(ref["comparison_path"])
+        if not path.is_file():
+            raise AppError(40901, "评估结果已失效")
+        return artifacts.read_json(path)
     if not ref.get("metrics"):
         raise AppError(40901, "评估结果已失效")
     return ref
 
 
+def _details(payload, keys, url):
+    def figures(prefix):
+        return [{"type": kind, "key": prefix + kind, "url": url + prefix + kind}
+                for kind in FIGURE_TYPES if prefix + kind in keys]
+
+    if payload.get("models"):
+        return {
+            "models": [{**item, "figures": figures(item["prefix"])} for item in payload["models"]],
+            "warning": payload.get("warning"), "errors": payload.get("errors"), "figures": [],
+            "metric_names": payload["metric_names"],
+        }
+    return {"figures": figures(""), "algorithm": payload.get("algorithm")}
+
+
 def result_payload(ref: dict, job_id: str) -> dict:
-    figures = []
-    for figure in FIGURE_TYPES:
-        if figure in (ref.get("figure_paths") or {}):
-            figures.append({"type": figure, "url": f"/api/evaluate/results/{job_id}/figures/{figure}"})
     return {
+        **_details(ref, ref.get("figure_paths") or {}, f"/api/evaluate/results/{job_id}/figures/"),
+        "model_label": ref.get("model_label"),
         "threshold": ref.get("threshold"),
         "sample_count": ref.get("sample_count"),
         "pos": ref.get("pos"),
         "neg": ref.get("neg"),
         "metrics": ref.get("metrics") or {},
-        "figures": figures,
     }
 
 
@@ -263,10 +355,11 @@ def save_evaluation(db, user: User, job_id: str, name: str) -> str:
         source_kind=ref.get("source_kind") or "file",
         source_label=str(ref.get("source_label") or "")[:255],
         dataset_id=ref.get("source_id") if ref.get("source_kind") == "dataset" else None,
-        model_name=ref.get("model_name"),
+        model_name=None,  # 历史使用名称快照，原模型可独立删除
         model_label=ref.get("model_label"),
         threshold=float(ref.get("threshold", 0.5)),
         metrics_json={
+            **{key: ref[key] for key in ("models", "warning", "errors", "algorithm") if key in ref},
             "metrics": ref.get("metrics") or {},
             "metric_names": ref.get("metric_names") or list((ref.get("metrics") or {}).keys()),
             "sample_count": ref.get("sample_count"),
@@ -341,10 +434,8 @@ def evaluation_detail(db, user: User, evaluation_id: str) -> dict:
         "neg": row.neg_count,
         "metrics": payload.get("metrics") or {},
         "created_at": iso(row.created_at),
-        "figures": [
-            {"type": item.figure_type, "url": f"/api/evaluate/history/{evaluation_id}/figures/{item.figure_type}"}
-            for item in sorted(figures, key=lambda fig: FIGURE_TYPES.index(fig.figure_type) if fig.figure_type in FIGURE_TYPES else 99)
-        ],
+        **_details(payload, {item.figure_type for item in figures},
+                   f"/api/evaluate/history/{evaluation_id}/figures/"),
     }
 
 
@@ -379,6 +470,14 @@ def delete_evaluation(db, user: User, evaluation_id: str) -> None:
 def export_table(ref: dict) -> tuple[list[str], list[dict]]:
     metrics = ref.get("metrics") or {}
     names = ref.get("metric_names") or list(metrics.keys())
+    if ref.get("models"):
+        columns = ["model_name", "algorithm", "source", "sample_count", "pos", "neg", *names, "threshold", "warning"]
+        return columns, [{
+            "model_name": item["model_label"], "algorithm": item.get("algorithm") or "",
+            "source": item["source_label"], "sample_count": item["sample_count"],
+            "pos": item["pos"], "neg": item["neg"], **item["metrics"],
+            "threshold": ref["threshold"], "warning": ref.get("warning") or "",
+        } for item in ref["models"]]
     columns = list(names) + ["threshold"]
     row = {name: metrics.get(name) for name in names}
     row["threshold"] = ref.get("threshold")

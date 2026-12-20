@@ -96,8 +96,13 @@ class EvaluatePrecheckRequest(BaseModel):
     dataset_id: str
 
 
+class EvaluationSource(SourceRef):
+    display_name: str | None = Field(None, max_length=128)
+
+
 class EvaluateRunRequest(BaseModel):
-    source: SourceRef
+    source: EvaluationSource | None = None
+    sources: list[EvaluationSource] = Field(default_factory=list)
     metrics: list[str] = Field(default_factory=list)
     threshold: float = 0.5
 

@@ -17,36 +17,35 @@
     <div v-if="page.syncError" class="pill warning">进度未同步：{{ page.syncError }}</div>
 
     <template v-if="state.mode === 'new'">
-      <SectionCard index="01" title="选择预测结果" description="仅接受带真实标签的预测结果数据集，或符合契约的预测结果文件">
-        <DataSourcePicker
-          :datasets="predictionDatasets"
-          :import-api="importWithLabel"
-          :precheck-api="evaluateApi.precheck"
-          :disabled="running"
-          :disabled-ids="unusableIds"
-          :initial-source="state.source"
-          :initial-info="state.sourceInfo"
-          dataset-hint="还没有预测结果数据集，可先到模型预测页生成并保存"
-          @update:model-value="onSource"
-          @validated="onValidated"
-          @error="onPickerError"
-        >
-          <template #file-extra>
-            <el-input
-              v-model="state.importLabel"
-              placeholder="显示名（默认外部预测结果）"
-              style="max-width: 230px"
-              :disabled="running"
-            />
-            <div class="hint">文件表头为原始数据集列（含 `contains_bug`）加 `risk_score`、`predicted_label`、`threshold`。</div>
-          </template>
-          <template #result-extra>
-            <span class="kv-row">
-              <span class="kv"><em>模型</em><b>{{ modelDisplay }}</b></span>
-              <span class="kv"><em>分类阈值</em><b>{{ thresholdText(state.sourceInfo?.threshold) }}</b></span>
-            </span>
-          </template>
-        </DataSourcePicker>
+      <SectionCard index="01" title="选择预测结果" description="每份结果对应一个模型，可混合添加数据集和文件">
+        <div class="row wrap">
+          <el-select v-model="pending" multiple filterable collapse-tags placeholder="选择已保存的预测结果" :disabled="running" style="width: 310px">
+            <el-option v-for="item in predictionDatasets" :key="item.dataset_id" :label="item.name" :value="item.dataset_id"
+              :disabled="state.sources.some(s => s.id === item.dataset_id)" />
+          </el-select>
+          <el-button :disabled="running || !pending.length" @click="addDatasets">添加所选</el-button>
+          <input ref="fileInput" type="file" hidden multiple accept=".csv,.xlsx" @change="addFiles" />
+          <el-button :disabled="running" :loading="adding" @click="fileInput.click()">上传 CSV / Excel</el-button>
+          <el-button v-if="state.sources.length" text :disabled="running" @click="removeSource()">清空</el-button>
+        </div>
+        <p class="threshold-hint">文件需含真实标签 contains_bug（或 bug）和 risk_score。对比时按 commit_hash 核对样本。旧文件可手动填写模型显示名。</p>
+        <el-table v-if="state.sources.length" :data="state.sources">
+          <el-table-column label="模型显示名" min-width="190">
+            <template #default="{ row }"><el-input v-model="row.display_name" maxlength="128" :disabled="running" @change="resetResult" /></template>
+          </el-table-column>
+          <el-table-column label="算法" min-width="110" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.algorithm || '未提供' }}</template>
+          </el-table-column>
+          <el-table-column label="来源" min-width="170" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.kind === 'file' ? '文件' : '数据集' }} · {{ row.label }}</template>
+          </el-table-column>
+          <el-table-column prop="sample_count" label="样本数" width="90" />
+          <el-table-column prop="pos" label="真实缺陷" width="95" />
+          <el-table-column width="76">
+            <template #default="{ row }"><el-button link type="danger" :disabled="running" @click="removeSource(row)">移除</el-button></template>
+          </el-table-column>
+        </el-table>
+        <p v-if="invalidNames" class="form-error">请填写不同的模型显示名，以便区分结果。</p>
       </SectionCard>
 
       <SectionCard index="02" title="指标与分类阈值" description="至少选择 1 项；单类别数据不能计算 AUC / AP">
@@ -87,7 +86,7 @@
           />
           <span class="muted">概率 ≥ 分类阈值判为缺陷</span>
         </div>
-        <p class="threshold-hint">模型给每个提交打 0–1 的概率分，达到这条线才算“有缺陷”，调高少报警易漏，调低多报警易误报，不影响 AUC 和 AP</p>
+        <p class="threshold-hint">所有模型统一按此阈值重新判定，忽略文件中的预测类别和原阈值。调高易漏报，调低易误报，不影响 AUC 和 AP。</p>
         <p v-if="!thresholdValid" class="form-error">分类阈值必须位于 0–1。</p>
       </SectionCard>
 
@@ -115,10 +114,12 @@
         <template #aside>
           <span class="kv-row">
             <span class="kv"><em>分类阈值</em><b>{{ Number(result.threshold).toFixed(2) }}</b></span>
-            <span class="kv"><em>样本</em><b>{{ result.sample_count }} 行</b></span>
+            <span class="kv"><em>当前模型样本</em><b>{{ activeResult.sample_count }} 行</b></span>
           </span>
         </template>
 
+        <EvaluationComparison v-if="result.models" v-model="selected" :result="result" />
+        <p v-else-if="result.model_label" class="muted">{{ result.model_label }} · {{ result.algorithm || '未提供算法' }}</p>
         <div class="result-grid">
           <el-table :data="metricRows" size="small" class="metric-table">
             <el-table-column prop="name" label="指标" width="140" />
@@ -128,22 +129,22 @@
           </el-table>
 
           <div class="figure-grid">
-            <figure v-for="fig in result.figures" :key="fig.type" class="figure-card">
+            <figure v-for="fig in activeResult.figures" :key="fig.key || fig.type" class="figure-card">
               <figcaption>
                 <strong>{{ FIGURE_LABEL[fig.type] || fig.type }}</strong>
                 <div class="row">
-                  <el-button link type="primary" :loading="downloadingFigure === fig.type" @click="downloadFigure(fig.type)">下载 PNG</el-button>
+                  <el-button link type="primary" :loading="downloadingFigure === (fig.key || fig.type)" @click="downloadFigure(fig.key || fig.type)">下载 PNG</el-button>
                 </div>
               </figcaption>
-              <div v-if="figureFailed[`r-${fig.type}`]" class="figure-failed">
+              <div v-if="figureFailed[`r-${fig.key || fig.type}`]" class="figure-failed">
                 <span>生成失败</span>
-                <el-button size="small" @click="retryFigure(`r-${fig.type}`)">重试</el-button>
+                <el-button size="small" @click="retryFigure(`r-${fig.key || fig.type}`)">重试</el-button>
               </div>
               <img
                 v-else
                 :src="`${fig.url}?v=${figureVersion}`"
                 :alt="FIGURE_LABEL[fig.type] || fig.type"
-                @error="figureFailed[`r-${fig.type}`] = true"
+                @error="figureFailed[`r-${fig.key || fig.type}`] = true"
               />
               <p v-if="FIGURE_HINT[fig.type]" class="figure-hint">{{ FIGURE_HINT[fig.type] }}</p>
             </figure>
@@ -205,7 +206,7 @@
               <template #default="{ row }">{{ Number(row.threshold).toFixed(2) }}</template>
             </el-table-column>
             <el-table-column label="指标摘要" min-width="220" show-overflow-tooltip>
-              <template #default="{ row }">{{ summaryOf(row.metrics) }}</template>
+              <template #default="{ row }">{{ row.source_kind === 'comparison' ? '查看各模型指标' : summaryOf(row.metrics) }}</template>
             </el-table-column>
             <el-table-column label="生成时间" width="176">
               <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
@@ -231,20 +232,21 @@
       </SectionCard>
     </template>
 
-    <el-drawer v-model="historyOpen" :title="historyDetail?.name || '评估详情'" size="660px" destroy-on-close>
+    <el-drawer v-model="historyOpen" :title="historyDetail?.name || '评估详情'" :size="historyDetail?.models ? '88%' : '660px'" destroy-on-close>
       <div v-if="historyLoading" class="stack">
         <el-skeleton :rows="4" animated />
       </div>
       <ErrorState v-else-if="historyDetailError" :message="historyDetailError" @retry="loadHistoryDetail" />
       <div v-else-if="historyDetail" class="drawer stack">
         <div class="kv-row">
-          <span class="kv"><em>来源</em><b>{{ historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</b></span>
+          <span class="kv"><em>来源</em><b>{{ historyDetail.models ? historyDetail.source_label : historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</b></span>
           <span class="kv"><em>模型</em><b class="mono">{{ historyDetail.model_label || (historyDetail.source_kind === 'file' ? '外部预测结果' : '—') }}</b></span>
           <span class="kv"><em>分类阈值</em><b>{{ Number(historyDetail.threshold).toFixed(2) }}</b></span>
-          <span class="kv"><em>样本</em><b>{{ historyDetail.sample_count }} 行</b></span>
+          <span class="kv"><em>当前模型样本</em><b>{{ activeHistory.sample_count }} 行</b></span>
           <span class="kv"><em>生成时间</em><b>{{ formatTime(historyDetail.created_at) }}</b></span>
         </div>
 
+        <EvaluationComparison v-if="historyDetail.models" v-model="historySelected" :result="historyDetail" />
         <el-table :data="historyMetricRows" size="small">
           <el-table-column prop="name" label="指标" width="140" />
           <el-table-column label="值" align="right">
@@ -253,20 +255,20 @@
         </el-table>
 
         <div class="figure-grid">
-          <figure v-for="fig in historyDetail.figures" :key="fig.type" class="figure-card">
+          <figure v-for="fig in activeHistory.figures" :key="fig.key || fig.type" class="figure-card">
             <figcaption>
               <strong>{{ FIGURE_LABEL[fig.type] || fig.type }}</strong>
-              <el-button link type="primary" :loading="downloadingFigure === `h-${fig.type}`" @click="downloadHistoryFigure(fig.type)">下载 PNG</el-button>
+              <el-button link type="primary" :loading="downloadingFigure === `h-${fig.key || fig.type}`" @click="downloadHistoryFigure(fig.key || fig.type)">下载 PNG</el-button>
             </figcaption>
-            <div v-if="figureFailed[`h-${fig.type}`]" class="figure-failed">
+            <div v-if="figureFailed[`h-${fig.key || fig.type}`]" class="figure-failed">
               <span>生成失败</span>
-              <el-button size="small" @click="retryFigure(`h-${fig.type}`)">重试</el-button>
+              <el-button size="small" @click="retryFigure(`h-${fig.key || fig.type}`)">重试</el-button>
             </div>
             <img
               v-else
-              :src="`${historyFigureSrc(fig.type)}?v=${figureVersion}`"
+              :src="`${historyFigureSrc(fig.key || fig.type)}?v=${figureVersion}`"
               :alt="FIGURE_LABEL[fig.type] || fig.type"
-              @error="figureFailed[`h-${fig.type}`] = true"
+              @error="figureFailed[`h-${fig.key || fig.type}`] = true"
             />
             <p v-if="FIGURE_HINT[fig.type]" class="figure-hint">{{ FIGURE_HINT[fig.type] }}</p>
           </figure>
@@ -290,7 +292,7 @@ import SectionCard from '../components/SectionCard.vue'
 import JobPanel from '../components/JobPanel.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
-import DataSourcePicker from '../components/DataSourcePicker.vue'
+import EvaluationComparison from '../components/EvaluationComparison.vue'
 import { listDatasets } from '../api/datasets'
 import { getJob } from '../api/jobs'
 import * as evaluateApi from '../api/evaluate'
@@ -321,7 +323,7 @@ function defaults() {
     step: 1,
     source: null,
     sourceInfo: null,
-    importLabel: '',
+    sources: [],
     metrics: ['accuracy', 'precision', 'recall', 'f1', 'auc', 'ap'],
     threshold: 0.5,
     job_id: null,
@@ -336,7 +338,13 @@ function defaults() {
 const page = usePageState('evaluate', defaults)
 const state = page.state
 const predictionDatasets = ref([])
-const unusableIds = ref([])
+const pending = ref([])
+const adding = ref(false)
+const fileInput = ref(null)
+const selected = ref(0)
+const historySelected = ref(0)
+const activeResult = computed(() => result.value?.models?.[selected.value] || result.value)
+const activeHistory = computed(() => historyDetail.value?.models?.[historySelected.value] || historyDetail.value)
 const starting = ref(false)
 const exporting = ref(false)
 const saving = ref(false)
@@ -355,23 +363,19 @@ const activeHistoryId = ref('')
 
 const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, adopt, cancel, reset: resetJob } = useJob()
 
-const running = computed(() => isRunning.value)
+const running = computed(() => isRunning.value || adding.value || starting.value)
 const thresholdValid = computed(() => {
+  if (state.threshold == null) return false
   const value = Number(state.threshold)
   return Number.isFinite(value) && value >= 0 && value <= 1
 })
-const singleClass = computed(() => {
-  const info = state.sourceInfo
-  return Boolean(info && (Number(info.pos) === 0 || Number(info.neg) === 0))
-})
-const modelDisplay = computed(() => {
-  if (!state.sourceInfo) return '—'
-  if (state.source?.kind === 'file') return state.sourceInfo.label || '外部预测结果'
-  return state.sourceInfo.model_label || '—'
+const singleClass = computed(() => state.sources.some(item => !Number(item.pos) || !Number(item.neg)))
+const invalidNames = computed(() => {
+  const names = state.sources.map(item => item.display_name.trim())
+  return names.includes('') || new Set(names).size !== names.length
 })
 const canRun = computed(() =>
-  Boolean(state.source && state.sourceInfo && state.metrics.length && thresholdValid.value) &&
-  !running.value && !starting.value
+  Boolean(state.sources.length && !invalidNames.value && state.metrics.length && thresholdValid.value && !running.value)
 )
 const canSave = computed(() => {
   const name = state.saveName.trim()
@@ -383,25 +387,20 @@ const plannedFigureText = computed(() => {
   if (state.metrics.includes('auc')) figures.push('roc')
   if (state.metrics.includes('ap')) figures.push('pr')
   if (state.metrics.some((item) => ['accuracy', 'precision', 'recall', 'f1', 'mcc'].includes(item))) figures.push('confusion')
-  return `预计生成 ${figures.length} 张图`
+  return `预计生成 ${figures.length * (state.sources.length || 1)} 张图`
 })
 const metricRows = computed(() =>
-  Object.entries(result.value?.metrics || {}).map(([key, value]) => ({
+  Object.entries(activeResult.value?.metrics || {}).map(([key, value]) => ({
     name: METRIC_LABEL[key] || key,
     value
   }))
 )
 const historyMetricRows = computed(() =>
-  Object.entries(historyDetail.value?.metrics || {}).map(([key, value]) => ({
+  Object.entries(activeHistory.value?.metrics || {}).map(([key, value]) => ({
     name: METRIC_LABEL[key] || key,
     value
   }))
 )
-
-function thresholdText(value) {
-  if (value === null || value === undefined) return '—'
-  return Number(value).toFixed(2)
-}
 
 function summaryOf(metrics) {
   const entries = Object.entries(metrics || {}).slice(0, 3)
@@ -429,10 +428,16 @@ function setMode(mode) {
 
 async function loadDatasets() {
   try {
-    const data = await listDatasets({ scope: 'mine', page_size: 100 })
-    predictionDatasets.value = (data.items || []).filter((item) => item.source_type === 'prediction')
+    const items = []
+    for (let page = 1; ; page++) {
+      const data = await listDatasets({ scope: 'mine', page, page_size: 100 })
+      items.push(...(data.items || []))
+      if (!data.items?.length || items.length >= (data.total || 0)) break
+    }
+    predictionDatasets.value = items.filter(item => item.source_type === 'prediction')
   } catch (error) {
     predictionDatasets.value = []
+    ElMessage.error(humanError(error))
   }
 }
 
@@ -447,66 +452,49 @@ function resetResult() {
   Object.keys(figureFailed).forEach((key) => delete figureFailed[key])
 }
 
-function applySource(source, info) {
-  state.source = source
-  state.sourceInfo = info
+function appendSource(kind, id, label, info) {
+  const base = (info.model_label || label || id).slice(0, 120)
+  let display = base
+  let index = 2
+  while (state.sources.some(item => item.display_name === display)) display = base + ' (' + index++ + ')'
+  state.sources.push({ kind, id, label, display_name: display, algorithm: info.algorithm,
+    sample_count: info.sample_count, pos: info.pos, neg: info.neg })
+}
+
+function removeSource(row) {
+  pending.value = []
+  state.sources = row ? state.sources.filter(item => item.id !== row.id) : []
   resetResult()
-  normalizeMetrics()
 }
 
-function importWithLabel(file) {
-  return evaluateApi.importFile(file, state.importLabel.trim() || undefined)
-}
-
-function onSource(source) {
-  state.source = source
-  if (!source) {
-    state.sourceInfo = null
-    resetResult()
-  }
-}
-
-function onValidated(info) {
-  if (!info) return
-  if (info.kind === 'file') {
-    applySource(
-      { kind: 'file', id: info.id, label: info.label },
-      {
-        line: info.line,
-        sample_count: info.sample_count,
-        pos: info.pos,
-        neg: info.neg,
-        threshold: info.threshold,
-        model_label: info.model_label,
-        label: info.label
+async function addBatch(items, kind) {
+  adding.value = true
+  try {
+    for (const item of items) {
+      try {
+        const info = kind === 'file' ? await evaluateApi.importFile(item) : await evaluateApi.precheck(item.dataset_id)
+        appendSource(kind, info.file_id || item.dataset_id, item.name, info)
+        resetResult()
+      } catch (error) {
+        ElMessage.error(item.name + ' · ' + humanError(error))
       }
-    )
-    state.exportName = `${info.label}-${shortId(info.id)}`
-    state.saveName = `evaluate-${shortId(info.id)}`
-    return
-  }
-  const item = predictionDatasets.value.find((entry) => entry.dataset_id === info.id)
-  const label = item?.name || info.label || info.id
-  applySource(
-    { kind: 'dataset', id: info.id, label },
-    {
-      line: info.line,
-      sample_count: info.sample_count,
-      pos: info.pos,
-      neg: info.neg,
-      threshold: info.threshold,
-      model_label: info.model_label,
-      label
     }
-  )
+    normalizeMetrics()
+  } finally {
+    adding.value = false
+  }
 }
 
-function onPickerError(payload) {
-  if (payload?.kind !== 'dataset') return
-  const code = payload.error?.code
-  if (code === 42201 || code === 40001) {
-    if (!unusableIds.value.includes(payload.id)) unusableIds.value = [...unusableIds.value, payload.id]
-  }
+function addDatasets() {
+  const items = predictionDatasets.value.filter(item => pending.value.includes(item.dataset_id))
+  pending.value = []
+  return addBatch(items, 'dataset')
+}
+
+function addFiles(event) {
+  const files = Array.from(event.target.files)
+  event.target.value = ''
+  return addBatch(files, 'file')
 }
 
 async function startEvaluate() {
@@ -515,7 +503,7 @@ async function startEvaluate() {
   resetResult()
   try {
     const data = await evaluateApi.run({
-      source: state.source,
+      sources: state.sources.map(({ kind, id, display_name }) => ({ kind, id, display_name: display_name.trim() })),
       metrics: state.metrics,
       threshold: Number(state.threshold)
     })
@@ -544,6 +532,7 @@ async function cancelJob() {
 
 async function loadResult(jobId) {
   const data = await evaluateApi.getResult(jobId)
+  selected.value = 0
   result.value = data
   state.result_ref = { job_id: jobId, kind: 'evaluate' }
   state.job_id = jobId
@@ -567,12 +556,6 @@ watch(
       resetResult()
     }
   }
-)
-
-watch(
-  () => state.sourceInfo,
-  () => normalizeMetrics(),
-  { deep: true }
 )
 
 function retryFigure(key) {
@@ -658,6 +641,7 @@ async function loadHistory() {
 }
 
 function openHistory(row) {
+  historySelected.value = 0
   historyDetail.value = null
   historyDetailError.value = ''
   activeHistoryId.value = row.evaluation_id
@@ -747,23 +731,19 @@ async function confirmReset() {
     return
   }
   resetJob()
-  unusableIds.value = []
+  pending.value = []
   resetResult()
   await page.reset()
 }
 
 async function restore() {
-  if (state.source?.kind === 'dataset') {
-    try {
-      const info = await evaluateApi.precheck(state.source.id)
-      state.sourceInfo = { ...info, label: state.source.label }
-    } catch (error) {
-      state.source = null
-      state.sourceInfo = null
-    }
+  if (state.source && state.sourceInfo && !state.sources.length) {
+    appendSource(state.source.kind, state.source.id, state.source.label, state.sourceInfo)
+    state.source = null
+    state.sourceInfo = null
   }
   normalizeMetrics()
-  const jobId = state.result_ref?.job_id
+  const jobId = state.result_ref?.job_id || state.job_id
   if (!jobId) return
   try {
     const data = await getJob(jobId)

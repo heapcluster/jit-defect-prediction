@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from app import config
+from app.constants import SEMANTIC_FEATURES
 from app.errors import AppError
 from app.services import artifacts, validation
 from app.utils import iso, new_id, now, sha256_hex
@@ -107,33 +108,50 @@ def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: s
     if len(payload) > config.MAX_DATA_UPLOAD_BYTES:
         raise AppError(41301, "文件超过 100MB 上限")
     suffix = _ext(filename)
-    _cleanup_role(user_id, "evaluate", "data")
     file_id = f"file_{new_id('artifact')[4:]}"
     folder = artifacts.upload_dir(user_id, file_id)
     stored = folder / f"source{suffix}"
     stored.write_bytes(payload)
     try:
         columns, rows = artifacts.read_table(stored)
-        expected_tail = ["risk_score", "predicted_label", "threshold"]
-        if len(columns) < 4 or columns[-3:] != expected_tail:
-            raise AppError(42201, "表头必须为原始列 + risk_score / predicted_label / threshold",
-                           {"mismatch": {"column_index": max(len(columns) - 2, 1),
-                                         "expected": "risk_score", "actual": columns[-3] if len(columns) >= 3 else None}})
-        base_columns = columns[:-3]
-        line, base_columns, rows = validation.normalize_table(base_columns, rows, require_unique=True)
-        columns = base_columns + expected_tail
+        if not rows or "risk_score" not in columns or not {"contains_bug", "bug"}.intersection(columns):
+            raise AppError(42201, "需要非空预测结果、真实标签 contains_bug（或 bug）和风险概率 risk_score")
+        identity = {}
+        for key in ("model_name", "algorithm"):
+            values = {str(row.get(key, "")).strip() for row in rows} - {""}
+            if len(values) > 1:
+                raise AppError(42201, f"{key} 不唯一，请按模型拆分文件")
+            identity[key] = next(iter(values), None)
+        # 评估只依赖标签和分数，不要求训练特征或预测时的判定结果。
+        line = "semantic" if set(SEMANTIC_FEATURES).issubset(columns) else "expert"
         thresholds = set()
-        for row in rows:
-            value = str(row.get("threshold", "")).strip()
+        seen = set()
+        for index, row in enumerate(rows, 1):
+            row["contains_bug"] = row.get("contains_bug", row.get("bug"))
+            if validation.label_int(row) is None:
+                raise AppError(42201, f"第 {index} 条缺少有效真实标签")
+            key = str(row.get("commit_hash", "")).strip().lower()
+            if key and key in seen:
+                raise AppError(42201, f"第 {index} 条提交哈希重复")
+            seen.add(key)
             try:
-                number = float(value)
-            except (TypeError, ValueError):
-                raise AppError(42201, "threshold 必须为数值")
-            if not 0 <= number <= 1:
-                raise AppError(42201, "threshold 越界")
-            thresholds.add(round(number, 3))
+                score = float(row["risk_score"])
+            except (ValueError, TypeError):
+                score = -1
+            if not 0 <= score <= 1:
+                raise AppError(42201, f"第 {index} 条 risk_score 必须是 0–1 的有限数值")
+            if "threshold" in columns:
+                try:
+                    number = float(row["threshold"])
+                except (TypeError, ValueError):
+                    raise AppError(42201, "threshold 必须为数值")
+                if not 0 <= number <= 1:
+                    raise AppError(42201, "threshold 越界")
+                thresholds.add(round(number, 3))
+        columns = ["commit_hash", "contains_bug", "risk_score"]
         normalized = folder / "normalized.csv"
         artifacts.write_csv(normalized, columns, rows)
+        stored.unlink()
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -151,6 +169,7 @@ def save_prediction_upload(user_id: str, filename: str, payload: bytes, label: s
         "columns": columns,
         "row_count": len(rows),
         "threshold": threshold,
+        **identity,
         "label": label or Path(filename).stem,
         "created_at": iso(now()),
     }

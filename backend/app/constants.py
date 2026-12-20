@@ -54,7 +54,7 @@ PREDICTION_VIEW_COLUMNS = [
     "risk_score",
     "predicted_label",
 ]
-PREDICTION_EXTRA_COLUMNS = ["risk_score", "predicted_label", "threshold"]
+PREDICTION_EXTRA_COLUMNS = ["risk_score", "predicted_label", "threshold", "model_name", "algorithm"]
 
 # ── 算法清单（docs/数据库/algorithm.md）──────────────────────────────────────
 ALGORITHMS: list[dict] = [

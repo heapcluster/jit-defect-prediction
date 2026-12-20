@@ -151,7 +151,10 @@
     <SectionCard v-if="hasResult" index="05" title="预测结果" description="点击任意行进入预测详情，查看解释与缺陷定位">
       <template #aside>
         <span class="kv-row">
-          <span class="kv"><em>结果</em><b>{{ resultTotal }} 行</b></span>
+          <span class="kv"><em>模型</em><b>{{ resultInfo.model_name || '—' }}</b></span>
+          <span class="kv"><em>算法</em><b>{{ resultInfo.algorithm || '未提供' }}</b></span>
+          <span class="kv"><em>阈值</em><b>{{ resultInfo.threshold ?? '—' }}</b></span>
+          <span class="kv"><em>结果</em><b>{{ resultTotal }} / {{ resultInfo.sample_count ?? resultTotal }} 行</b></span>
         </span>
         <el-select v-model="state.resultFilter" size="small" style="width: 110px" @change="onFilter">
           <el-option label="全部" value="all" />
@@ -285,6 +288,7 @@ const rows = ref([])
 const rowsLoading = ref(false)
 const rowsError = ref('')
 const resultTotal = ref(0)
+const resultInfo = ref({})
 const exporting = ref(false)
 const saving = ref(false)
 
@@ -543,6 +547,7 @@ async function loadRows() {
       page_size: pageSize,
       result: state.resultFilter
     })
+    resultInfo.value = data
     rows.value = data.items
     resultTotal.value = data.total
     state.resultPage = data.page
