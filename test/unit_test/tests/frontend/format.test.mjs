@@ -1,11 +1,11 @@
-// === AI 辅助说明 ===
+// 用例来源
 // 本文件共 9 条测试用例（参数化断言按用例统计）
-// [AI生成]：8 条（AI 写的骨架，人工核对后原样保留）
-// [AI生成-人工修改]：1 条（人工补了哈希缩写的截断分界：12 位不动、13 位截断）
-// [手写]：0 条
-// 使用工具：CodeBuddy（Claude Opus 6）
-// 提示词见：prompts/unit_frontend_format_01.md
-// 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
+// [AI生成] 8 条：AI 写的骨架，人工核对后原样保留
+// [AI生成-人工修改] 1 条：人工补了哈希缩写的截断分界：12 位不动、13 位截断
+// [手写] 0 条
+// 生成工具：CodeBuddy（Claude Opus 6）
+// 原始提示词：../../prompts/unit_frontend_format_01.md
+// 人工核对：2026-12-03，逐条核过，详见 ../../人工修改说明.md
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -17,7 +17,7 @@ import {
   maskHash,
   shortId,
   statusType
-} from '../../../frontend/src/utils/format.js'
+} from '../../../../frontend/src/utils/format.js'
 
 describe('format helpers', () => {
   // [AI生成] 正常/边界：百分比格式化与空值回落

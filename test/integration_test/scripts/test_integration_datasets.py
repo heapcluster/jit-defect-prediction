@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 12 条测试用例
-# [AI生成]：11 条（AI 写的骨架，人工核对后原样保留）
-# [AI生成-人工修改]：1 条（人工改正空任务号的返回码）
-# [手写]：0 条
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：../prompts/integration_datasets_01.md
-# 人工审核：2026-12-04 逐条核对，记录见 ../review_record.md
+# 用例来源
+# 本文件共 12 条用例
+# [AI生成] 11 条：AI 写的骨架，人工核对后原样保留
+# [AI生成-人工修改] 1 条：人工改正空任务号的返回码
+# [手写] 0 条
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../prompts/integration_api_datasets_01.md
+# 人工核对：2026-12-04，逐条核过，详见 ../人工修改说明.md
 """数据集与存储接口测试。"""
 from __future__ import annotations
 

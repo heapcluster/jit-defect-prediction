@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 13 条测试用例
-# [AI生成]：12 条（AI 写的骨架，人工核对后原样保留）
-# [AI生成-人工修改]：1 条（人工改正预检的返回码）
-# [手写]：0 条
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：../prompts/integration_evaluate_01.md
-# 人工审核：2026-12-04 逐条核对，记录见 ../review_record.md
+# 用例来源
+# 本文件共 13 条用例
+# [AI生成] 12 条：AI 写的骨架，人工核对后原样保留
+# [AI生成-人工修改] 1 条：人工改正预检的返回码
+# [手写] 0 条
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../prompts/integration_api_evaluate_01.md
+# 人工核对：2026-12-04，逐条核过，详见 ../人工修改说明.md
 """评估接口测试：上传预测结果、预检、评估、图表、历史与导出。"""
 from __future__ import annotations
 

@@ -25,8 +25,8 @@ TARGETS = {
         "normalize_table", "detect_line", "expected_columns", "normalize_feature_rows",
     ],
     BACKEND / "app" / "services" / "clean.py": [
-        "_stats", "_normalize_operations", "_dedup", "_to_float", "_missing",
-        "_quantile", "_outlier", "_label", "_apply",
+        "_allowed_clean_columns", "_stats", "_normalize_operations", "_dedup", "_to_float",
+        "_missing", "_quantile", "_outlier", "_label", "_apply",
     ],
     BACKEND / "app" / "services" / "predict.py": [
         "_features", "_feature_count", "preflight", "run_predict", "public_row",
@@ -220,7 +220,7 @@ def main() -> int:
     import pytest
 
     exit_code, executed, arcs = _run_with_tracing(
-        lambda: pytest.main(["-q", str(HERE / "tests")])
+        lambda: pytest.main(["-q", str(HERE / "tests" / "backend")])
     )
     if exit_code:
         return exit_code

@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 3 条测试用例
-# [AI生成]：1 条（AI 写的骨架，人工核对后原样保留）
-# [AI生成-人工修改]：2 条（人工改掉两处异步任务的错误假设）
-# [手写]：0 条
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：../prompts/integration_chain_01.md
-# 人工审核：2026-12-04 逐条核对，记录见 ../review_record.md
+# 用例来源
+# 本文件共 3 条用例
+# [AI生成] 1 条：AI 写的骨架，人工核对后原样保留
+# [AI生成-人工修改] 2 条：人工改掉两处异步任务的错误假设
+# [手写] 0 条
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../prompts/integration_api_chain_01.md
+# 人工核对：2026-12-04，逐条核过，详见 ../人工修改说明.md
 """跨模块链路：模型加载 → 预处理 → 推理 → 落库 → 评估 → 历史。"""
 from __future__ import annotations
 

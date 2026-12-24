@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 2 条测试用例
-# [AI生成]：0 条
-# [AI生成-人工修改]：0 条
-# [手写]：2 条（并发场景由人工补充，AI 生成的用例集没有覆盖）
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：../prompts/integration_chain_01.md
-# 人工审核：2026-12-04 逐条核对，记录见 ../review_record.md
+# 用例来源
+# 本文件共 2 条用例
+# [AI生成] 0 条
+# [AI生成-人工修改] 0 条
+# [手写] 2 条：并发场景由人工补充，AI 生成的用例集没有覆盖
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../prompts/integration_api_chain_01.md
+# 人工核对：2026-12-04，逐条核过，详见 ../人工修改说明.md
 """并发场景：多人同时读配置、同时查任务状态。"""
 from __future__ import annotations
 

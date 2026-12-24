@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 6 条测试用例（参数化展开后统计）
-# [AI生成]：4 条（AI 写的骨架，人工核对后原样保留）
-# [AI生成-人工修改]：1 条（人工补了"已有标签不被覆盖"的检查）
-# [手写]：1 条（提交查询失败时该怎么处理，人工补的用例）
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：prompts/unit_backend_features_predict_01.md
-# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
+# 用例来源
+# 本文件共 6 条用例（参数化展开后统计）
+# [AI生成] 4 条：AI 写的骨架，人工核对后原样保留
+# [AI生成-人工修改] 1 条：人工补了"已有标签不被覆盖"的检查
+# [手写] 1 条：提交查询失败时该怎么处理，人工补的用例
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../../prompts/unit_backend_features_predict_01.md
+# 人工核对：2026-12-03，逐条核过，详见 ../../人工修改说明.md
 """SZZ 打标单元测试（Git 仓库使用 Stub，禁止访问真实仓库）。"""
 from __future__ import annotations
 

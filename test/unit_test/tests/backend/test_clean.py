@@ -1,12 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 26 条测试用例（参数化展开后统计）
-# [AI生成]：1 条（沿用原骨架，人工核对后保留）
-# [AI生成-人工修改]：22 条（按当前 clean.py 的函数签名与行为重写）
-# [手写]：3 条（分位数插值、语义线缺失值边界、IQR 为 0 的边界，人工补的用例）
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：prompts/unit_backend_validation_clean_01.md
-# 人工审核：2026-12-11 按当前 API 逐条核对，记录见 ../review_record.md
-"""数据清洗操作的单元测试（对齐当前 clean.py 的 API）。"""
+# 用例来源
+# 本文件共 26 条用例（参数化展开后统计）
+# [AI生成] 1 条：沿用原骨架，人工核对后保留
+# [AI生成-人工修改] 22 条：按当前 clean.py 的函数签名与行为重写
+# [手写] 3 条：分位数插值、语义线缺失值边界、IQR 为 0 的边界，人工补的用例
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../../prompts/unit_backend_validation_clean_01.md
+# 人工核对：2026-12-11，按当前 API 逐条核过，详见 ../../人工修改说明.md
 from __future__ import annotations
 
 import copy
@@ -16,7 +15,7 @@ import pytest
 from app.constants import EXPERT_FEATURES
 from app.errors import AppError
 from app.services import clean
-from helpers import valid_expert_row
+from data_builders import valid_expert_row
 
 
 # [AI生成-人工修改] 正常输入：四种操作默认参数合并

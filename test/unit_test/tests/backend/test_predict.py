@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 12 条测试用例（参数化展开后统计）
-# [AI生成]：10 条（AI 写的骨架，人工核对后原样保留）
-# [AI生成-人工修改]：1 条（人工补了落盘阈值取值的检查）
-# [手写]：1 条（模型类型填错时的预检，人工补的用例）
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：prompts/unit_backend_metrics_predict_01.md
-# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
+# 用例来源
+# 本文件共 12 条用例（参数化展开后统计）
+# [AI生成] 10 条：AI 写的骨架，人工核对后原样保留
+# [AI生成-人工修改] 1 条：人工补了落盘阈值取值的检查
+# [手写] 1 条：模型类型填错时的预检，人工补的用例
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../../prompts/unit_backend_metrics_predict_01.md
+# 人工核对：2026-12-03，逐条核过，详见 ../../人工修改说明.md
 """模型预测逻辑单元测试（数据库、模型文件与推理全部 Mock）。"""
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from app.constants import EXPERT_COLUMNS, EXPERT_FEATURES, PREDICTION_EXTRA_COLU
 from app.errors import AppError
 from app.services import predict
 
-from helpers import FakeContext, FakeSession, HASH_A, HASH_B, valid_expert_row
+from data_builders import FakeContext, FakeSession, HASH_A, HASH_B, valid_expert_row
 
 FEATURE_VERSION = "kamei14-v2"
 
@@ -47,7 +47,7 @@ def _patch_run_dependencies(monkeypatch, tmp_path, scores, captured: dict) -> No
     source = _source()
     monkeypatch.setattr(predict, "_load_source", lambda *args, **kwargs: source)
     model = SimpleNamespace(n_features_in_=len(EXPERT_FEATURES))
-    model_row = SimpleNamespace(model_name="expert-model", feature_version=FEATURE_VERSION, line="expert")
+    model_row = SimpleNamespace(model_name="expert-model", feature_version=FEATURE_VERSION, line="expert", algo="lr")
     monkeypatch.setattr(predict, "load_saved_model", lambda *args, **kwargs: (model, model_row, None))
     monkeypatch.setattr(predict.ml, "predict_scores", lambda _model, _X: np.asarray(scores, dtype=float))
     monkeypatch.setattr(db_module, "SessionLocal", lambda: FakeSession("u_1"))

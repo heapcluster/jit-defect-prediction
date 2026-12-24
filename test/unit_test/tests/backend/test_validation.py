@@ -1,11 +1,11 @@
-# === AI 辅助说明 ===
-# 本文件共 24 条测试用例（参数化展开后统计）
-# [AI生成]：18 条（AI 写的骨架，人工核对后原样保留）
-# [AI生成-人工修改]：5 条（人工改了时间测试数据，补了无标签表头的检查）
-# [手写]：1 条（公开表头去掉辅助列，人工补的用例）
-# 使用工具：CodeBuddy（Claude Opus 6）
-# 提示词见：prompts/unit_backend_validation_clean_01.md
-# 人工审核：2026-12-03 逐条对着源码核过，记录见 ../review_record.md
+# 用例来源
+# 本文件共 24 条用例（参数化展开后统计）
+# [AI生成] 18 条：AI 写的骨架，人工核对后原样保留
+# [AI生成-人工修改] 5 条：人工改了时间测试数据，补了无标签表头的检查
+# [手写] 1 条：公开表头去掉辅助列，人工补的用例
+# 生成工具：CodeBuddy（Claude Opus 6）
+# 原始提示词：../../prompts/unit_backend_validation_clean_01.md
+# 人工核对：2026-12-03，逐条核过，详见 ../../人工修改说明.md
 """数据契约与预处理校验单元测试。"""
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from app.services.validation import (
     parse_time_utc,
 )
 
-from helpers import HASH_A, HASH_B, TIMESTAMP, valid_expert_row
+from data_builders import HASH_A, HASH_B, TIMESTAMP, valid_expert_row
 
 
 # [AI生成] 正常/边界/异常：多格式时间解析
