@@ -1,0 +1,68 @@
+[
+  {
+    "case": "CBS-ST-04",
+    "name": "页面状态与保存边界",
+    "result": "通过",
+    "detail": "put=200, get=200"
+  },
+  {
+    "case": "CBS-ST-12",
+    "name": "预测导入和预检",
+    "result": "通过",
+    "detail": "bad_precheck=404"
+  },
+  {
+    "case": "CBS-ST-10",
+    "name": "模型训练预检",
+    "result": "通过",
+    "detail": "precheck=200, samples=40"
+  },
+  {
+    "case": "CBS-ST-11",
+    "name": "训练任务与保存",
+    "result": "通过",
+    "detail": "train=success, saved=200, model=expert-lr-f7fe3700"
+  },
+  {
+    "case": "CBS-ST-13",
+    "name": "预测执行与导出",
+    "result": "通过",
+    "detail": "predict=success, total=40, export=200"
+  },
+  {
+    "case": "CBS-ST-14",
+    "name": "预测解释与定位",
+    "result": "通过",
+    "detail": "explain=200(14项), localize=409"
+  },
+  {
+    "case": "CBS-ST-15",
+    "name": "评估与历史",
+    "result": "通过",
+    "detail": "eval=success, export=200, delete=ok"
+  },
+  {
+    "case": "CBS-AT-12",
+    "name": "安全与保存边界",
+    "result": "通过",
+    "detail": "anon=401, cross_user=404"
+  },
+  {
+    "case": "CBS-ST-09",
+    "name": "清洗任务与导出",
+    "result": "通过",
+    "detail": "import=200, clean=success, export=200"
+  },
+  {
+    "case": "CBS-ST-06",
+    "name": "数据收集预检(负向)",
+    "result": "通过",
+    "detail": "illegal_repo=400, reversed_date=400"
+  },
+  {
+    "case": "CBS-AT-15",
+    "name": "文档与版本路径核对",
+    "result": "通过",
+    "detail": "checked=9, missing=[]"
+  }
+]

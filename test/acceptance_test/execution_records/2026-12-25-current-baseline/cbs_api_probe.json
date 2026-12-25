@@ -1,0 +1,38 @@
+[
+  {
+    "case": "CBS-ST-01",
+    "name": "健康检查",
+    "result": "通过",
+    "detail": "HTTP 200"
+  },
+  {
+    "case": "CBS-ST-02",
+    "name": "登录与会话",
+    "result": "通过",
+    "detail": "me=alice, wrong_pw=401"
+  },
+  {
+    "case": "CBS-ST-03",
+    "name": "用户隔离",
+    "result": "通过",
+    "detail": "B直接访问A=404, B列表=0"
+  },
+  {
+    "case": "CBS-ST-05",
+    "name": "数据存储与算法",
+    "result": "通过",
+    "detail": "config_put=200"
+  },
+  {
+    "case": "CBS-ST-08",
+    "name": "清洗导入校验",
+    "result": "通过",
+    "detail": "bad=422, good=200"
+  },
+  {
+    "case": "CBS-ST-16",
+    "name": "任务并发与限制",
+    "result": "通过",
+    "detail": "first=202, second=429(限流生效)"
+  }
+]
