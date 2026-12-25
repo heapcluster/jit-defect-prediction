@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="模型评估" subtitle="对带标签的预测结果计算指标、生成图表并留存历史" eyebrow="Pipeline 05">
+    <PageHeader title="模型评估" subtitle="对带标签的预测结果计算指标、生成图表并留存历史">
       <template #actions>
         <div class="seg" role="tablist">
           <button type="button" class="seg-item" :class="{ active: state.mode === 'new' }" role="tab" :aria-selected="state.mode === 'new'" @click="setMode('new')">
@@ -10,68 +10,49 @@
             历史评估
           </button>
         </div>
-        <el-button @click="confirmReset">重置</el-button>
+        <el-button text @click="confirmReset">重置</el-button>
       </template>
     </PageHeader>
 
     <div v-if="page.syncError" class="pill warning">进度未同步：{{ page.syncError }}</div>
 
     <template v-if="state.mode === 'new'">
-      <SectionCard index="01" title="选择预测结果" description="仅接受带真实标签的预测结果数据集，或符合契约的预测结果文件">
-        <div class="grid-2">
-          <div class="field">
-            <label class="field-label" for="eval-dataset">预测结果数据集</label>
-            <el-select
-              id="eval-dataset"
-              v-model="selectedDatasetId"
-              filterable
-              clearable
-              placeholder="请选择预测结果数据集"
-              :disabled="running"
-              style="width: 100%"
-              @change="onDataset"
-            >
-              <el-option
-                v-for="item in predictionDatasets"
-                :key="item.dataset_id"
-                :value="item.dataset_id"
-                :label="item.name"
-                :disabled="unusableIds.includes(item.dataset_id)"
-              >
-                <div class="option">
-                  <span>{{ item.name }}</span>
-                  <span class="soft">{{ item.sample_count }} 行</span>
-                </div>
-              </el-option>
-            </el-select>
-            <div v-if="!predictionDatasets.length" class="hint">还没有预测结果数据集，可先到模型预测页生成并保存。</div>
-          </div>
-
-          <div class="field">
-            <label class="field-label">导入预测结果文件</label>
-            <div class="row wrap">
-              <input ref="fileInput" type="file" accept=".csv,.xlsx" hidden @change="onFile" />
-              <el-button :loading="importing" :disabled="running" @click="fileInput?.click()">选择文件</el-button>
-              <el-input v-model="state.importLabel" placeholder="显示名（默认外部预测结果）" style="max-width: 230px" :disabled="running" />
-            </div>
-            <div class="hint">文件表头为原始数据集列（含 `contains_bug`）加 `risk_score`、`predicted_label`、`threshold`。</div>
-            <div v-if="sourceError" class="form-error">{{ sourceError }}</div>
-          </div>
+      <SectionCard index="01" title="选择预测结果" description="每份结果对应一个模型，数据集和上传文件合计最多 5 个">
+        <div class="row wrap">
+          <el-select v-model="pending" multiple :multiple-limit="remaining" filterable collapse-tags placeholder="选择已保存的预测结果" :disabled="running || !remaining" style="width: 310px">
+            <el-option v-for="item in predictionDatasets" :key="item.dataset_id" :label="item.name" :value="item.dataset_id"
+              :disabled="state.sources.some(s => s.id === item.dataset_id)" />
+          </el-select>
+          <el-button :disabled="running || !pending.length" @click="addDatasets">添加所选</el-button>
+          <input ref="fileInput" type="file" hidden multiple accept=".csv,.xlsx" @change="addFiles" />
+          <el-button :disabled="running || !remaining" :loading="adding" @click="fileInput.click()">上传 CSV / Excel</el-button>
+          <span class="muted">已添加 {{ state.sources.length }} / {{ MAX_MODELS }}</span>
+          <el-button v-if="state.sources.length" text :disabled="running" @click="removeSource()">清空</el-button>
         </div>
-
-        <div v-if="state.sourceInfo" class="recognized">
-          <span class="pill primary">{{ LINE[state.sourceInfo.line] || state.sourceInfo.line }}</span>
-          <span class="pill">模型 {{ modelDisplay }}</span>
-          <span class="pill">样本 {{ state.sourceInfo.sample_count }} 行</span>
-          <span class="pill success">正样本 {{ state.sourceInfo.pos }}</span>
-          <span class="pill">负样本 {{ state.sourceInfo.neg }}</span>
-          <span class="pill">分类阈值 {{ thresholdText(state.sourceInfo.threshold) }}</span>
-        </div>
+        <p class="threshold-hint">文件需含真实标签 contains_bug（或 bug）和 risk_score。请用同一份测试集分别预测，提交哈希 commit_hash 和对应真实标签一致即可对比，行序不限。旧文件可手动填写模型显示名。</p>
+        <el-table v-if="state.sources.length" :data="state.sources">
+          <el-table-column label="模型显示名" min-width="190">
+            <template #default="{ row }"><el-input v-model="row.display_name" maxlength="128" :disabled="running" @change="resetResult" /></template>
+          </el-table-column>
+          <el-table-column label="算法" min-width="110" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.algorithm || '未提供' }}</template>
+          </el-table-column>
+          <el-table-column label="来源" min-width="170" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.kind === 'file' ? '文件' : '数据集' }} · {{ row.label }}</template>
+          </el-table-column>
+          <el-table-column prop="sample_count" label="样本数" width="90" />
+          <el-table-column prop="pos" label="真实缺陷" width="95" />
+          <el-table-column width="76">
+            <template #default="{ row }"><el-button link type="danger" :disabled="running" @click="removeSource(row)">移除</el-button></template>
+          </el-table-column>
+        </el-table>
+        <p v-if="state.sources.length > MAX_MODELS" class="form-error">请移除多余的模型，最多保留 5 个。</p>
+        <p v-if="invalidNames" class="form-error">请填写不同的模型显示名，以便区分结果。</p>
       </SectionCard>
 
       <SectionCard index="02" title="指标与分类阈值" description="至少选择 1 项；单类别数据不能计算 AUC / AP">
         <div class="metric-grid">
-          <label v-for="item in METRIC_OPTIONS" :key="item.value" class="metric-item" :class="{ off: singleClass && item.optional }">
+          <div v-for="item in METRIC_OPTIONS" :key="item.value" class="metric-item" :class="{ off: singleClass && item.optional }">
             <el-checkbox
               :model-value="state.metrics.includes(item.value)"
               :disabled="running || (singleClass && item.optional)"
@@ -80,13 +61,21 @@
               {{ item.label }}
             </el-checkbox>
             <span v-if="singleClass && item.optional" class="soft">单类别不可用</span>
-          </label>
+            <p class="metric-hint">{{ item.hint }}</p>
+          </div>
         </div>
         <p v-if="!state.metrics.length" class="form-error">至少选择一个指标。</p>
 
         <div class="threshold-row">
           <span class="field-label">分类阈值</span>
-          <el-slider v-model="state.threshold" :min="0" :max="1" :step="0.01" :disabled="running" />
+          <el-slider
+            v-model="state.threshold"
+            :min="0"
+            :max="1"
+            :step="0.01"
+            :disabled="running"
+            :marks="{ 0: '0', 0.5: '0.5', 1: '1' }"
+          />
           <el-input-number
             v-model="state.threshold"
             :min="0"
@@ -99,6 +88,7 @@
           />
           <span class="muted">概率 ≥ 分类阈值判为缺陷</span>
         </div>
+        <p class="threshold-hint">所有模型统一按此阈值重新判定，忽略文件中的预测类别和原阈值。调高易漏报，调低易误报，不影响 AUC 和 AP。</p>
         <p v-if="!thresholdValid" class="form-error">分类阈值必须位于 0–1。</p>
       </SectionCard>
 
@@ -124,12 +114,16 @@
 
       <SectionCard v-if="result" index="04" title="评估结果" description="指标只显示本次勾选项；图表可单独下载">
         <template #aside>
-          <span class="pill">分类阈值 {{ Number(result.threshold).toFixed(2) }}</span>
-          <span class="pill">样本 {{ result.sample_count }} 行</span>
+          <span class="kv-row">
+            <span class="kv"><em>分类阈值</em><b>{{ Number(result.threshold).toFixed(2) }}</b></span>
+            <span class="kv"><em>当前模型样本</em><b>{{ activeResult.sample_count }} 行</b></span>
+          </span>
         </template>
 
+        <EvaluationComparison v-if="result.models" v-model="selected" :result="result" />
+        <p v-else-if="result.model_label" class="muted">{{ result.model_label }} · {{ result.algorithm || '未提供算法' }}</p>
         <div class="result-grid">
-          <el-table :data="metricRows" border size="small" class="metric-table">
+          <el-table :data="metricRows" size="small" class="metric-table">
             <el-table-column prop="name" label="指标" width="140" />
             <el-table-column label="值" align="right">
               <template #default="{ row }">{{ formatPercent(row.value) }}</template>
@@ -137,23 +131,24 @@
           </el-table>
 
           <div class="figure-grid">
-            <figure v-for="fig in result.figures" :key="fig.type" class="figure-card">
+            <figure v-for="fig in activeResult.figures" :key="fig.key || fig.type" class="figure-card">
               <figcaption>
                 <strong>{{ FIGURE_LABEL[fig.type] || fig.type }}</strong>
                 <div class="row">
-                  <el-button link type="primary" :loading="downloadingFigure === fig.type" @click="downloadFigure(fig.type)">下载 PNG</el-button>
+                  <el-button link type="primary" :loading="downloadingFigure === (fig.key || fig.type)" @click="downloadFigure(fig.key || fig.type)">下载 PNG</el-button>
                 </div>
               </figcaption>
-              <div v-if="figureFailed[`r-${fig.type}`]" class="figure-failed">
+              <div v-if="figureFailed[`r-${fig.key || fig.type}`]" class="figure-failed">
                 <span>生成失败</span>
-                <el-button size="small" @click="retryFigure(`r-${fig.type}`)">重试</el-button>
+                <el-button size="small" @click="retryFigure(`r-${fig.key || fig.type}`)">重试</el-button>
               </div>
               <img
                 v-else
                 :src="`${fig.url}?v=${figureVersion}`"
                 :alt="FIGURE_LABEL[fig.type] || fig.type"
-                @error="figureFailed[`r-${fig.type}`] = true"
+                @error="figureFailed[`r-${fig.key || fig.type}`] = true"
               />
+              <p v-if="FIGURE_HINT[fig.type]" class="figure-hint">{{ FIGURE_HINT[fig.type] }}</p>
             </figure>
           </div>
         </div>
@@ -199,7 +194,7 @@
           </template>
         </EmptyState>
         <template v-else>
-          <el-table v-loading="history.loading" :data="history.items" border>
+          <el-table v-loading="history.loading" :data="history.items">
             <el-table-column prop="name" label="名称" min-width="180" show-overflow-tooltip />
             <el-table-column label="来源" min-width="150" show-overflow-tooltip>
               <template #default="{ row }">{{ row.source_label || (row.source_kind === 'dataset' ? '数据集' : '外部文件') }}</template>
@@ -213,7 +208,7 @@
               <template #default="{ row }">{{ Number(row.threshold).toFixed(2) }}</template>
             </el-table-column>
             <el-table-column label="指标摘要" min-width="220" show-overflow-tooltip>
-              <template #default="{ row }">{{ summaryOf(row.metrics) }}</template>
+              <template #default="{ row }">{{ row.source_kind === 'comparison' ? '查看各模型指标' : summaryOf(row.metrics) }}</template>
             </el-table-column>
             <el-table-column label="生成时间" width="176">
               <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
@@ -239,21 +234,22 @@
       </SectionCard>
     </template>
 
-    <el-drawer v-model="historyOpen" :title="historyDetail?.name || '评估详情'" size="660px" destroy-on-close>
+    <el-drawer v-model="historyOpen" :title="historyDetail?.name || '评估详情'" :size="historyDetail?.models ? '88%' : '660px'" destroy-on-close>
       <div v-if="historyLoading" class="stack">
         <el-skeleton :rows="4" animated />
       </div>
       <ErrorState v-else-if="historyDetailError" :message="historyDetailError" @retry="loadHistoryDetail" />
       <div v-else-if="historyDetail" class="drawer stack">
-        <div class="row wrap">
-          <span class="pill primary">{{ historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</span>
-          <span class="pill">模型 {{ historyDetail.model_label || (historyDetail.source_kind === 'file' ? '外部预测结果' : '—') }}</span>
-          <span class="pill">分类阈值 {{ Number(historyDetail.threshold).toFixed(2) }}</span>
-          <span class="pill">样本 {{ historyDetail.sample_count }} 行</span>
-          <span class="pill">{{ formatTime(historyDetail.created_at) }}</span>
+        <div class="kv-row">
+          <span class="kv"><em>来源</em><b>{{ historyDetail.models ? historyDetail.source_label : historyDetail.source_kind === 'dataset' ? '预测结果数据集' : '外部文件' }}</b></span>
+          <span class="kv"><em>模型</em><b class="mono">{{ historyDetail.model_label || (historyDetail.source_kind === 'file' ? '外部预测结果' : '—') }}</b></span>
+          <span class="kv"><em>分类阈值</em><b>{{ Number(historyDetail.threshold).toFixed(2) }}</b></span>
+          <span class="kv"><em>当前模型样本</em><b>{{ activeHistory.sample_count }} 行</b></span>
+          <span class="kv"><em>生成时间</em><b>{{ formatTime(historyDetail.created_at) }}</b></span>
         </div>
 
-        <el-table :data="historyMetricRows" border size="small">
+        <EvaluationComparison v-if="historyDetail.models" v-model="historySelected" :result="historyDetail" />
+        <el-table :data="historyMetricRows" size="small">
           <el-table-column prop="name" label="指标" width="140" />
           <el-table-column label="值" align="right">
             <template #default="{ row }">{{ formatPercent(row.value) }}</template>
@@ -261,21 +257,22 @@
         </el-table>
 
         <div class="figure-grid">
-          <figure v-for="fig in historyDetail.figures" :key="fig.type" class="figure-card">
+          <figure v-for="fig in activeHistory.figures" :key="fig.key || fig.type" class="figure-card">
             <figcaption>
               <strong>{{ FIGURE_LABEL[fig.type] || fig.type }}</strong>
-              <el-button link type="primary" :loading="downloadingFigure === `h-${fig.type}`" @click="downloadHistoryFigure(fig.type)">下载 PNG</el-button>
+              <el-button link type="primary" :loading="downloadingFigure === `h-${fig.key || fig.type}`" @click="downloadHistoryFigure(fig.key || fig.type)">下载 PNG</el-button>
             </figcaption>
-            <div v-if="figureFailed[`h-${fig.type}`]" class="figure-failed">
+            <div v-if="figureFailed[`h-${fig.key || fig.type}`]" class="figure-failed">
               <span>生成失败</span>
-              <el-button size="small" @click="retryFigure(`h-${fig.type}`)">重试</el-button>
+              <el-button size="small" @click="retryFigure(`h-${fig.key || fig.type}`)">重试</el-button>
             </div>
             <img
               v-else
-              :src="`${historyFigureSrc(fig.type)}?v=${figureVersion}`"
+              :src="`${historyFigureSrc(fig.key || fig.type)}?v=${figureVersion}`"
               :alt="FIGURE_LABEL[fig.type] || fig.type"
-              @error="figureFailed[`h-${fig.type}`] = true"
+              @error="figureFailed[`h-${fig.key || fig.type}`] = true"
             />
+            <p v-if="FIGURE_HINT[fig.type]" class="figure-hint">{{ FIGURE_HINT[fig.type] }}</p>
           </figure>
         </div>
 
@@ -297,22 +294,29 @@ import SectionCard from '../components/SectionCard.vue'
 import JobPanel from '../components/JobPanel.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
+import EvaluationComparison from '../components/EvaluationComparison.vue'
 import { listDatasets } from '../api/datasets'
 import { getJob } from '../api/jobs'
 import * as evaluateApi from '../api/evaluate'
-import { humanError, formatTime, formatPercent, shortId, LINE, METRIC_LABEL, FIGURE_LABEL } from '../utils/format'
+import { humanError, formatTime, formatPercent, shortId, METRIC_LABEL, FIGURE_LABEL } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
+const FIGURE_HINT = {
+  threshold: '观察阈值变化时精确率、召回率与 F1 的取舍，虚线为本次分类阈值',
+  distribution: '按真实正常与缺陷分组统计概率分布，虚线为本次分类阈值',
+  calibration: '曲线越接近对角线，概率越接近实际缺陷比例；样本少时仅供参考'
+}
+
 const METRIC_OPTIONS = [
-  { value: 'accuracy', label: '准确率' },
-  { value: 'precision', label: '精确率' },
-  { value: 'recall', label: '召回率' },
-  { value: 'f1', label: 'F1' },
-  { value: 'auc', label: 'AUC', optional: true },
-  { value: 'ap', label: 'AP', optional: true },
-  { value: 'mcc', label: 'MCC' }
+  { value: 'accuracy', label: '准确率', hint: '猜对的占全部比例，缺陷少时会虚高' },
+  { value: 'precision', label: '精确率', hint: '说“有缺陷”的里面，真有缺陷的占多少' },
+  { value: 'recall', label: '召回率', hint: '真有缺陷的里面，抓出了多少' },
+  { value: 'f1', label: 'F1', hint: '精确率和召回率的折中' },
+  { value: 'auc', label: 'AUC', optional: true, hint: '把缺陷排在正常前面的能力，不看阈值，0.5 是瞎猜' },
+  { value: 'ap', label: 'AP', optional: true, hint: '缺陷很少时的排序能力，更看重排前面的' },
+  { value: 'mcc', label: 'MCC', hint: '猜对猜错都算的综合分，类别不平衡时比准确率靠谱' }
 ]
 
 function defaults() {
@@ -321,7 +325,7 @@ function defaults() {
     step: 1,
     source: null,
     sourceInfo: null,
-    importLabel: '',
+    sources: [],
     metrics: ['accuracy', 'precision', 'recall', 'f1', 'auc', 'ap'],
     threshold: 0.5,
     job_id: null,
@@ -336,11 +340,15 @@ function defaults() {
 const page = usePageState('evaluate', defaults)
 const state = page.state
 const predictionDatasets = ref([])
-const selectedDatasetId = ref('')
-const unusableIds = ref([])
+const MAX_MODELS = 5
+const remaining = computed(() => Math.max(0, MAX_MODELS - state.sources.length))
+const pending = ref([])
+const adding = ref(false)
 const fileInput = ref(null)
-const importing = ref(false)
-const sourceError = ref('')
+const selected = ref(0)
+const historySelected = ref(0)
+const activeResult = computed(() => result.value?.models?.[selected.value] || result.value)
+const activeHistory = computed(() => historyDetail.value?.models?.[historySelected.value] || historyDetail.value)
 const starting = ref(false)
 const exporting = ref(false)
 const saving = ref(false)
@@ -359,23 +367,19 @@ const activeHistoryId = ref('')
 
 const { job, elapsed, progress, isRunning, isSuccess, isFailed, isCancelled, track, adopt, cancel, reset: resetJob } = useJob()
 
-const running = computed(() => isRunning.value)
+const running = computed(() => isRunning.value || adding.value || starting.value)
 const thresholdValid = computed(() => {
+  if (state.threshold == null) return false
   const value = Number(state.threshold)
   return Number.isFinite(value) && value >= 0 && value <= 1
 })
-const singleClass = computed(() => {
-  const info = state.sourceInfo
-  return Boolean(info && (Number(info.pos) === 0 || Number(info.neg) === 0))
-})
-const modelDisplay = computed(() => {
-  if (!state.sourceInfo) return '—'
-  if (state.source?.kind === 'file') return state.sourceInfo.label || '外部预测结果'
-  return state.sourceInfo.model_label || '—'
+const singleClass = computed(() => state.sources.some(item => !Number(item.pos) || !Number(item.neg)))
+const invalidNames = computed(() => {
+  const names = state.sources.map(item => item.display_name.trim())
+  return names.includes('') || new Set(names).size !== names.length
 })
 const canRun = computed(() =>
-  Boolean(state.source && state.sourceInfo && state.metrics.length && thresholdValid.value) &&
-  !running.value && !starting.value
+  Boolean(state.sources.length && state.sources.length <= MAX_MODELS && !invalidNames.value && state.metrics.length && thresholdValid.value && !running.value)
 )
 const canSave = computed(() => {
   const name = state.saveName.trim()
@@ -383,34 +387,29 @@ const canSave = computed(() => {
 })
 const plannedFigureText = computed(() => {
   if (!state.metrics.length) return '选择指标后将生成对应图表。'
-  const figures = ['bar']
+  const figures = ['bar', 'threshold', 'distribution', 'calibration']
   if (state.metrics.includes('auc')) figures.push('roc')
   if (state.metrics.includes('ap')) figures.push('pr')
   if (state.metrics.some((item) => ['accuracy', 'precision', 'recall', 'f1', 'mcc'].includes(item))) figures.push('confusion')
-  return `预计生成 ${figures.length} 张图`
+  return `预计生成 ${figures.length * (state.sources.length || 1)} 张图`
 })
 const metricRows = computed(() =>
-  Object.entries(result.value?.metrics || {}).map(([key, value]) => ({
+  Object.entries(activeResult.value?.metrics || {}).map(([key, value]) => ({
     name: METRIC_LABEL[key] || key,
     value
   }))
 )
 const historyMetricRows = computed(() =>
-  Object.entries(historyDetail.value?.metrics || {}).map(([key, value]) => ({
+  Object.entries(activeHistory.value?.metrics || {}).map(([key, value]) => ({
     name: METRIC_LABEL[key] || key,
     value
   }))
 )
 
-function thresholdText(value) {
-  if (value === null || value === undefined) return '—'
-  return Number(value).toFixed(2)
-}
-
 function summaryOf(metrics) {
   const entries = Object.entries(metrics || {}).slice(0, 3)
   if (!entries.length) return '—'
-  return entries.map(([key, value]) => `${METRIC_LABEL[key] || key} ${formatPercent(value)}`).join(' · ')
+  return entries.map(([key, value]) => `${METRIC_LABEL[key] || key} ${formatPercent(value)}`).join('，')
 }
 
 function normalizeMetrics() {
@@ -433,10 +432,16 @@ function setMode(mode) {
 
 async function loadDatasets() {
   try {
-    const data = await listDatasets({ scope: 'mine', page_size: 100 })
-    predictionDatasets.value = (data.items || []).filter((item) => item.source_type === 'prediction')
+    const items = []
+    for (let page = 1; ; page++) {
+      const data = await listDatasets({ scope: 'mine', page, page_size: 100 })
+      items.push(...(data.items || []))
+      if (!data.items?.length || items.length >= (data.total || 0)) break
+    }
+    predictionDatasets.value = items.filter(item => item.source_type === 'prediction')
   } catch (error) {
     predictionDatasets.value = []
+    ElMessage.error(humanError(error))
   }
 }
 
@@ -451,67 +456,54 @@ function resetResult() {
   Object.keys(figureFailed).forEach((key) => delete figureFailed[key])
 }
 
-function applySource(source, info) {
-  state.source = source
-  state.sourceInfo = info
-  resetResult()
-  normalizeMetrics()
+function appendSource(kind, id, label, info) {
+  const base = (info.model_label || label || id).slice(0, 120)
+  let display = base
+  let index = 2
+  while (state.sources.some(item => item.display_name === display)) display = base + ' (' + index++ + ')'
+  state.sources.push({ kind, id, label, display_name: display, algorithm: info.algorithm,
+    sample_count: info.sample_count, pos: info.pos, neg: info.neg })
 }
 
-async function onDataset(id) {
-  sourceError.value = ''
-  if (!id) {
-    if (state.source?.kind === 'dataset') {
-      state.source = null
-      state.sourceInfo = null
-      resetResult()
-    }
+function removeSource(row) {
+  pending.value = []
+  state.sources = row ? state.sources.filter(item => item.id !== row.id) : []
+  resetResult()
+}
+
+async function addBatch(items, kind) {
+  const slots = remaining.value - pending.value.length
+  if (items.length > slots) {
+    ElMessage.warning(`最多评估 ${MAX_MODELS} 个模型，还能添加 ${slots} 个。请重新选择。`)
     return
   }
-  if (state.source?.kind === 'file') {
-    state.source = null
-    state.sourceInfo = null
-    resetResult()
-  }
+  adding.value = true
   try {
-    const data = await evaluateApi.precheck(id)
-    const item = predictionDatasets.value.find((entry) => entry.dataset_id === id)
-    applySource(
-      { kind: 'dataset', id, label: item?.name || id },
-      { ...data, label: item?.name || id }
-    )
-  } catch (error) {
-    sourceError.value = humanError(error)
-    if (error?.code === 42201 || error?.code === 40001) {
-      if (!unusableIds.value.includes(id)) unusableIds.value = [...unusableIds.value, id]
+    for (const item of items) {
+      try {
+        const info = kind === 'file' ? await evaluateApi.importFile(item) : await evaluateApi.precheck(item.dataset_id)
+        appendSource(kind, info.file_id || item.dataset_id, item.name, info)
+        resetResult()
+      } catch (error) {
+        ElMessage.error(item.name + ' · ' + humanError(error))
+      }
     }
-    selectedDatasetId.value = ''
-    state.source = null
-    state.sourceInfo = null
-    resetResult()
+    normalizeMetrics()
+  } finally {
+    adding.value = false
   }
 }
 
-async function onFile(event) {
-  const file = event.target.files?.[0]
+function addDatasets() {
+  const items = predictionDatasets.value.filter(item => pending.value.includes(item.dataset_id))
+  pending.value = []
+  return addBatch(items, 'dataset')
+}
+
+function addFiles(event) {
+  const files = Array.from(event.target.files)
   event.target.value = ''
-  if (!file) return
-  importing.value = true
-  sourceError.value = ''
-  try {
-    const data = await evaluateApi.importFile(file, state.importLabel.trim() || undefined)
-    selectedDatasetId.value = ''
-    applySource(
-      { kind: 'file', id: data.file_id, label: data.label },
-      { ...data }
-    )
-    state.exportName = `${data.label}-${shortId(data.file_id)}`
-    state.saveName = `evaluate-${shortId(data.file_id)}`
-  } catch (error) {
-    sourceError.value = humanError(error)
-  } finally {
-    importing.value = false
-  }
+  return addBatch(files, 'file')
 }
 
 async function startEvaluate() {
@@ -520,7 +512,7 @@ async function startEvaluate() {
   resetResult()
   try {
     const data = await evaluateApi.run({
-      source: state.source,
+      sources: state.sources.map(({ kind, id, display_name }) => ({ kind, id, display_name: display_name.trim() })),
       metrics: state.metrics,
       threshold: Number(state.threshold)
     })
@@ -549,6 +541,7 @@ async function cancelJob() {
 
 async function loadResult(jobId) {
   const data = await evaluateApi.getResult(jobId)
+  selected.value = 0
   result.value = data
   state.result_ref = { job_id: jobId, kind: 'evaluate' }
   state.job_id = jobId
@@ -572,12 +565,6 @@ watch(
       resetResult()
     }
   }
-)
-
-watch(
-  () => state.sourceInfo,
-  () => normalizeMetrics(),
-  { deep: true }
 )
 
 function retryFigure(key) {
@@ -663,6 +650,7 @@ async function loadHistory() {
 }
 
 function openHistory(row) {
+  historySelected.value = 0
   historyDetail.value = null
   historyDetailError.value = ''
   activeHistoryId.value = row.evaluation_id
@@ -752,28 +740,19 @@ async function confirmReset() {
     return
   }
   resetJob()
-  selectedDatasetId.value = ''
-  unusableIds.value = []
-  sourceError.value = ''
+  pending.value = []
   resetResult()
   await page.reset()
 }
 
 async function restore() {
-  if (state.source?.kind === 'dataset') {
-    selectedDatasetId.value = state.source.id
-    try {
-      const info = await evaluateApi.precheck(state.source.id)
-      state.sourceInfo = { ...info, label: state.source.label }
-    } catch (error) {
-      sourceError.value = humanError(error)
-      selectedDatasetId.value = ''
-      state.source = null
-      state.sourceInfo = null
-    }
+  if (state.source && state.sourceInfo && !state.sources.length) {
+    appendSource(state.source.kind, state.source.id, state.source.label, state.sourceInfo)
+    state.source = null
+    state.sourceInfo = null
   }
   normalizeMetrics()
-  const jobId = state.result_ref?.job_id
+  const jobId = state.result_ref?.job_id || state.job_id
   if (!jobId) return
   try {
     const data = await getJob(jobId)
@@ -802,26 +781,29 @@ onMounted(async () => {
 <style scoped>
 .seg {
   display: inline-flex;
-  padding: 4px;
-  background: var(--surface-muted);
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 6px;
 }
 
 .seg-item {
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font-weight: 650;
+  font-weight: 400;
   font-size: 12.5px;
-  padding: 7px 14px;
-  border-radius: 8px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
   cursor: pointer;
+  transition: 0.12s ease;
 }
 
 .seg-item.active {
-  background: var(--primary);
-  color: white;
+  background: var(--surface-3);
+  color: #ffffff;
 }
 
 .field {
@@ -832,7 +814,7 @@ onMounted(async () => {
 
 .field-label {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -856,9 +838,9 @@ onMounted(async () => {
 
 .recognized {
   margin-top: 14px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   display: flex;
   gap: 8px;
@@ -867,19 +849,32 @@ onMounted(async () => {
 
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
 
 .metric-item {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  border-radius: 6px;
+  background: var(--surface-2);
   padding: 10px 12px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.metric-hint {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.threshold-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-soft);
 }
 
 .metric-item.off {
@@ -887,7 +882,7 @@ onMounted(async () => {
 }
 
 .metric-item .soft {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .threshold-row {
@@ -922,8 +917,8 @@ onMounted(async () => {
 .figure-card {
   margin: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 6px;
+  background: var(--surface-2);
   overflow: hidden;
 }
 
@@ -932,9 +927,8 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-muted);
   font-size: 12.5px;
 }
 
@@ -943,6 +937,13 @@ onMounted(async () => {
   width: 100%;
   height: auto;
   background: white;
+}
+
+.figure-hint {
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
 .figure-failed {
@@ -962,7 +963,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .pager {

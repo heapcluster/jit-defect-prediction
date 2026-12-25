@@ -1,5 +1,7 @@
 # openspec 规格中 data_model 旧路径引用修订
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 > Sprint 2 收尾 ｜ 起草 2026-10-16 ｜ 起草人 蒋励（模型线负责人）
 > 触发：周报-20261009「本周计划」row=20（openspec/specs 与 archive 中旧路径修订）
 > 关联：`refactor/model-package-structure`（PR #71，data_model 四线分包迁移）
@@ -29,6 +31,22 @@
   `semantic-feature-mainline`、`public-dataset-quality`、`feature-addons-sprint3`
 - `openspec/changes/archive/` **不动**：archive 是历史快照（记录当时的真实路径与
   交付状态），改写历史留痕比保留旧引用危害更大。归档文档随其 change 冻结。
+
+## Capabilities
+
+### New Capabilities
+
+无。
+
+### Modified Capabilities
+
+- [commit-collection](specs/commit-collection/spec.md)
+- [feature-extraction](specs/feature-extraction/spec.md)
+- [labeled-dataset](specs/labeled-dataset/spec.md)
+- [model-coverage](specs/model-coverage/spec.md)
+- [model-training](specs/model-training/spec.md)
+
+涉及的规格增量见 [commit-collection](specs/commit-collection/spec.md)、[feature-extraction](specs/feature-extraction/spec.md)、[labeled-dataset](specs/labeled-dataset/spec.md)、[model-coverage](specs/model-coverage/spec.md)、[model-training](specs/model-training/spec.md)。
 
 ## Impact
 

@@ -1,5 +1,7 @@
 # Design: backend-spec-path-references
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Context
 
 #55 契约重组后，后端线现行规格残留 5 处 `docs/contracts/*` 引用（清单见 proposal）；契约三已随 #62 升 v1.5 进 main（`7844f8e`），规格里的「1.4」版本标注也需按现状钉准。看板行 18 要求「先立 change 再改，不动冻结件」。
@@ -45,6 +47,6 @@
 - 版本标注漂移风险（契约升到 1.6 而规格还写 1.5）→ 契约升版流程里顺手跑一次对照：cwd=仓库根，`git grep -n -E "契约一 v|契约二 v|契约三 v" -- openspec/specs` 与三份契约文件头的「版本」行对读，不一致就在同一个升版 PR 里同步规格。tasks 2.3 的命令只清旧路径（`docs/contracts`），不含版本号，两者互补不重复。
 - **同类缺陷的复发风险（已两次实证）**：① #77 改 `MODEL_DIR` 默认值时只改代码没同步规格，留下 `predict-api` 的旧路径；② 2026-10-24 在 main `065c83a` 上复查又核出模型线 3 处 `docs/contracts/` 死链（Issue #102），而蒋励的 `path-references-alignment` 刚随 #91 归档、其复扫判据扫的是 `changes/<name>/` 形式、没扫这个模式 —— 说明「改代码必须同步改规格」这条硬红线只靠人跑扫描确实会漏，而且**漏网会跨线复发**。本 change 的防线是 tasks 2.3 的两条扫描（人跑）。根治点在 CI：#72 已合入 main（`95f572b`），`.github/workflows/ci.yml` 现有 Checkout / Setup Node / Setup Python / Install frontend deps / Install Ruff / Install OpenSpec / Lint frontend / Lint Python / **Lint specifications（`openspec validate --specs --strict --no-interactive`）** / Test CI contract / Test backend / Test frontend / Test data model / Build frontend / Build Python 各步骤，其中 `openspec validate` 只校验 delta 结构、**不校验规格正文里引用的路径是否存在**。建议加一条死链检查（把 `openspec/specs/**` 与 `docs/**` 里的 `docs/...`、`data_model/...`、`backend/...` 相对路径抽出来逐个 `test -e`）；不在本 change 范围，我只把缺口点出来，同一建议也写在 Issue #102 末尾。
 
-## Migration
+## Migration Plan
 
 无数据/代码迁移；delta 于 `openspec archive` 时落到现行规格；回滚 = revert 归档提交。

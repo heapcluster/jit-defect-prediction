@@ -5,12 +5,20 @@ import {
   formatPercent,
   formatTime,
   humanError,
+  jobName,
   maskHash,
   shortId,
   statusType
 } from '../src/utils/format'
 
 describe('format helpers', () => {
+  it('names results by source and job, retaining the suffix on long names', () => {
+    expect(jobName('jdt.csv', 'job_123456789', 'cleaned')).toBe('jdt-cleaned-12345678')
+    expect(jobName('jdt.csv', 'job_abcdef012', 'cleaned')).toBe('jdt-cleaned-abcdef01')
+    expect(jobName('a/b', 'job_12345678')).toBe('a-b-12345678')
+    expect(jobName('x'.repeat(150), 'job_12345678', 'test')).toHaveLength(128)
+  })
+
   it('formats percentages and keeps missing values visible', () => {
     expect(formatPercent(0.8234)).toBe('82.34%')
     expect(formatPercent(null)).toBe('—')

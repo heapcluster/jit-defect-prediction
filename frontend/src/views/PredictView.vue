@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="模型预测" subtitle="选择数据与模型，批量预测缺陷风险" eyebrow="Pipeline 04">
+    <PageHeader title="模型预测" subtitle="选择数据与模型，批量预测缺陷风险">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -46,7 +46,7 @@
             <el-option v-for="item in models" :key="item.id" :value="item.id" :label="item.name">
               <div class="option">
                 <span class="mono">{{ item.name }}</span>
-                <span class="soft">{{ item.algo || '—' }} · {{ (item.format || '').toUpperCase() || '—' }}</span>
+                <span class="soft">{{ item.algo || '—' }}，{{ (item.format || '').toUpperCase() || '—' }}</span>
               </div>
             </el-option>
           </el-select>
@@ -55,7 +55,7 @@
 
         <div class="field">
           <label class="field-label">导入模型</label>
-          <div class="row wrap">
+          <div class="row wrap model-actions">
             <el-select v-model="importLine" :disabled="running" style="width: 130px">
               <el-option label="专家特征" value="expert" />
               <el-option label="语义向量" value="semantic" />
@@ -66,11 +66,11 @@
           <div class="hint">支持 `.pkl`（sklearn）与本项目导出的 `.pt`；.pt 必须带自包含格式标记。外部模型存在加载风险，请确认来源可信。</div>
           <div v-if="importError" class="form-error">{{ importError }}</div>
           <div v-if="state.modelInfo" class="import-card">
-            <div class="row wrap">
-              <span class="pill primary">{{ LINE[state.modelInfo.line] || state.modelInfo.line }}</span>
-              <span class="pill">特征数 {{ state.modelInfo.n_features ?? '—' }} 维</span>
-              <span class="pill">框架 {{ (state.modelInfo.framework || '').toUpperCase() || '—' }}</span>
-              <span class="pill">格式 {{ (state.modelInfo.format || '').toUpperCase() || '—' }}</span>
+            <div class="kv-row">
+              <span class="kv"><em>模型线</em><b>{{ LINE[state.modelInfo.line] || state.modelInfo.line }}</b></span>
+              <span class="kv"><em>特征数</em><b>{{ state.modelInfo.n_features ?? '—' }} 维</b></span>
+              <span class="kv"><em>框架</em><b>{{ (state.modelInfo.framework || '').toUpperCase() || '—' }}</b></span>
+              <span class="kv"><em>格式</em><b>{{ (state.modelInfo.format || '').toUpperCase() || '—' }}</b></span>
             </div>
             <div class="row-between">
               <span class="mono soft">{{ state.modelInfo.label }}</span>
@@ -90,10 +90,13 @@
       </div>
 
       <div v-if="modelMismatch" class="form-error">模型线（{{ LINE[modelLine] || modelLine }}）与数据线（{{ LINE[state.sourceInfo?.line] || state.sourceInfo?.line }}）不一致，请重新选择模型。</div>
+      <div v-if="projectNotice" role="status" class="project-notice">{{ projectNotice }}</div>
       <div v-if="state.model" class="selected-model">
-        <span class="pill primary">已选</span>
-        <span class="mono">{{ state.model.kind === 'saved' ? state.model.model_name : state.model.label }}</span>
-        <span class="muted">｜ {{ LINE[modelLine] || modelLine || '—' }} ｜ 特征数 {{ featureCount }}</span>
+        <span class="kv-row">
+          <span class="kv"><em>已选模型</em><b class="mono">{{ state.model.kind === 'saved' ? state.model.model_name : state.model.label }}</b></span>
+          <span class="kv"><em>模型线</em><b>{{ LINE[modelLine] || modelLine || '—' }}</b></span>
+          <span class="kv"><em>特征数</em><b>{{ featureCount }}</b></span>
+        </span>
       </div>
     </SectionCard>
 
@@ -104,7 +107,14 @@
       :disabled="!state.sourceInfo || !modelReady"
     >
       <div class="threshold-row">
-        <el-slider v-model="state.threshold" :min="0" :max="1" :step="0.01" :disabled="running" />
+        <el-slider
+          v-model="state.threshold"
+          :min="0"
+          :max="1"
+          :step="0.01"
+          :disabled="running"
+          :marks="{ 0: '0', 0.5: '0.5', 1: '1' }"
+        />
         <el-input-number
           v-model="state.threshold"
           :min="0"
@@ -141,7 +151,12 @@
 
     <SectionCard v-if="hasResult" index="05" title="预测结果" description="点击任意行进入预测详情，查看解释与缺陷定位">
       <template #aside>
-        <span class="pill">结果 {{ resultTotal }} 行</span>
+        <span class="kv-row">
+          <span class="kv"><em>模型</em><b>{{ resultInfo.model_name || '—' }}</b></span>
+          <span class="kv"><em>算法</em><b>{{ resultInfo.algorithm || '未提供' }}</b></span>
+          <span class="kv"><em>阈值</em><b>{{ resultInfo.threshold ?? '—' }}</b></span>
+          <span class="kv"><em>结果</em><b>{{ resultTotal }} / {{ resultInfo.sample_count ?? resultTotal }} 行</b></span>
+        </span>
         <el-select v-model="state.resultFilter" size="small" style="width: 110px" @change="onFilter">
           <el-option label="全部" value="all" />
           <el-option label="缺陷" value="defect" />
@@ -156,7 +171,6 @@
         <el-table
           v-loading="rowsLoading"
           :data="rows"
-          border
           class="result-table"
           @row-click="openRow"
         >
@@ -275,6 +289,7 @@ const rows = ref([])
 const rowsLoading = ref(false)
 const rowsError = ref('')
 const resultTotal = ref(0)
+const resultInfo = ref({})
 const exporting = ref(false)
 const saving = ref(false)
 
@@ -306,7 +321,7 @@ const selectedSummary = computed(() => {
       ? state.model.model_name
       : state.model.label
     : '未选择模型'
-  return `${line} ｜ ${model} ｜ 概率阈值 ${Number(state.threshold || 0).toFixed(2)}`
+  return `${line}，${model}，概率阈值 ${Number(state.threshold || 0).toFixed(2)}`
 })
 
 function modelPayload() {
@@ -456,6 +471,8 @@ async function startPredict() {
       threshold: Number(state.threshold)
     })
     state.job_id = data.job_id
+    state.saveName = ''
+    state.exportName = ''
     track(data.job_id, data.total)
   } catch (error) {
     ElMessage.error(humanError(error))
@@ -516,6 +533,24 @@ watch(
   }
 )
 
+const projectNotice = ref('')
+watch(
+  [() => state.source?.id, () => state.model?.model_name, modelMismatch],
+  async ([id, name, mismatch], previous, onCleanup) => {
+    projectNotice.value = ''
+    if (!id || !name || mismatch || state.model?.kind !== 'saved') return
+    let active = true
+    onCleanup(() => { active = false })
+    try {
+      const message = await predictApi.projectNotice({ source: state.source, model: modelPayload() })
+      if (active) projectNotice.value = message || ''
+    } catch {
+      // 来源提示不可用时仍允许预测。
+    }
+  },
+  { immediate: true }
+)
+
 function rowIndex(index) {
   return (state.resultPage - 1) * pageSize + index + 1
 }
@@ -531,6 +566,7 @@ async function loadRows() {
       page_size: pageSize,
       result: state.resultFilter
     })
+    resultInfo.value = data
     rows.value = data.items
     resultTotal.value = data.total
     state.resultPage = data.page
@@ -645,7 +681,7 @@ onMounted(async () => {
 
 .field-label {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -675,22 +711,28 @@ onMounted(async () => {
 
 .import-card {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  border-radius: 5px;
+  background: var(--surface-2);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
+.project-notice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
 .selected-model {
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px dashed var(--border);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
   font-size: 12.5px;
 }
 
@@ -698,11 +740,17 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 18px;
+  padding-right: 6px;
 }
 
 .threshold-row :deep(.el-slider) {
   flex: 1;
   min-width: 160px;
+}
+
+.model-actions :deep(.el-select__wrapper),
+.model-actions .el-button {
+  height: 32px;
 }
 
 .pager {
@@ -718,7 +766,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .result-table :deep(.el-table__row) {

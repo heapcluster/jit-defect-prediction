@@ -13,6 +13,7 @@ from app.errors import AppError, ok
 from app.models import Job, User
 from app.schemas import CleanRunRequest
 from app.services import artifacts, clean, jobs, uploads
+from app.services.validation import label_int
 from app.utils import loads
 
 router = APIRouter(prefix="/clean", tags=["clean"])
@@ -25,12 +26,19 @@ async def import_file(file: UploadFile = File(...), user: User = Depends(current
         user.user_id, file.filename or "", payload, "clean", require_unique=False
     )
     columns, rows = result["columns"], result["rows"]
+    has_label = "contains_bug" in columns
+    pos = sum(1 for row in rows if label_int(row) == 1) if has_label else None
+    neg = sum(1 for row in rows if label_int(row) == 0) if has_label else None
     return ok({
         "file_id": result["meta"]["file_id"],
         "line": result["meta"]["line"],
+        "has_label": has_label,
+        "columns": columns,
+        "sample_count": len(rows),
         "row_count": len(rows),
         "column_count": len(columns),
-        "columns": columns,
+        "pos": pos,
+        "neg": neg,
         "preview": [{name: row.get(name, "") for name in columns} for row in rows[:10]],
     })
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from datetime import datetime, timezone
 
 import pytest
@@ -7,6 +8,7 @@ import pytest
 from app.constants import EXPERT_COLUMNS, EXPERT_UNLABELED_COLUMNS, RAW_KAMEI_COLUMNS
 from app.errors import AppError
 from app.services import collect, platform, validation
+from app.services.jobs import OUTPUT_REF_MAX_BYTES, JobContext
 
 
 def _row(commit_hash: str = "a" * 40, label: bool = True) -> dict:
@@ -23,6 +25,27 @@ def _row(commit_hash: str = "a" * 40, label: bool = True) -> dict:
         "ns": 1, "nd": 1, "nf": 1, "entrophy": 0.0, "la": 1, "ld": 0, "lt": 10,
         "ndev": 1, "age": 0, "nuc": 1, "exp": 1, "rexp": 1, "sexp": 1,
     }
+
+
+# [AI生成] JIT 导入兼容性回归
+def test_jit_import_preserves_metrics_and_identity():
+    columns = "transactionid commitdate ns nm nf entropy la ld lt fix ndev pd npt exp rexp sexp bug".split()
+    values = ["3", "2001/12/12 17:41", 1, 2, 3, 0.58, 0.09, 0, 480.66, 1, 14, 596, 0.67, 143, 133.5, 129, 0]
+    raw = dict(zip(columns, values, strict=True))
+    line, names, rows = validation.normalize_table(columns[::-1], [raw], source_id="a")
+    assert line == "expert" and names == EXPERT_COLUMNS
+    row = rows[0]
+    assert [row[k] for k in ("nd", "entrophy", "age", "nuc", "la", "lt")] == [2, 0.58, 596, 0.67, 0.09, 480.66]
+    assert row["fix"] is True and row["contains_bug"] is False
+    assert row["commit_message"] == "JIT transactionid=3"
+    assert validation.normalize_table(names, rows)[2] == rows
+    other = validation.normalize_table(columns, [raw], source_id="b")[2][0]
+    assert row["commit_hash"] != other["commit_hash"]
+    with pytest.raises(AppError):
+        validation.normalize_table(columns, [raw, raw])
+    for key in ("transactionid", "commitdate", "bug"):
+        with pytest.raises(AppError):
+            validation.normalize_table(columns, [{**raw, key: "invalid"}])
 
 
 def test_raw_kamei_27_normalized_to_21():
@@ -58,6 +81,14 @@ def test_author_time_mismatch_rejected():
     row["author_date_unix_timestamp"] += 1
     with pytest.raises(AppError):
         validation.normalize_table(EXPERT_COLUMNS, [row])
+
+
+def test_output_ref_rejects_embedded_bulk_payload():
+    ctx = JobContext("job-test", "user-test", {}, threading.Event())
+    payload = {"patch_ids": {"a": "b" * (OUTPUT_REF_MAX_BYTES + 1)}}
+    with pytest.raises(AppError) as exc:
+        ctx.set_output(payload)
+    assert exc.value.code == 41301
 
 
 def test_gitee_bug_type_and_alphanumeric_issue():

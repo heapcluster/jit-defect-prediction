@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="数据收集" subtitle="从 GitHub / Gitee 仓库收集提交，SZZ 打标并生成特征" eyebrow="Pipeline 01">
+    <PageHeader title="数据收集" subtitle="从 GitHub / Gitee 仓库收集提交，SZZ 打标并生成特征">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -50,7 +50,7 @@
               @click="setMode('expert')"
             >
               <strong>专家特征</strong>
-              <span>Kamei 14 维 · 轻量快速</span>
+              <span>Kamei 14 维，轻量快速</span>
             </button>
             <button
               type="button"
@@ -60,7 +60,7 @@
               @click="setMode('semantic')"
             >
               <strong>语义向量</strong>
-              <span>CodeBERT 768 维 · 语义更丰富</span>
+              <span>CodeBERT 768 维，语义更丰富</span>
             </button>
           </div>
         </el-form-item>
@@ -69,9 +69,14 @@
           <el-button type="primary" plain :loading="prechecking" :disabled="running || !state.form.repo_url || !state.form.branch || !!dateError" @click="runPrecheck">
             预检并估算耗时
           </el-button>
-          <span v-if="state.precheck" class="muted">
-            窗内提交 {{ state.precheck.commit_count }} ｜ 窗内缺陷 issue {{ state.precheck.window_issue_count }} ｜ 全历史缺陷 issue {{ state.precheck.issue_count }}（用于打标） ｜ 预计 {{ estimateMinutes }} 分钟
-          </span>
+        </div>
+
+        <div v-if="state.precheck" class="kv-row precheck-meta">
+          <span class="kv"><em>窗内提交</em><b>{{ state.precheck.commit_count }}</b></span>
+          <span class="kv"><em>窗内缺陷 issue</em><b>{{ state.precheck.window_issue_count }}</b></span>
+          <span class="kv"><em>全历史缺陷 issue</em><b>{{ state.precheck.issue_count }}</b></span>
+          <span class="kv"><em>关联修复提交</em><b>{{ state.precheck.fix_commit_count }}</b></span>
+          <span class="kv"><em>预计耗时</em><b>{{ estimateMinutes }} 分钟</b></span>
         </div>
 
         <el-alert
@@ -88,7 +93,32 @@
           type="error"
           :closable="false"
           title="该仓库无可用的缺陷 issue 数据"
-          description="无法进行 SZZ 打标；开始收集禁用，请更换仓库。"
+          description="无法进行 SZZ 打标；开始收集禁用，请更换仓库。该仓库可能用 JIRA 等外部系统跟踪缺陷，GitHub 上没有带 bug 标签的 issue。"
+        />
+        <el-alert
+          v-if="state.precheck && state.precheck.issue_count > 0 && state.precheck.fix_commit_count === 0"
+          class="alert"
+          type="error"
+          :closable="false"
+          title="缺陷 issue 都没有关联到修复提交"
+          description="没有修复提交就无法回溯引入提交、打不出正样本；开始收集禁用，请更换仓库。"
+        />
+        <el-alert
+          v-if="state.precheck && state.precheck.format_issues?.length"
+          class="alert"
+          type="error"
+          :closable="false"
+          title="提交数据格式不符合契约"
+          :description="`${state.precheck.format_issues.length} 条问题，开始收集禁用：${state.precheck.format_issues.slice(0, 3).join('；')}`"
+        />
+        <el-alert
+          v-for="item in state.precheck?.warnings || []"
+          :key="item"
+          class="alert"
+          type="warning"
+          :closable="false"
+          title="环境提醒"
+          :description="item"
         />
         <el-alert
           v-if="state.precheck && state.precheck.warn_level === 'yellow'"
@@ -130,12 +160,14 @@
 
     <SectionCard v-if="result" index="03" title="结果预览" description="核心字段预览；完整列请导出查看">
       <template #aside>
-        <span class="pill">总行数 {{ resultSummary.total }}</span>
-        <span class="pill success">正样本（缺陷提交）{{ resultSummary.pos }}</span>
-        <span class="pill">负样本（正常提交）{{ resultSummary.neg }}</span>
+        <div class="kv-row">
+          <span class="kv"><em>总行数</em><b>{{ resultSummary.total }}</b></span>
+          <span class="kv"><em>正样本</em><b class="danger">{{ resultSummary.pos }}</b></span>
+          <span class="kv"><em>负样本</em><b>{{ resultSummary.neg }}</b></span>
+        </div>
       </template>
 
-      <el-table v-loading="rowsLoading" :data="rows" border>
+      <el-table v-loading="rowsLoading" :data="rows">
         <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
         <el-table-column
           v-for="column in result.columns"
@@ -195,7 +227,7 @@ import JobPanel from '../components/JobPanel.vue'
 import { saveDataset as saveDatasetApi } from '../api/datasets'
 import { exportResult, getBranches, getCommitRange, getRows, precheck, run } from '../api/collect'
 import { getJob } from '../api/jobs'
-import { columnLabel, formatCell, humanError } from '../utils/format'
+import { columnLabel, formatCell, humanError, jobName } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
@@ -277,6 +309,7 @@ function disabledDate(value) {
 const canRun = computed(() =>
   state.form.repo_url && state.form.branch && state.precheck && !dateError.value &&
   state.precheck.commit_count > 0 && state.precheck.issue_count > 0 &&
+  state.precheck.fix_commit_count > 0 && !(state.precheck.format_issues?.length) &&
   !running.value && !starting.value
 )
 
@@ -400,7 +433,6 @@ async function startCollect() {
   state.job_id = null
   resultColumns.value = []
   state.saved = false
-  state.datasetName = state.datasetName || defaultName()
   try {
     const data = await run({
       repo_url: state.form.repo_url,
@@ -410,6 +442,7 @@ async function startCollect() {
       until: state.form.until || null
     })
     state.job_id = data.job_id
+    state.datasetName = jobName(defaultName(), data.job_id)
     state.step = 3
     track(data.job_id, data.total || 0)
   } catch (requestError) {
@@ -462,8 +495,7 @@ function applySuccess() {
   state.result_ref = { job_id: job.value.job_id, kind: 'collect' }
   state.step = 3
   resultColumns.value = []
-  state.datasetName = state.datasetName || defaultName()
-  exportName.value = `${defaultName()}-${job.value.job_id.slice(4, 12)}`
+  exportName.value = jobName(defaultName(), job.value.job_id)
   resultSummary.value = { total: job.value.total, pos: 0, neg: 0 }
   rowPage.value = 1
   loadRows()
@@ -575,18 +607,19 @@ onMounted(async () => {
 .mode {
   text-align: left;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: 0.12s ease;
 }
 
 .mode strong {
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .mode span {
@@ -595,9 +628,12 @@ onMounted(async () => {
 }
 
 .mode.active {
-  border-color: rgba(15, 118, 110, 0.45);
-  background: var(--primary-soft);
-  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.08);
+  border-color: var(--accent-line);
+  background: var(--surface-3);
+}
+
+.precheck-meta {
+  margin-top: 12px;
 }
 
 .grid-3 {
@@ -647,7 +683,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 768px) {

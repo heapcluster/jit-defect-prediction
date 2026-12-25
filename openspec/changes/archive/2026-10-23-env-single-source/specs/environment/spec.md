@@ -1,3 +1,5 @@
+# environment — 规格增量（已归档，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## ADDED Requirements
 
 ### Requirement: 环境依赖单一权威文件

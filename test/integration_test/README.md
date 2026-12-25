@@ -48,19 +48,19 @@ python -m pytest -c test/integration_test/pytest.ini test/integration_test
 | AI 生成后人工改过 | 13 | 断言口径、返回码、异步行为等按真实接口改正 |
 | 人工新写 | 5 | 并发、阈值两端值、中文文件名、删除模型等 AI 漏掉的场景 |
 
-每条用例前面都有来源标注。提示词在 `prompts/`，人工审核过程在 `review_record.md`，结果汇总在 `report.md`。
+每条用例前面都有来源标注。提示词在 `prompts/`，人工审核过程在 `人工修改说明.md`，结果汇总在 `集成测试报告.md`。
 
 ## 文件说明
 
 | 路径 | 内容 |
 |---|---|
-| `cases/` | 测试代码，按模块拆开 |
+| `scripts/` | 接口测试代码，文件名按被测模块区分 |
 | `conftest.py` | 公共夹具：临时库、假 Git、HTTP 客户端 |
 | `pytest.ini` | pytest 配置 |
-| `postman/api_collection.json` | Postman 接口集，56 条请求，每条都写了来源 |
+| `postman/接口测试用例集.json` | Postman 接口集，56 条请求，每条都写了来源 |
 | `prompts/` | AI 提示词归档 |
-| `frontend_contract/contract_check.md` | 前后端联调记录 |
+| `前后端联调记录/前后端联调记录.md` | 前后端联调记录 |
 | `screenshots/` | 4 张浏览器联调截图：登录失效跳转、预测结果、评估图表 |
-| `report.md` | 接口测试报告 |
-| `review_record.md` | 人工审核与复核记录 |
+| `集成测试报告.md` | 接口测试报告 |
+| `人工修改说明.md` | 人工审核与复核记录 |
 | `run_all.ps1` | 一键执行 |

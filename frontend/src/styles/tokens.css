@@ -1,39 +1,117 @@
-:root {
-  --bg: #f4f6fb;
-  --bg-accent: #eef3f9;
-  --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --surface-strong: #0b1220;
-  --border: #e4e9f2;
-  --border-strong: #cfd8e6;
-  --text: #0f172a;
-  --text-muted: #5b6b82;
-  --text-soft: #94a3b8;
-  --primary: #0f766e;
-  --primary-strong: #0b5d57;
-  --primary-soft: #e8f6f3;
-  --accent: #2563eb;
-  --accent-soft: #eef3ff;
-  --danger: #d64545;
-  --danger-soft: #fdecec;
-  --warning: #b7791f;
-  --warning-soft: #fdf5e6;
-  --success: #0f8a5f;
-  --success-soft: #e8f8f1;
-  --radius-lg: 18px;
-  --radius: 14px;
-  --radius-sm: 9px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 16px 40px rgba(15, 23, 42, 0.07);
-  --font: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-  --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
-  --el-color-primary: #0f766e;
-  --el-color-primary-light-3: #3f9a92;
-  --el-color-primary-light-5: #7cbcb5;
-  --el-color-primary-light-7: #b4d9d5;
-  --el-color-primary-light-8: #d3e9e6;
-  --el-color-primary-light-9: #ecf6f4;
-  --el-color-primary-dark-2: #0b5d57;
-  --el-border-radius-base: 10px;
+/* ==========================================================
+   JIT 缺陷预测 · 设计变量
+   深色中性灰底 + 单色主色（参考 VS Code Dark Modern / DeepSeek 网页深色）
+   命名保持历史兼容：views 中的旧变量名继续可用
+   ========================================================== */
+:root,
+html.dark {
+  color-scheme: dark;
+
+  /* 背景与容器 */
+  --bg: #1f1f1f;
+  --bg-accent: #232323;
+  --surface: #181818;
+  --surface-muted: #202020;
+  --surface-strong: #181818;
+  --surface-2: #202020;
+  --surface-3: #262626;
+  --input: #262626;
+
+  /* 描边 */
+  --border: #2b2b2b;
+  --border-strong: #3c3c3c;
+  --rule: #2b2b2b;
+  --rule-strong: #3c3c3c;
+
+  /* 文字 */
+  --text: #cccccc;
+  --text-muted: #9d9d9d;
+  --text-soft: #868686;
+  --ink: #cccccc;
+  --muted: #9d9d9d;
+  --soft: #868686;
+  --text-inverse: #ffffff;
+
+  /* 主色（单一强调色，不做霓虹发光） */
+  --primary: #4d6bfe;
+  --primary-strong: #3f5be0;
+  --primary-soft: rgba(77, 107, 254, 0.14);
+  --primary-text: #9db4ff;
+  --accent: #6f8cff;
+  --accent-soft: rgba(111, 140, 255, 0.12);
+  --accent-line: rgba(77, 107, 254, 0.38);
+
+  /* 语义色 */
+  --danger: #f48771;
+  --danger-soft: rgba(244, 135, 113, 0.1);
+  --warning: #d7ba7d;
+  --warning-soft: rgba(215, 186, 125, 0.1);
+  --success: #89d185;
+  --success-soft: rgba(137, 209, 133, 0.1);
+
+  /* 圆角与阴影 */
+  --radius-lg: 8px;
+  --radius: 8px;
+  --radius-sm: 5px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+
+  /* 字体 */
+  --font: "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", Consolas, "SFMono-Regular", monospace;
+
+  /* 侧栏 */
+  --sidebar-bg: #181818;
+  --sidebar-active: #2a2d2e;
+  --sidebar-line: #2b2b2b;
+
+  /* Element Plus 深色变量覆盖 */
+  --el-color-primary: #4d6bfe;
+  --el-color-primary-light-3: #3f55c4;
+  --el-color-primary-light-5: #2f3f8f;
+  --el-color-primary-light-7: #232c5e;
+  --el-color-primary-light-8: #1c2349;
+  --el-color-primary-light-9: #171b33;
+  --el-color-primary-dark-2: #6f8cff;
+
+  --el-color-success: #89d185;
+  --el-color-warning: #d7ba7d;
+  --el-color-danger: #f48771;
+  --el-color-error: #f48771;
+  --el-color-info: #9d9d9d;
+
+  --el-bg-color: #181818;
+  --el-bg-color-page: #1f1f1f;
+  --el-bg-color-overlay: #202020;
+  --el-fill-color: #202020;
+  --el-fill-color-light: #202020;
+  --el-fill-color-lighter: #1f1f1f;
+  --el-fill-color-extra-light: #1f1f1f;
+  --el-fill-color-dark: #262626;
+  --el-fill-color-darker: #2b2b2b;
+  --el-fill-color-blank: #262626;
+
+  --el-text-color-primary: #cccccc;
+  --el-text-color-regular: #cccccc;
+  --el-text-color-secondary: #9d9d9d;
+  --el-text-color-placeholder: #868686;
+  --el-text-color-disabled: #6f6f6f;
+
+  --el-border-color: #2b2b2b;
+  --el-border-color-light: #2b2b2b;
+  --el-border-color-lighter: #2b2b2b;
+  --el-border-color-extra-light: #262626;
+  --el-border-color-dark: #3c3c3c;
+  --el-border-color-darker: #3c3c3c;
+  --el-border-color-hover: #3c3c3c;
+
+  --el-border-radius-base: 5px;
+  --el-border-radius-small: 4px;
+  --el-box-shadow-light: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --el-box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  --el-disabled-bg-color: #202020;
+  --el-mask-color: rgba(0, 0, 0, 0.6);
+
   --el-font-family: var(--font);
+  --el-font-size-base: 13.5px;
 }

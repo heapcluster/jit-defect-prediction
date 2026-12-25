@@ -1,5 +1,7 @@
 # 模型覆盖补齐（2 类 8 种）
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 > Sprint 1 ｜ 承接 `docs/sprint0-scope.md` 第 2 节的**分期口径**（先做 2–3 个经典模型跑通链路，其余模型后置补齐，总数达到 8 种）
 > 起草 2026-09-19 ｜ 起草人 蒋励 ｜ 关联契约：`docs/contracts/feature-columns.md`（契约二，冻结日期 2026-09-18）
 >
@@ -38,7 +40,7 @@
 
 无 —— 首 change 的能力（`model-training` 等）尚未归档进 `openspec/specs/`，本 change **不修改其 Requirement**（避免依赖未归档规格），只新增 `model-coverage`。
 
-## 影响与边界
+## Impact
 
 | 项 | 内容 |
 |---|---|

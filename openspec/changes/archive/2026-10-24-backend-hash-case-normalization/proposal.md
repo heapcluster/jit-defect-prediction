@@ -1,3 +1,7 @@
+# backend-hash-case-normalization — 变更提案
+
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 `docs/repo/defect-records.md` §2 的 D-09（2026-10-13 登记，P3）至今未修：`backend/app/api/commits.py` 的 `_check_hash()` 用 `commit_hash.lower()` 判定十六进制，因此 40 位**大写**哈希能通过校验；但 `commit_detail()` 随后拿**原样字符串**去查 `commit` / `commit_feature` / `prediction`（库内哈希是小写），查不到就返回 `40400 commit not found` —— 对评审员是误导性提示（提交明明存在）。

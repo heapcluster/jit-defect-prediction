@@ -1,5 +1,7 @@
 # Proposal: backend-spec-path-references
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 PR #55 把三条契约重组进四线目录后，`docs/contracts/` 已不存在，但**后端线现行规格仍有 5 处指向已删目录**：`openspec/specs/query-api/spec.md` 3 处（错误码来源 `docs/contracts/api-format.md` 1.4 ×2、详情特征键名 `docs/contracts/feature-columns.md` ×1）、`openspec/specs/db-schema/spec.md` 2 处（建表依据 `docs/contracts/data-fields.md` 1.4、特征列名 `docs/contracts/feature-columns.md` §2/§3）。任何人照 `AGENTS.md` 硬红线打开现行规格找契约，都会扑空 —— 规格自己在违反「唯一来源」。这是看板行 18「openspec/specs 与 archive 中旧路径修订」的**后端线部分**；模型线部分蒋励已立 change `path-references-alignment`（同主题、不同文件集，互不重叠）。
@@ -21,6 +23,15 @@ PR #55 把三条契约重组进四线目录后，`docs/contracts/` 已不存在�
 - 不做：不动冻结件本体（`docs/backend/api-spec.md` 等不在本 change 范围）、不动 archive（默认按 #65「归档记录不改」，若 PO 另裁再立 change）、不动 `openspec/config.yaml` 与模型线 specs（蒋励 `path-references-alignment` 范围，其归档已在 PR #91 提出、**尚未合入**；剩下的模型线 3 处死链走 Issue #102）。**订正我先前的两句**：① 初版写过「`predict-api` 已核干净不涉及」—— 那句只核了 `docs/contracts/*`，漏了模型目录旧默认路径；② 第二版把它纳入本 change（第 6 处）—— 现又撤销，因为 #96 对同一条 requirement 出了 delta 且已带上正确路径，两份 delta 并存会因归档顺序互相覆盖。两句都记在这里，不悄悄改口。
 
 ## Capabilities
+
+### New Capabilities
+
+无。
+
+### Modified Capabilities
+
+- [db-schema](specs/db-schema/spec.md)
+- [query-api](specs/query-api/spec.md)
 
 - New: （无）
 - Modified: `query-api`（统一包络与错误码 / Swagger 实现镜像 **两条** requirement，仅引用路径与版本变化）、`db-schema`（建表字段逐字对齐契约 / 特征列名与顺序 两条 requirement，同上）—— 合计 **4 条 requirement**。范围两次收缩都留痕：初版为 6 条（另含 `predict-api` 的「模型加载」与 `query-api` 的「提交详情查询」），因分别与 **#96**、**#97** 的 MODIFIED delta 撞同一条 requirement 而撤出，理由见上条与 design D6

@@ -1,9 +1,11 @@
 # contract-completion — 任务清单
 
-> 提案：`proposal.md` ｜ 规格：`specs/model-figure/spec.md`、`specs/commit-collection/spec.md`、`specs/predict-api/spec.md`、`specs/query-api/spec.md`、`specs/ui/spec.md`
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[commit-collection](specs/commit-collection/spec.md)、[model-figure](specs/model-figure/spec.md)、[predict-api](specs/predict-api/spec.md)、[query-api](specs/query-api/spec.md)、[ui](specs/ui/spec.md)
 > 负责人：后端与前端联合 ｜ 创建：2026-11-26
 > 关联需求：设计文档落地；页面见 `docs/web_page/collect.md`、`docs/web_page/evaluate.md`、`docs/web_page/storage.md`、`docs/web_page/predict_detail.md`
-> 状态：实现已交付，HTTP 实机冒烟待 MySQL 环境
+> 状态：原记录为「实现已交付，HTTP 实机冒烟待 MySQL 环境」
 
 ## 1. 规格与文档
 

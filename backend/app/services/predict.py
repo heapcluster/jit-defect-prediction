@@ -134,6 +134,11 @@ def load_saved_model(db, user: User, model_name: str):
     return loaded, model, artifact
 
 
+def _estimator_name(loaded) -> str:
+    steps = getattr(loaded, "steps", None)
+    return type(steps[-1][1] if steps else loaded).__name__
+
+
 def _load_uploaded_model(user: User, model_ref: str, line: str, db):
     meta, path = uploads.read_model_import(user.user_id, model_ref)
     try:
@@ -148,7 +153,7 @@ def _load_uploaded_model(user: User, model_ref: str, line: str, db):
         framework, fmt = "pytorch", "pt"
     else:
         feature_version = None
-        algo = None
+        algo = _estimator_name(loaded)
         framework, fmt = "sklearn", "pkl"
     return loaded, feature_version, algo, framework, fmt
 
@@ -202,6 +207,7 @@ def run_predict(ctx: JobContext) -> None:
             loaded, model_row, artifact = load_saved_model(session, user, model_spec.get("name", ""))
             model_name = model_row.model_name
             model_label = model_row.model_name
+            algo = model_row.algo or _estimator_name(loaded)
             feature_version = model_row.feature_version or source["feature_version"]
             model_line = model_row.line
         elif model_spec.get("kind") == "uploaded":
@@ -246,6 +252,8 @@ def run_predict(ctx: JobContext) -> None:
         item["risk_score"] = round(score, 5)
         item["predicted_label"] = 1 if score >= threshold else 0
         item["threshold"] = round(threshold, 3)
+        item["model_name"] = model_label
+        item["algorithm"] = algo or ""
         output_rows.append(item)
         if (index + 1) % step == 0:
             ctx.set_done(index + 1)
@@ -273,6 +281,7 @@ def run_predict(ctx: JobContext) -> None:
         "threshold": threshold,
         "model_name": model_name,
         "model_label": model_label,
+        "algorithm": algo,
         "feature_version": feature_version or source["feature_version"],
         "parent_dataset_id": source["parent_dataset_id"],
         "file_sha256": source.get("file_sha256"),

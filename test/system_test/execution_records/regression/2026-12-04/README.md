@@ -1,0 +1,77 @@
+# 2026-12-04 执行证据
+
+本轮文件按功能分类保存，以下链接保留原始执行批次的完整索引。
+
+- [AT-30-empty-label.csv][证据-01]
+- [AT-30-wrong-column-order.csv][证据-02]
+- [collection-results-rerun.json][证据-03]
+- [eval-confirmation.json][证据-04]
+- [eval-recheck.json][证据-05]
+- [expert-60.csv][证据-06]
+- [expert-61-duplicate.csv][证据-07]
+- [followup-api.json](followup-api.json)
+- [followup-collection-attrs.json][证据-08]
+- [followup-collection-boundaries.json][证据-09]
+- [followup-collection-cold.json][证据-10]
+- [followup-collection.json][证据-11]
+- [followup-source-browser.json][证据-12]
+- [followup-source-localization.json][证据-13]
+- [http-results-rerun.json](http-results-rerun.json)
+- [http-results.json](http-results.json)
+- [ST-19-source-location.png][证据-14]
+- [ST-21-A-return.png][证据-15]
+- [ST-21-B.png][证据-16]
+- [ST-23-missing-label.csv][证据-17]
+- [ST-23-single-class.csv][证据-18]
+- [ST-23-缺少真实标签.png][证据-19]
+- [ST-BUG-01-人工复测.json][证据-20]
+- [ST-BUG-01-人工复测.png][证据-21]
+- [ST-N02-Chrome-collect-results.png][证据-22]
+- [ST-N02-Chrome-collect.png][证据-23]
+- [ST-N02-Chrome-evaluate.png][证据-24]
+- [ST-N02-Chrome-predict.png][证据-25]
+- [ST-N02-Edge-collect-results.png][证据-26]
+- [ST-N02-Edge-collect.png][证据-27]
+- [ST-N02-Edge-evaluate.png][证据-28]
+- [ST-N02-Edge-predict.png][证据-29]
+- [ST-N02-Firefox-collect-results.png][证据-30]
+- [ST-N02-Firefox-collect.png][证据-31]
+- [ST-N02-Firefox-evaluate.png][证据-32]
+- [ST-N02-Firefox-predict.png][证据-33]
+- [threshold-fixture.csv][证据-34]
+
+<!-- 链接定义 -->
+[证据-01]: ../../evaluation/2026-12-04/AT-30-empty-label.csv
+[证据-02]: ../../evaluation/2026-12-04/AT-30-wrong-column-order.csv
+[证据-03]: ../../collection/2026-12-04/collection-results-rerun.json
+[证据-04]: ../../evaluation/2026-12-04/eval-confirmation.json
+[证据-05]: ../../evaluation/2026-12-04/eval-recheck.json
+[证据-06]: ../../cleaning/2026-12-04/expert-60.csv
+[证据-07]: ../../cleaning/2026-12-04/expert-61-duplicate.csv
+[证据-08]: ../../collection/2026-12-04/followup-collection-attrs.json
+[证据-09]: ../../collection/2026-12-04/followup-collection-boundaries.json
+[证据-10]: ../../collection/2026-12-04/followup-collection-cold.json
+[证据-11]: ../../collection/2026-12-04/followup-collection.json
+[证据-12]: ../../compatibility/2026-12-04/followup-source-browser.json
+[证据-13]: ../../prediction/2026-12-04/followup-source-localization.json
+[证据-14]: ../../prediction/2026-12-04/ST-19-source-location.png
+[证据-15]: ../../prediction/2026-12-04/ST-21-A-return.png
+[证据-16]: ../../prediction/2026-12-04/ST-21-B.png
+[证据-17]: ../../evaluation/2026-12-04/ST-23-missing-label.csv
+[证据-18]: ../../evaluation/2026-12-04/ST-23-single-class.csv
+[证据-19]: ../../evaluation/2026-12-04/ST-23-缺少真实标签.png
+[证据-20]: ../../cleaning/2026-12-04/ST-BUG-01-人工复测.json
+[证据-21]: ../../cleaning/2026-12-04/ST-BUG-01-人工复测.png
+[证据-22]: ../../compatibility/2026-12-04/ST-N02-Chrome-collect-results.png
+[证据-23]: ../../compatibility/2026-12-04/ST-N02-Chrome-collect.png
+[证据-24]: ../../compatibility/2026-12-04/ST-N02-Chrome-evaluate.png
+[证据-25]: ../../compatibility/2026-12-04/ST-N02-Chrome-predict.png
+[证据-26]: ../../compatibility/2026-12-04/ST-N02-Edge-collect-results.png
+[证据-27]: ../../compatibility/2026-12-04/ST-N02-Edge-collect.png
+[证据-28]: ../../compatibility/2026-12-04/ST-N02-Edge-evaluate.png
+[证据-29]: ../../compatibility/2026-12-04/ST-N02-Edge-predict.png
+[证据-30]: ../../compatibility/2026-12-04/ST-N02-Firefox-collect-results.png
+[证据-31]: ../../compatibility/2026-12-04/ST-N02-Firefox-collect.png
+[证据-32]: ../../compatibility/2026-12-04/ST-N02-Firefox-evaluate.png
+[证据-33]: ../../compatibility/2026-12-04/ST-N02-Firefox-predict.png
+[证据-34]: ../../evaluation/2026-12-04/threshold-fixture.csv

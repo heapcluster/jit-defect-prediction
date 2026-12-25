@@ -1,5 +1,7 @@
 # 本地开发数据初始化（bootstrap）与「实时同步才是唯一入口」的边界
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 2026-10-25 裁定移除离线 CSV 灌库后，活规格 `db-schema` 写的是「MUST NOT 保留离线 CSV 灌库路径」。
@@ -24,6 +26,10 @@
   对已存在账号不改口令，本机实测踩过 `jit@127.0.0.1` 旧口令导致永远 1045）。
 
 ## Capabilities
+
+### New Capabilities
+
+无。
 
 ### Modified Capabilities
 

@@ -1,3 +1,12 @@
+# backend-db-and-query-api — 任务清单
+
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[db-schema](specs/db-schema/spec.md)、[predict-api](specs/predict-api/spec.md)、[query-api](specs/query-api/spec.md)
+> 负责人：吕建江 ｜ 创建：2026-09-17
+> 关联需求：飞书周报任务 7、8（库表与接口）
+> 状态：已归档，原清单未单列验收结论
+
 ## 1. 契约与裁定回填（跨线）
 
 - [x] 1.1 逐字段核对 `docs/pages.md` 第 2–4 节字段清单与 `api-format.md` 1.4 响应，产出「页面要用但接口没有」的缺口清单，以 Issue 形式交付刘帅华
@@ -63,13 +72,17 @@
 
 ---
 
-## 测试与验证（强制板块 · 2026-10-13 回溯补录）
+## 测试与验证
+
+> 2026-10-13 回溯补录。
 
 > 本节由 2026-10-13 课堂反馈后统一补录，**按实际已发生的验证写实**，未做的一律进 §5 缺口，不倒填。
 > 分层口径见 `docs/common/test-strategy.md`；模板见 `docs/common/openspec-task-template.md`。
 > 铁律：勾了 tasks ≠ 功能合格，必须有可复现运行证据。
 
-### 1. 单元测试（吕建江，写代码的人自己写）
+### 1. 单元测试
+
+> 吕建江，写代码的人自己写
 | 项 | 内容 |
 |---|---|
 | 覆盖对象 | 四个接口（commits / commit 详情 / trends / predict）路由与服务层、鉴权中间件、模型注册表、CSV 灌入与镜像比对、参数校验与错误码 |
@@ -79,7 +92,9 @@
 | 正向用例 | `test_predict_api.py::test_predict_returns_score_and_explanation` —— 40 位合法 hash + 已加载模型 → `code=0`，`risk_score` 落在 [0,1]，`explanation` 非空且每项带 `direction` |
 | 异常 / 边界用例 | `test_security_boundaries.py` 48 条参数化 —— 缺失/错误令牌 → 401+`40100`；`size=101` / `granularity=day` / 39 位 hash → 400+`40001` 且 message 指出参数名；模型未加载 → 500+`50000` 且 message 固定为 `internal error`（不含堆栈/SQL/路径） |
 
-### 2. 集成测试（大版本合并后）
+### 2. 集成测试
+
+> 大版本合并后
 | 项 | 内容 |
 |---|---|
 | 集成范围 | 数据线产出的 CSV ↔ MySQL 四表 ↔ 查询/预测接口 ↔ `model_registry` 加载 `.pkl` |
@@ -88,7 +103,9 @@
 | 复现命令 | `cd backend && python -m pytest tests/test_mirror.py tests/test_ingest.py tests/test_model_registry.py -q` |
 | 关键断言 | 镜像比对：CSV 与 MySQL 逐行逐列一致；重复灌入不产生重复行（幂等键 upsert）；`model_registry`：`joblib.load` 加载、特征数不符时跳过该模型、`explain()` 对线性/树模型均残差归零 |
 
-### 3. 验收测试（交付时）
+### 3. 验收测试
+
+> 交付时
 | 项 | 内容 |
 |---|---|
 | 验收依据 | `specs/query-api/spec.md`、`specs/predict-api/spec.md`、`specs/db-schema/spec.md` 的 SHALL/MUST 与 Scenario |
@@ -97,6 +114,7 @@
 | 证据归档 | `backend/scripts/evidence/`（性能与安全两阶段证据） |
 
 ### 4. 非功能验证
+
 | 维度 | 是否触及 | 证据 |
 |---|---|---|
 | 性能 | 是 | `backend/scripts/evidence/perf-real-2026-09-20.md`（`POST /api/predict` 100 次全成功，p95 21.6ms < 500ms） |
@@ -105,6 +123,7 @@
 | 易用 | 否 | 本 change 为后端与库表，页面三态由前端线负责 |
 
 ### 5. 已知缺口与后续计划
+
 | 缺口 | 原因 | 归属 | 计划时间 |
 |---|---|---|---|
 | 无 CI 自动化门禁（`.github/workflows` 为空），87 条靠本地手动跑 | CI 未落地（待办 E1；写 workflow 需实跑验证，否则会阻断合入） | 苏哲勋 | Sprint 2 |

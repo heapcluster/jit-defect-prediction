@@ -1,3 +1,7 @@
+# backend-hash-case-normalization — 设计决策
+
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Context
 
 基线为 main `f5ca61d`。`backend/app/api/commits.py:45-47` 的 `_check_hash()` 用 `commit_hash.lower()` 判定字符集后返回 `None`；`commit_detail()`（120-153 行）随后拿**原样入参**查 `commit`、`commit_feature` 与两处 `prediction`。`backend/app/api/predict.py:32-36` 则是先 `commit_hash = body.commit_hash.lower()` 再查库、落库、回显。缺陷 D-09 在 `docs/repo/defect-records.md` §2 登记为 P3，`backend/tests/test_security_boundaries.py:124` 用测试钉住了旧行为，其 docstring 明确写「修复走 OpenSpec change：在查询前统一 `lower()`，或在校验阶段直接归一化」。本设计取后者。

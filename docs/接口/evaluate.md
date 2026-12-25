@@ -78,11 +78,11 @@
 响应 `202`：
 
 ```json
-{ "code": 0, "message": "ok", "data": { "job_id": "job_...", "total_figures": 4 } }
+{ "code": 0, "message": "ok", "data": { "job_id": "job_...", "total_figures": 7 } }
 ```
 
-- 图表按勾选条件生成，`total_figures` 为实际生成数量：`bar` 始终生成；勾选 `auc` 才生成 `roc`；勾选 `ap` 才生成 `pr`；勾选 `accuracy` / `precision` / `recall` / `f1` / `mcc` 任一项才生成 `confusion`。
-- 上例勾选了阈值类指标与 `auc` / `ap`，因此为 4 张。
+- 图表按勾选条件生成，`total_figures` 为实际生成数量：`bar`、`threshold`、`distribution`、`calibration` 始终生成；勾选 `auc` 才生成 `roc`；勾选 `ap` 才生成 `pr`；勾选 `accuracy` / `precision` / `recall` / `f1` / `mcc` 任一项才生成 `confusion`。
+- 上例勾选了阈值类指标与 `auc` / `ap`，因此为 7 张。新增三图不修改指标表或阈值，计算口径见功能点第 4 节。
 
 错误：`40001` 指标为空或阈值越界、`42201` 单类别却请求 AUC / AP、`42901` 已有运行中任务。
 
@@ -110,7 +110,10 @@
       { "type": "roc", "url": "/api/evaluate/results/job_.../figures/roc" },
       { "type": "pr", "url": "/api/evaluate/results/job_.../figures/pr" },
       { "type": "confusion", "url": "/api/evaluate/results/job_.../figures/confusion" },
-      { "type": "bar", "url": "/api/evaluate/results/job_.../figures/bar" }
+      { "type": "bar", "url": "/api/evaluate/results/job_.../figures/bar" },
+      { "type": "threshold", "url": "/api/evaluate/results/job_.../figures/threshold" },
+      { "type": "distribution", "url": "/api/evaluate/results/job_.../figures/distribution" },
+      { "type": "calibration", "url": "/api/evaluate/results/job_.../figures/calibration" }
     ]
   }
 }
@@ -130,7 +133,7 @@
 
 ## 6 GET /api/evaluate/results/{job_id}/figures/{figure_type}
 
-- `figure_type` 取 `roc` / `pr` / `confusion` / `bar`。
+- `figure_type` 取 `roc` / `pr` / `confusion` / `bar` / `threshold` / `distribution` / `calibration`。
 - 返回 PNG 文件流；文件缺失返回 `40901`。
 
 ## 7 POST /api/evaluate/save
@@ -191,7 +194,7 @@
 
 ## 10 GET /api/evaluate/history/{evaluation_id}/figures/{figure_type}
 
-- `figure_type` 取 `roc` / `pr` / `confusion` / `bar`。
+- `figure_type` 取 `roc` / `pr` / `confusion` / `bar` / `threshold` / `distribution` / `calibration`。
 - 返回已保存的 PNG 文件流；文件缺失返回 `40901`。
 - 非本人记录返回 `40401`。
 
