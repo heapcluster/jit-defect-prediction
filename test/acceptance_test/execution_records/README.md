@@ -8,7 +8,7 @@
 
 ## 12 月 10 日 · 准确性和首次部署
 
-[AT-15 实际标签与指标复算](2026-12-10-final-checks/AT-15-复算核验.json) · [AT-17 部署和文档核验](2026-12-10-final-checks/AT-17-部署核验.json) · [测试过程](../2026-12-10-at15-at17.md)
+[AT-15 实际标签与指标复算](2026-12-10-final-checks/AT-15-复算核验.json) · [指标 Excel](2026-12-10-final-checks/AT-15-metrics.xlsx) · [指标表格预览](2026-12-10-final-checks/AT-15-metrics.md) · [AT-17 部署和文档核验](2026-12-10-final-checks/AT-17-部署核验.json) · [测试过程](../2026-12-10-at15-at17.md)
 
 ## 12 月 9 日 · 合入后回归
 
@@ -24,18 +24,18 @@
 | --- | --- | --- |
 | AT-01、02、03、06、08、10、11、12、26、27 | [登录、权限、清洗、训练与预测 HTTP 结果](../../system_test/execution_records/2026-12-04/http-results-rerun.json) | 按已执行步骤补齐截图或录屏 |
 | AT-04 | [真实收集和导出核验](../../system_test/execution_records/2026-12-04/followup-collection-attrs.json) | [收集预览](../../system_test/execution_records/2026-12-04/ST-N02-Chrome-collect-results.png) |
-| AT-05 | [27 列输入样本](2026-12-04/AT-05-Kamei-27列模拟样本.csv) · [CSV](2026-12-04/AT-05.csv) · [Excel](2026-12-04/AT-05.xlsx) · [逐行校验](2026-12-04/AT-05-核验记录.json) | [清洗结果](2026-12-04/AT-05-清洗结果.png) · [导出界面](2026-12-04/AT-05-导出界面.png) |
+| AT-05 | [27 列输入样本](2026-12-04/AT-05-Kamei-27列模拟样本.csv) · [CSV](2026-12-04/AT-05.csv) · [Excel](2026-12-04/AT-05.xlsx) · [表格预览](2026-12-04/AT-05.md) · [逐行校验](2026-12-04/AT-05-核验记录.json) | [清洗结果](2026-12-04/AT-05-清洗结果.png) · [导出界面](2026-12-04/AT-05-导出界面.png) |
 | AT-19～23 | [无缓存预检](../../system_test/execution_records/2026-12-04/followup-collection-cold.json) · [空窗口预检及重复保存](../../system_test/execution_records/2026-12-04/followup-collection-boundaries.json) | 边界回归待补 |
 | AT-09 | [训练取消的状态与输出核对](../../system_test/execution_records/2026-12-04/followup-api.json) | 在途刷新待补 |
 | AT-12 | [源码定位与 Git 一致](../../system_test/execution_records/2026-12-04/followup-source-localization.json) | [真实行号](../../system_test/execution_records/2026-12-04/ST-19-source-location.png)，外部文件来源提示待留截图 |
 | AT-07、24 | [重复哈希缺陷人工截图](../../system_test/execution_records/2026-12-04/ST-BUG-01-人工复测.png) | 已有缺陷截图，修复后补回归截图 |
 | AT-13 | [阈值对照原始计算](../../system_test/execution_records/2026-12-04/eval-confirmation.json) | 阈值切换页面留证待补 |
 | AT-14 | [人工复测及历史记录接口回读](2026-12-04/AT-14-人工复测.json) | 已确认保存、读回及删除，截图待归档 |
-| AT-15 | [合成数据指标与链路记录](../../system_test/execution_records/2026-12-04/eval-recheck.json) | 正式检验集、指标门槛和现场结果待确认 |
+| AT-15 | [合成数据指标与链路记录](../../system_test/execution_records/2026-12-04/eval-recheck.json) · [Excel 指标](2026-12-04/metrics.xlsx) · [表格预览](2026-12-04/metrics.md) | 正式检验集、指标门槛和现场结果待确认 |
 | AT-16 | [三浏览器执行记录](2026-12-04/followup-browser.json) | [收集结果预览](../../system_test/execution_records/README.md)，逐页连续操作证据待补 |
 | AT-18 | [配置读回、算法库和测试资产](2026-12-04/followup-storage.json) | 页面截图待归档 |
 | AT-22、25 | [Kamei 归一化及双模型训练记录](../../system_test/execution_records/2026-12-04/http-results-rerun.json)、[语义线训练记录](../../system_test/execution_records/2026-12-04/eval-confirmation.json) | 其余场景待补 |
-| AT-29 | [人工截图](2026-12-04/AT-29-指标和下载.png)、[CSV](2026-12-04/AT-29.csv)、[Excel](2026-12-04/AT-29.xlsx)、[ROC PNG](2026-12-04/AT-29-ROC-任务导出.png)、[同一任务的核对结果](2026-12-04/AT-29-人工复测.json) | 已归档 |
+| AT-29 | [人工截图](2026-12-04/AT-29-指标和下载.png)、[CSV](2026-12-04/AT-29.csv)、[Excel](2026-12-04/AT-29.xlsx)、[表格预览](2026-12-04/AT-29.md)、[ROC PNG](2026-12-04/AT-29-ROC-任务导出.png)、[同一任务的核对结果](2026-12-04/AT-29-人工复测.json) | 已归档 |
 | AT-28 | [接口复验与错误位置](2026-12-04/AT-28-异常复核.json) · [草稿恢复人工确认](2026-12-04/AT-28-草稿恢复记录.json) | [SHAP](2026-12-04/AT-28-SHAP.png) · [LIME](2026-12-04/AT-28-LIME.png) · [置换重要性](2026-12-04/AT-28-置换重要性.png) |
 | AT-30 | [浏览器执行记录](2026-12-04/followup-browser.json) | [错列序](2026-12-04/AT-30-01-wrong-order.png) · [空标签](2026-12-04/AT-30-02-empty-label.png) · [单类禁用](2026-12-04/AT-30-03-single-class.png) · [刷新](2026-12-04/AT-30-04-refresh.png) · [重登](2026-12-04/AT-30-05-relogin.png) · [重置](2026-12-04/AT-30-06-reset.png) |
 

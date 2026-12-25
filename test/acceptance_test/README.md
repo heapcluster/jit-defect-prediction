@@ -37,7 +37,7 @@
 | 文件 | 内容 |
 | --- | --- |
 | [acceptance_plan.md](acceptance_plan.md) | 验收范围、标准、环境、角色和进度；由验收负责人核定 |
-| [acceptance_cases.xlsx](acceptance_cases.xlsx) | 30 条用例的需求、步骤、预期、实测、结论与来源 |
+| [acceptance_cases.xlsx](acceptance_cases.xlsx) · [网页可读预览](acceptance_cases.md) | 30 条用例的需求、步骤、预期、实测、结论与来源 |
 | [requirements_trace.md](requirements_trace.md) | 需求条款到验收用例和证据的对应关系 |
 | [execution_records/](execution_records/README.md) | 截图、导出结果、接口记录和按日期的证据索引 |
 | [defect_residual.md](defect_residual.md) | 遗留缺陷的影响、修复和复测情况 |

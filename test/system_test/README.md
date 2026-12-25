@@ -39,8 +39,8 @@
 | 文件 | 内容 |
 | --- | --- |
 | [test_plan.md](test_plan.md) | 测试范围、策略、环境、资源和风险；负责人核定相关判断 |
-| [test_cases.xlsx](test_cases.xlsx) | 29 条用例的前置条件、步骤、预期、实际结果、状态与来源 |
-| [bug_list.xlsx](bug_list.xlsx) | 缺陷编号、复现、证据、处理与复测 |
+| [test_cases.xlsx](test_cases.xlsx) · [网页可读预览](test_cases.md) | 29 条用例的前置条件、步骤、预期、实际结果、状态与来源 |
+| [bug_list.xlsx](bug_list.xlsx) · [网页可读预览](bug_list.md) | 缺陷编号、复现、证据、处理与复测 |
 | [performance/](performance/performance_report.md) | Locust 原始结果、截图与指标分析 |
 | [execution_records/](execution_records/README.md) | 按日期保存的截图、样本和接口记录 |
 | [summary_report.md](summary_report.md) | 用例统计、缺陷和待判定项；正式结论由负责人填写 |
