@@ -64,5 +64,23 @@
     "name": "文档与版本路径核对",
     "result": "通过",
     "detail": "checked=9, missing=[]"
+  },
+  {
+    "case": "CBS-AT-03",
+    "name": "模型资产导入保存下载删除",
+    "result": "通过",
+    "detail": "import=200, save=200, download=200, delete=200, left=0"
+  },
+  {
+    "case": "CBS-ST-05b",
+    "name": "数据集保存读回与删除",
+    "result": "通过",
+    "detail": "get=200, delete=200, after=404"
+  },
+  {
+    "case": "CBS-ST-16b",
+    "name": "任务取消终态",
+    "result": "通过",
+    "detail": "cancel=200, final=cancelled"
   }
 ]
