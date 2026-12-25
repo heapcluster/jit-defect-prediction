@@ -2,7 +2,7 @@
 
 项目使用 Vue 3、FastAPI 和 MySQL。测试要求见 [考核说明][rubric]。
 
-> 🟠 **系统及验收材料为预审稿。** 原计划目标版本为 `main@9331701`，尚未完成全面复验。已有复验记录的源码为 `cae1850d`，历史用例和数据按实际版本查阅。
+**12 月 24 日复验（9331701）**　独立数据库已就绪，公开仓库采集受限流阻塞，正式验收待签署。查阅[系统总结](system_test/系统测试总结报告.md)、[验收结论](acceptance_test/验收测试总结报告.md)和[复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)。
 
 ## 1. 测试目录
 
@@ -28,8 +28,8 @@
 后端、前端及构建三项来自 `cae1850d` 的复验。该轮数据库全链路因隔离库权限受阻，浏览器、10 并发性能及固定检验集准确率尚未复验。
 
 - [历史复验记录][recheck]
-- [待复验用例][baseline]
-- [正式提交前核对清单][closeout]
+- [补充用例与逐项结果][baseline]
+- [12 月 10 日核对清单][closeout]
 
 ## 3. 来源及人工审核
 
@@ -42,13 +42,13 @@
 
 ## 4. 运行与提交
 
-1. 单元和集成测试按各自 README 运行。
+1. 单元测试见[单元测试说明](unit_test/单元测试说明.md)，集成测试见[集成测试报告](integration_test/集成测试报告.md)。
 2. 系统与验收测试先准备隔离数据库、专用账号和固定样本，再按各自用例操作。
 3. 复验目标版本，核对需求覆盖、缺陷状态、10 并发性能以及固定检验集准确率。
 4. 测试与验收负责人审阅实际结果，填写结论和签署日期。
 
 [rubric]: docs/软件缺陷预测系统测试考核说明.md
-[u]: unit_test/README.md
+[u]: unit_test/单元测试说明.md
 [i]: integration_test/README.md
 [s]: system_test/README.md
 [a]: acceptance_test/README.md

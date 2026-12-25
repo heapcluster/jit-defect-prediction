@@ -9,7 +9,7 @@
 | 系统测试 | 29 | 29 | 0 | 0 | 100% |
 | 验收测试 | 30 | 30 | 0 | 0 | 100% |
 
-数据来自 [系统用例表](system_test/test_cases.xlsx) H2:H30 和 [验收用例表](acceptance_test/acceptance_cases.xlsx) H2:H31。AI 来源占比 =（AI生成 + AI生成-人工修改）÷ 入表用例总数。它描述编写来源，不表示是否已经人工审核。Bug 清单另有 6 条 AI 来源记录，不混入用例分母。
+数据来自 [系统用例表](system_test/系统测试用例.xlsx) H2:H30 和 [验收用例表](acceptance_test/验收测试用例.xlsx) H2:H31。AI 来源占比 =（AI生成 + AI生成-人工修改）÷ 入表用例总数。它描述编写来源，不表示是否已经人工审核。Bug 清单另有 6 条 AI 来源记录，不混入用例分母。
 
 ## 采纳率口径
 
@@ -29,7 +29,7 @@
 
 ## 已建立的审核入口
 
-[系统逐条审核表](system_test/review/review_record.md) · [验收逐条审核表](acceptance_test/review/review_record.md)。已存在的人工执行截图可证明执行，不足以单独证明初稿曾被人工实质修改。原有两个用例表本轮均保持不变。
+[系统逐条审核表](system_test/review/人工修改说明.md) · [验收逐条审核表](acceptance_test/review/人工修改说明.md)。已存在的人工执行截图可证明执行，不足以单独证明初稿曾被人工实质修改。原有两个用例表本轮均保持不变。
 
 
 ## 提示词数量与采纳率

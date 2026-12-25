@@ -81,7 +81,7 @@
 
 - **可复核的结果或文件**：[评估刷新、重登与重置][证据-28]，运行中切页和重试待补
 
-[系统用例表](../test_cases.xlsx)记录了执行状态和实际结果。
+[系统用例表](../系统测试用例.xlsx)记录了执行状态和实际结果。
 
 <!-- 链接定义 -->
 [证据-01]: regression/2026-12-04/http-results-rerun.json
@@ -106,7 +106,7 @@
 [证据-20]: cleaning/2026-12-04/ST-BUG-01-人工复测.png
 [证据-21]: cleaning/2026-12-04/ST-BUG-01-人工复测.json
 [证据-22]: cleaning/2026-12-04/expert-61-duplicate.csv
-[证据-23]: ../performance/performance_report.md
+[证据-23]: ../performance/性能测试报告.md
 [证据-24]: compatibility/2026-12-04/followup-source-browser.json
 [证据-25]: compatibility/2026-12-04/ST-N02-Chrome-collect-results.png
 [证据-26]: compatibility/2026-12-04/ST-N02-Edge-collect-results.png

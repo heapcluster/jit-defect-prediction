@@ -2,7 +2,7 @@
 
 **2026-12-04 · 候选版本 `main@b8ded41`**。执行工作副本是 `641c1b5`，与上述版本的前后端、模型代码和数据库定义一致。前端 Vite 8.3.0 走真实后端，数据库使用独立的 MySQL 8.0.44 测试实例。范围和结果以本次实测为准。
 
-29 项中，20 项通过，8 项部分通过，1 项失败，0 项受阻，0 项未测。逐项状态见[系统用例表](../../test_cases.xlsx)，缺陷见[缺陷清单](../../bug_list.xlsx)。
+29 项中，20 项通过，8 项部分通过，1 项失败，0 项受阻，0 项未测。逐项状态见[系统用例表](../../系统测试用例.xlsx)，缺陷见[缺陷清单](../../缺陷清单.xlsx)。
 
 ## 通过的场景
 
@@ -90,5 +90,5 @@
 [证据-08]: ../collection/2026-12-04/collection-results-rerun.json
 [证据-09]: ../evaluation/2026-12-04/eval-confirmation.json
 [证据-10]: ../evaluation/2026-12-04/eval-recheck.json
-[证据-11]: ../../performance/performance_report.md
+[证据-11]: ../../performance/性能测试报告.md
 [证据-12]: ../cleaning/2026-12-04/expert-61-duplicate.csv

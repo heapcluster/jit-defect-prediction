@@ -48,7 +48,7 @@
 
 - **观察结果**：新的预测任务中，SHAP、LIME 和置换重要性均返回 14 项贡献。将隔离环境的产物回放为旧版 `True/False` 文本后，三种方法均返回 50001，登记 ST-BUG-02。历史草稿恢复继续引用此前人工证据。
 
-[接口记录][证据-02] · [浏览器记录][证据-03] · [逐项截图](2026-12-09-post-merge/README.md) · [缺陷清单](../../../system_test/bug_list.xlsx)
+[接口记录][证据-02] · [浏览器记录][证据-03] · [逐项截图](2026-12-09-post-merge/README.md) · [缺陷清单](../../../system_test/缺陷清单.xlsx)
 
 ## 12 月 10 日补充验证
 
@@ -80,4 +80,4 @@ Python 单元与集成套件共 255 条，228 条通过，27 条失败。失败�
 [证据-11]: ../functional/AT-25/2026-12-09-post-merge/AT-25-柱状图.png
 [证据-12]: ../functional/AT-25/2026-12-09-post-merge/AT-25-雷达图.png
 [证据-13]: 2026-12-09-post-merge/python-suite-summary.json
-[证据-14]: ../../review/verification_handoff.md
+[证据-14]: ../../review/复验与审核交接.md

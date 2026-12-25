@@ -7,7 +7,7 @@
 - [followup-browser.json](2026-12-04/followup-browser.json)
 - [followup-storage.json](2026-12-04/followup-storage.json)
 
-## .
+## 执行汇总
 
 - [2026-12-04-execution.md](2026-12-04-execution.md)
 
@@ -19,7 +19,7 @@
 - [release-ui.json](2026-12-04-release/release-ui.json)
 - [release-upload-limit.json][证据-04]
 
-## .
+## 执行汇总
 
 - [2026-12-04-release-recheck.md](2026-12-04-release-recheck.md)
 
@@ -32,7 +32,7 @@
 - [train-algorithm-failure.json][证据-09]
 - [ui-chain-dec10.json][证据-10]
 
-## .
+## 执行汇总
 
 - [2026-12-09-post-merge.md](2026-12-09-post-merge.md)
 - [2026-12-10-at15-at17.md](2026-12-10-at15-at17.md)
@@ -44,7 +44,7 @@
 - [自动化复验.json][证据-12]
 - [部署复验.json][证据-13]
 
-## .
+## 执行汇总
 
 - [2026-12-10-defect-regression.md](2026-12-10-defect-regression.md)
 
@@ -62,3 +62,7 @@
 [证据-11]: 2026-12-10-defect-regression/浏览器与接口复验.json
 [证据-12]: 2026-12-10-defect-regression/自动化复验.json
 [证据-13]: 2026-12-10-defect-regression/部署复验.json
+
+## 2026-12-24
+
+- [目标版本 9331701 复验记录](../../../system_test/execution_records/regression/2026-12-24-9331701/README.md)

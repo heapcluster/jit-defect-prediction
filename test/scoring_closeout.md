@@ -1,5 +1,7 @@
 # 系统与验收测试评分收尾清单
 
+本清单记录 12 月 10 日的状态。后续进展见[12 月 24 日复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)。
+
 日期：2026-12-10。交付基线：`cae1850d7a07f35cac258660cddd9992835d9e32`。用户确认的状态原文为：“材料可供预审，当前仓库完成复验和标准确认后再正式验收”。本轮补充门槛已获用户确认；当前仓库复验仍有环境阻塞，故本清单用于提交前核对，不等于正式验收结论或评分自评。
 
 ## 1. 交付物清单与当前判定
@@ -9,13 +11,13 @@
 **用例设计（10）**
 
 - **必需交付物**：计划、用例表，覆盖功能及反向/边界场景
-- **当前材料**：[系统计划](system_test/test_plan.md)、[历史 Excel 用例](system_test/test_cases.xlsx)、[当前补充用例](current-baseline-cases.md)
+- **当前材料**：[系统计划](system_test/系统测试计划.md)、[历史 Excel 用例](system_test/系统测试用例.xlsx)、[当前补充用例](current-baseline-cases.md)
 - **当前判定/待办**：历史用例及当前补充用例的人工审核结论已记录；当前需求负责人纳入/排除确认、执行与证据仍待完成。覆盖率暂不能宣称达标
 
 **Bug 记录（7）**
 
 - **必需交付物**：Bug Excel，含编号、严重级别、复现、预期/实际、截图、状态、来源
-- **当前材料**：[Bug 清单](system_test/bug_list.xlsx)、[遗留评估](acceptance_test/defect_residual.md)
+- **当前材料**：[Bug 清单](system_test/缺陷清单.xlsx)、[遗留评估](acceptance_test/遗留缺陷评估报告.md)
 - **当前判定/待办**：6 条历史缺陷已归集；当前版本适用性、严重级别及关闭状态按现有证据标为待核定或未复测，负责人确认及当前基线复测仍待完成。不得为达到数量制造缺陷
 
 **非功能（6）**
@@ -33,7 +35,7 @@
 **报告质量（3）**
 
 - **必需交付物**：人工撰写计划/总结，结论、风险和建议明确
-- **当前材料**：[系统总结](system_test/summary_report.md)
+- **当前材料**：[系统总结](system_test/系统测试总结报告.md)
 - **当前判定/待办**：已按当前证据整理预审稿；测试负责人正式审核、形成判断并签署仍待完成
 
 **AI 提示词**
@@ -47,7 +49,7 @@
 **验收范围与标准**
 
 - **必需交付物**：人工确认的验收方案
-- **当前材料**：[验收方案](acceptance_test/acceptance_plan.md)
+- **当前材料**：[验收方案](acceptance_test/验收测试方案.md)
 - **当前判定/待办**：核心全部通过、非核心至少 90%，以及本轮补充性能/准确率标准已列明；验收负责人确认需求映射后签署
 
 **验收用例**
@@ -65,7 +67,7 @@
 **缺陷遗留评估**
 
 - **必需交付物**：影响、处置计划、责任人
-- **当前材料**：[defect_residual.md](acceptance_test/defect_residual.md)
+- **当前材料**：[defect_residual.md](acceptance_test/遗留缺陷评估报告.md)
 - **当前判定/待办**：历史缺陷已归档；当前未复测/适用性未确认项保持待核定，正式责任人及处置计划待补
 
 **验收总结与结论**
@@ -115,7 +117,7 @@
 <!-- 链接定义 -->
 [证据-01]: acceptance_test/execution_records/regression/2026-12-10-current-baseline.md
 [证据-02]: system_test/execution_records/regression/2026-12-04-execution.md
-[证据-03]: acceptance_test/acceptance_cases.xlsx
-[证据-04]: acceptance_test/requirements_trace.md
+[证据-03]: acceptance_test/验收测试用例.xlsx
+[证据-04]: acceptance_test/需求追溯表.md
 [证据-05]: acceptance_test/execution_records/README.md
-[证据-06]: acceptance_test/acceptance_report.md
+[证据-06]: acceptance_test/验收测试总结报告.md
