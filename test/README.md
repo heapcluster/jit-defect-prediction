@@ -13,7 +13,7 @@ Excel 原件旁附有可在代码托管页面直接阅读的 Markdown 预览。�
 | 系统测试计划（人工审定） | [test_plan.md](system_test/test_plan.md) | 已按当前实现整理为预审稿；负责人确认策略和风险并签署前不视为完成人工撰写 |
 | 系统测试用例 | [历史 Excel 用例](system_test/test_cases.xlsx) · [网页可读预览](system_test/test_cases.md)；[当前基线补充用例](current-baseline-cases.md) | 历史逐条审核结论已记录；当前补充用例核心断言已审核；目标需求映射和执行证据仍待确认/补齐 |
 | Bug 清单（Excel） | [Excel 原件](system_test/bug_list.xlsx) · [网页可读预览](system_test/bug_list.md) | 含 6 条历史缺陷；历史结论保留，当前适用性、严重级别及关闭证据仍待负责人核定 |
-| 性能测试报告与截图 | [历史性能报告](system_test/performance/performance_report.md)、[Locust 原始结果](system_test/performance/) | 历史结果保留；本轮 10 并发门槛尚无当前基线实测 |
+| 性能测试报告与截图 | [历史性能报告](system_test/performance/performance_report.md)、[Locust 原始结果](system_test/performance/) | 2026-12-25 已在隔离库完成 10 并发实测并达标，见[复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)；历史结果另计 |
 | 系统测试总结（人工审定） | [summary_report.md](system_test/summary_report.md) | 当前证据、限制和结论已整理；需负责人审核签署，正式结论暂为待验收 |
 | AI 提示词归档 | [系统 Prompt 索引](system_test/prompts/README.md) | 系统 67 条已记录人工审核结论；验收 67 条见对应索引。历史候选集不完整，采纳率仍无法核算 |
 
@@ -23,24 +23,29 @@ Excel 原件旁附有可在代码托管页面直接阅读的 Markdown 预览。�
 | --- | --- | --- |
 | 验收方案（人工审定） | [acceptance_plan.md](acceptance_test/acceptance_plan.md) | 已包含核心/非核心判定和本轮补充门槛；验收负责人确认后签署 |
 | 验收用例 | [历史 Excel 用例](acceptance_test/acceptance_cases.xlsx) · [网页可读预览](acceptance_test/acceptance_cases.md)；[当前基线补充用例](current-baseline-cases.md) | 历史逐条审核结论已记录；当前补充用例核心断言已审核；历史结果不计当前基线通过率，执行待完成 |
-| 执行记录与截图 | [验收证据目录](acceptance_test/execution_records/README.md) | 历史证据按版本留档；本轮当前基线的系统执行证据尚未齐备 |
+| 执行记录与截图 | [验收证据目录](acceptance_test/execution_records/README.md) | 历史证据按版本留档；2026-12-25 隔离库 API/性能实测已归档，页面走查与截图仍待人工补齐 |
 | 缺陷遗留评估 | [defect_residual.md](acceptance_test/defect_residual.md) | 已依据现有档案标出当前状态；未复测或需求未确认的项目保持待核定，不推定关闭 |
 | 验收总结（人工审定） | [acceptance_report.md](acceptance_test/acceptance_report.md) | 当前明确为“待验收”，不可作为通过签署件 |
 | AI 提示词归档 | [验收 Prompt 索引](acceptance_test/prompts/README.md) | 已按单条记录完成人工审核；历史候选集不完整，采纳率仍无法核算 |
 
 ## 当前基线复验状态
 
+2026-12-25 在新建隔离库 `jit_verify_20261225`（专用账号 `jit_verify`）上完成了一轮实测，原始日志与逐条结果见[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)。不同版本记录分开呈现，不混算通过率。
+
 | 项目 | 当前结果 |
 | --- | --- |
-| 后端隔离工具/纯函数检查 | 37 条通过；不覆盖数据库端到端 |
-| 前端单元检查 | 59 条通过，9 个测试文件 |
-| 前端生产构建 | 通过；存在约 2.2 MB chunk 超默认阈值的提示 |
-| 数据库端到端 | 受阻：当前 MySQL 凭据无权创建隔离 schema；未使用 `jit_demo` 或 `jit_test` |
-| 性能 | 未测当前基线；用户已同意 10 并发、p95 ≤ 500 ms、错误率 ≤ 1% |
-| 预测准确率 | 未测当前基线；用户已同意固定检验集准确率 ≥ 80% |
+| 后端集成套件 `backend/tests` | 33 条通过（隔离库） |
+| 集成测试目录 `test/integration_test/cases` | 153 通过 / 5 失败（`test_integration_clean.py` 清洗契约） |
+| 单元测试目录 `test/unit_test/tests` | 75 通过 / 22 失败（`test_clean.py` 清洗契约） |
+| infra / CI 契约 | 11 通过 / 2 失败（CI 工作流断言） |
+| 前端单元检查 | 6 条通过（1 个测试文件） |
+| 前端生产构建 | 通过；存在 2 个大 chunk 超默认阈值的提示 |
+| 数据库端到端 / 补充用例 | 已在隔离库完成 20 条 CBS API 级实测并全部通过，不等同于页面 UI 走查 |
+| 性能 | 10 并发只读实测达标：534 请求、0 失败、错误率 0%，核心接口 p95 23–36 ms、聚合 66 ms（≤ 500 ms） |
+| 预测准确率 | 未测当前基线；仓库缺 `data_init.sql`、`xgb_v1.pkl` 与冻结检验集，准确率 ≥ 80% 门槛待外部数据后复算 |
 | 浏览器验收 | 当前基线未测；旧截图不计入当前结果 |
 
-详细证据、历史数据的适用限制和后续步骤见[当前基线复验记录](acceptance_test/2026-12-10-current-baseline.md)。
+详细证据、历史数据的适用限制和后续步骤见[当前基线复验记录](acceptance_test/2026-12-10-current-baseline.md)与[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)。
 
 ## AI 来源及采纳统计
 

@@ -2,6 +2,10 @@
 
 本页按执行日期索引证据。同一用例多次执行时，用版本和输入区分结果。
 
+## 12 月 25 日 · 当前工作区隔离库复验
+
+新建隔离库 `jit_verify_20261225`（专用账号 `jit_verify`），未使用 `jit_demo`/`jit_test`。[复验记录与汇总](2026-12-25-current-baseline/复验记录.md) · [后端集成测试](2026-12-25-current-baseline/pytest-backend.log) · [集成/单元/infra-CI](2026-12-25-current-baseline/pytest-integration.log) · [前端测试与构建](2026-12-25-current-baseline/vitest.log) · [10 并发 Locust 统计](2026-12-25-current-baseline/locust-10u_stats.csv)（及 `_failures.csv`、`_stats_history.csv`、`locust-10u.log`）· [CBS API 级实测 6 条](2026-12-25-current-baseline/cbs_api_probe.json) · [CBS API 级实测 14 条](2026-12-25-current-baseline/cbs_api_probe2.json)。本轮为 API/文件级与性能实测，页面 UI 走查与截图仍待人工补齐。
+
 ## 12 月 10 日 · 五项缺陷修复后
 
 [五项回归](../2026-12-10-defect-regression.md) · [浏览器与接口](2026-12-10-defect-regression/浏览器与接口复验.json) · [部署](2026-12-10-defect-regression/部署复验.json)

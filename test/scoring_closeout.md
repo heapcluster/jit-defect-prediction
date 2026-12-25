@@ -10,8 +10,8 @@
 | --- | --- | --- | --- |
 | 用例设计（10） | 计划、用例表，覆盖功能及反向/边界场景 | [系统计划](system_test/test_plan.md)、[历史 Excel 用例](system_test/test_cases.xlsx)、[当前补充用例](current-baseline-cases.md) | 历史用例及当前补充用例的人工审核结论已记录；当前需求负责人纳入/排除确认、执行与证据仍待完成。覆盖率暂不能宣称达标 |
 | Bug 记录（7） | Bug Excel，含编号、严重级别、复现、预期/实际、截图、状态、来源 | [Bug 清单](system_test/bug_list.xlsx)、[遗留评估](acceptance_test/defect_residual.md) | 6 条历史缺陷已归集；当前版本适用性、严重级别及关闭状态按现有证据标为待核定或未复测，负责人确认及当前基线复测仍待完成。不得为达到数量制造缺陷 |
-| 非功能（6） | 性能、兼容、安全、易用性证据 | [历史性能档案](system_test/performance/)、[当前复验记录](acceptance_test/2026-12-10-current-baseline.md) | 历史结果不计当前基线；10 并发性能、当前浏览器和安全流程未复验 |
-| 执行结果（4） | 当前版本执行记录、原始结果和截图 | [系统执行档案](system_test/execution_records/)、[历史执行日志](system_test/2026-12-04-execution.md) | 后端 37 条、前端 59 条单元检查通过且构建通过；核心 API/DB 流程因缺隔离 schema 受阻 |
+| 非功能（6） | 性能、兼容、安全、易用性证据 | [历史性能档案](system_test/performance/)、[当前复验记录](acceptance_test/2026-12-10-current-baseline.md)、[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md) | 历史结果不计当前基线；2026-12-25 已在隔离库完成 10 并发性能实测并达标，当前浏览器兼容与页面安全走查仍待人工 |
+| 执行结果（4） | 当前版本执行记录、原始结果和截图 | [系统执行档案](system_test/execution_records/)、[历史执行日志](system_test/2026-12-04-execution.md)、[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md) | 2026-12-25 新建隔离库后核心 API/DB 流程已实测：后端集成 33/33、集成目录 153/5、单元目录 75/22、infra/CI 11/2、前端 6/6 且构建通过；27 条清洗用例失败与 2 条 CI 断言按用户确认仅登记不改；页面走查待人工 |
 | 报告质量（3） | 人工撰写计划/总结，结论、风险和建议明确 | [系统总结](system_test/summary_report.md) | 已按当前证据整理预审稿；测试负责人正式审核、形成判断并签署仍待完成 |
 | AI 提示词 | 完整提示词归档 | [系统 Prompt 索引](system_test/prompts/README.md) | 67 条逐条记录保留“修改后采纳”审核结论；完整性仍以实际原始会话为限 |
 
@@ -21,17 +21,21 @@
 | --- | --- | --- | --- |
 | 验收范围与标准 | 人工确认的验收方案 | [验收方案](acceptance_test/acceptance_plan.md) | 核心全部通过、非核心至少 90%，以及本轮补充性能/准确率标准已列明；验收负责人确认需求映射后签署 |
 | 验收用例 | 有需求追溯、预期/实际/结论/来源的用例表 | [历史 Excel 用例](acceptance_test/acceptance_cases.xlsx)、[当前补充用例](current-baseline-cases.md)、[追溯表](acceptance_test/requirements_trace.md) | 历史用例和当前补充用例的断言审核已有记录；历史 30 条结果不并入当前基线；当前执行和逐项判定待完成 |
-| 执行证据 | 每条用例可定位的截图/日志/导出结果 | [验收执行档案](acceptance_test/execution_records/README.md) | 历史证据可追溯；当前 API/DB、性能、准确率及浏览器证据未齐 |
+| 执行证据 | 每条用例可定位的截图/日志/导出结果 | [验收执行档案](acceptance_test/execution_records/README.md)、[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md) | 历史证据可追溯；2026-12-25 隔离库 API/文件级 20 条与 10 并发性能证据已归档；准确率与页面浏览器证据未齐 |
 | 缺陷遗留评估 | 影响、处置计划、责任人 | [defect_residual.md](acceptance_test/defect_residual.md) | 历史缺陷已归档；当前未复测/适用性未确认项保持待核定，正式责任人及处置计划待补 |
 | 验收总结与结论 | 人工撰写，逐项结果及明确“通过/不通过”结论 | [验收报告](acceptance_test/acceptance_report.md) | 当前结论为“待验收”，不是通过；负责人须在复验后亲自签署 |
 | AI 提示词 | 完整提示词归档 | [验收 Prompt 索引](acceptance_test/prompts/README.md) | 67 条逐条记录保留“修改后采纳”审核结论；完整性仍以实际原始会话为限 |
 
 ## 2. 当前基线复验事实
 
-- 源码基线：`cae1850d7a07f35cac258660cddd9992835d9e32`。
-- 后端隔离工具/纯函数测试：37 条通过；前端 Vitest：59 条、9 个测试文件通过；前端生产构建通过，存在约 2.2 MB chunk 超过默认阈值的提示。
-- MySQL 无法创建独立 schema，返回 `Access denied for user 'jit'@'127.0.0.1'`。未创建 schema，未操作 `jit_demo`、`jit_test`。
-- 当前基线数据库端到端、浏览器走查、10 并发性能及固定检验集准确率尚未执行。完整分项见[复验记录](acceptance_test/2026-12-10-current-baseline.md)。
+- 2026-12-10 源码基线：`cae1850d7a07f35cac258660cddd9992835d9e32`。该轮后端隔离工具/纯函数测试 37 条通过；前端 Vitest 59 条、9 个测试文件通过；前端生产构建通过，存在约 2.2 MB chunk 超过默认阈值的提示。
+- 2026-12-10 当轮 MySQL 无法创建独立 schema，返回 `Access denied for user 'jit'@'127.0.0.1'`；未创建 schema，未操作 `jit_demo`、`jit_test`。该轮数据库端到端、浏览器走查、10 并发性能及固定检验集准确率尚未执行。完整分项见[复验记录](acceptance_test/2026-12-10-current-baseline.md)。
+- 2026-12-25 新建隔离库 `jit_verify_20261225`（专用账号 `jit_verify`），仅授权该库，仍不操作 `jit_demo`/`jit_test`，通过环境变量 `TEST_DATABASE_URL` / `DATABASE_URL` 切换，未改仓库配置。该轮实测结果：
+  - `backend/tests` 33/33；集成目录 153 通过 / 5 失败（`test_integration_clean.py`）；单元目录 75 通过 / 22 失败（`test_clean.py`）；infra / CI 11 通过 / 2 失败（CI 工作流断言）；前端 6/6 且生产构建通过（2 个大 chunk 提示）。27 条清洗用例失败与 2 条 CI 断言按用户确认仅登记、不改历史用例。
+  - [当前基线补充用例](current-baseline-cases.md)中可由 API/文件覆盖的 20 条 CBS 用例全部通过（`cbs_api_probe.json`、`cbs_api_probe2.json`），不等同于页面 UI 走查。
+  - 10 并发只读核心请求 534 次、0 失败、错误率 0%，核心接口 p95 23–36 ms、聚合 66 ms，满足 p95 ≤ 500 ms 与错误率 ≤ 1%；负载场景由执行人固定，是否作为正式验收门槛证据待负责人确认。
+  - 页面 UI 走查、三浏览器兼容、外部 Git 仓库正向收集、固定检验集准确率 ≥ 80% 复验（缺 `data_init.sql`、`xgb_v1.pkl` 与冻结检验集）仍未完成。
+  - 逐条结果、原始日志路径与限制见[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)。
 - 历史系统表 29 条中 27 条通过、2 条部分通过；历史验收表 30 条中 29 条通过、1 条待确认。均来自其他候选版本，不能当作当前基线通过率。
 
 ## 3. 用户确认的本轮门槛
@@ -53,7 +57,7 @@
 1. 需求/验收负责人确认当前需求范围和历史用例纳入/排除映射。
 2. 补齐当前用例实际执行结果及证据路径；未执行项保持未执行/受阻。
 3. 需求/测试负责人确认 Bug 当前适用性、严重级别、回归证据及遗留风险；缺少复测证据的项目不判关闭。
-4. 独立数据库、固定检验集与模型、10 并发性能结果。
+4. 固定检验集与模型（含 `data_init.sql`、`xgb_v1.pkl` 与标签来源）、10 并发负载场景确认，以及页面走查与截图。
 5. 计划、总结、验收方案与正式验收结论的负责人审核及真实签署日期。
 
 未完成其中的核心复验及人工签署前，交付状态保持“预审材料/待验收”。

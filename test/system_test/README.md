@@ -14,6 +14,8 @@
 
 共 29 条用例，当前 **27 条通过、2 条部分通过**。ST-N01 已取得 Locust 负载数据，仍需确认目标环境的性能门槛；ST-N04 已验证多种恢复和重试操作，启动任务后立即切页仍需复验。数据、版本及遗留问题以[系统测试总结](summary_report.md)和[用例表](test_cases.xlsx)为准，不能把“部分通过”记成“通过”。
 
+2026-12-25 在新建隔离库 `jit_verify_20261225` 上对[当前基线补充用例](../current-baseline-cases.md)完成了一轮 API/文件级与性能实测：CBS API 级 20 条全部通过，10 并发只读核心请求 534 次、0 失败、核心接口 p95 23–36 ms、聚合 66 ms，满足 p95 ≤ 500 ms 与错误率 ≤ 1%。该轮为 API/文件级与性能实测，不等同于页面 UI 走查，也不改变上述历史用例统计；原始日志与逐条结果见[2026-12-25 复验记录](../acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)与[性能报告](performance/performance_report.md)。
+
 ## 怎么执行和复核
 
 1. 在[测试计划](test_plan.md)中核对版本、环境、测试账号和样本。使用独立测试库，准备两个账号，避免把测试数据写进日常使用的库。
@@ -22,7 +24,7 @@
 4. 运行[Locust 脚本](performance/locustfile.py)并保存并发数、响应时间、吞吐量和错误率；分别用 Chrome、Edge、Firefox 走查关键页面；检查登录失效、跨账号访问、危险输入和上传限制。
 5. 把实际结果、日期和证据路径填回用例表。缺陷登记到[Bug 清单](bug_list.xlsx)，修复后使用原输入重测，记录修复版本和新证据。
 
-已完成的具体步骤和结果见[首轮执行记录](2026-12-04-execution.md)、[合入后回归](../acceptance_test/2026-12-09-post-merge.md)及[缺陷修复复验](../acceptance_test/2026-12-10-defect-regression.md)。这些记录对应不同版本，引用数据时应写明版本。
+已完成的具体步骤和结果见[首轮执行记录](2026-12-04-execution.md)、[合入后回归](../acceptance_test/2026-12-09-post-merge.md)、[缺陷修复复验](../acceptance_test/2026-12-10-defect-regression.md)及[2026-12-25 当前工作区隔离库复验](../acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)。这些记录对应不同版本，引用数据时应写明版本。
 
 ## 使用的工具
 
