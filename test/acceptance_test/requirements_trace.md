@@ -14,9 +14,9 @@
 | 单条预测及模型选择 | [预测功能说明](../../docs/function_point/predict.md)、[预测 API](../../docs/api/predict.md) | CBS-ST-08、CBS-ST-09、CBS-AT-04 | 当前模型、隔离 DB 和输入样本须冻结后执行 |
 | 趋势查询 | [趋势功能说明](../../docs/function_point/trends.md)、[趋势 API](../../docs/api/trends.md) | CBS-ST-11、CBS-AT-07 | DB 权限受阻，未执行 |
 | 模型列表、指标及受保护图表 | [模型表现看板](../../docs/function_point/model_performance.md)、[模型 API](../../docs/api/models.md)、[图表 API](../../docs/api/figures.md) | CBS-ST-12、CBS-AT-08 | 当前基线浏览器与数据库验收未完成 |
-| 性能门槛 | 本轮补充验收标准（用户已同意）：10 并发、核心请求 p95 ≤ 500 ms、错误率 ≤ 1% | CBS-ST-13、CBS-AT-10 | 当前基线未测；执行环境和核心请求集合待冻结 |
-| 模型准确率门槛 | 本轮补充验收标准（用户已同意）：固定检验集准确率 ≥ 80% | CBS-AT-09 | 当前基线未测；模型、检验集、标签来源待冻结 |
-| 文档及版本一致性 | [部署/运行说明](../../docs/common/local-runbook.md)、[测试考核说明](../docs/软件缺陷预测系统测试考核说明.md) | CBS-AT-01、CBS-AT-12 | 本轮文档已整理；负责人核对版本、范围和签署待完成 |
+| 性能门槛 | 本轮补充验收标准（用户已同意）：10 并发、核心请求 p95 ≤ 500 ms、错误率 ≤ 1% | CBS-ST-13、CBS-AT-10 | 已实测达标：10 并发 534 请求、0 失败、核心接口 p95 23–36 ms、聚合 66 ms（见[2026-12-25 复验记录](execution_records/2026-12-25-current-baseline/复验记录.md)）；负载场景是否作为正式门槛证据待负责人确认 |
+| 模型准确率门槛 | 本轮补充验收标准（用户已同意）：固定检验集准确率 ≥ 80% | CBS-AT-09 | 当前基线未测；模型、检验集、标签来源待冻结（仓库缺 `data_init.sql`、`xgb_v1.pkl`） |
+| 文档及版本一致性 | [部署/运行说明](../../docs/common/local-runbook.md)、[测试考核说明](../docs/软件缺陷预测系统测试考核说明.md) | CBS-AT-01、CBS-AT-12 | 9 个关键文档/用例路径已通过文件级核对（`cbs_api_probe2.json`）；负责人已落署名，运行说明对应目标 commit 仍待确认 |
 
 `current-baseline-cases.md` 为当前补充用例的完整步骤、预期结果、优先级、来源和状态。它们标记为 `[AI生成]`，核心断言已按该文件人工复核栏完成审核；执行状态和证据仍逐条补充，未执行用例不得作为通过证据。
 
