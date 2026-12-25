@@ -28,6 +28,8 @@
       { "id": "expert-xgb-8f3a1c2d", "type": "model", "name": "expert-xgb-8f3a1c2d", "badge": "expert", "source_job_id": "job_...", "created_at": "2026-11-27T10:00:00+08:00", "status": "available" }
     ],
     "total": 2,
+    "dataset_total": 1,
+    "model_total": 1,
     "page": 1,
     "page_size": 20
   }
@@ -36,6 +38,7 @@
 
 - `badge`：数据集为 `source_type`，模型为模型线 `expert` / `semantic`。
 - `total` 只统计数据集与模型，不统计未保存的产物。
+- `dataset_total` / `model_total` 是当前筛选条件下两类资产的全量条数，不受分页影响；页面统计卡片按这两个值展示。
 - 列表按 `created_at` 倒序，同时间按 `id` 升序。
 
 ## 2 GET /api/storage/files/{id}/download

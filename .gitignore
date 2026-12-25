@@ -95,3 +95,9 @@ data_model/condaenv.*.requirements.txt
 .windsurf/
 AGENTS.md
 CLAUDE.md
+
+# ===== 本地答辩 PPT（不入库）=====
+*.pptx
+
+# ===== 本地外部研究数据集（不入库）=====
+jit/

@@ -1,12 +1,18 @@
 # 设计：模型覆盖补齐
 
-## 上下文
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+## Context
 
 - 首 change 已交付 3 个经典模型（`lr_v1` / `rf_v1` / `xgb_v1`）与两类指标，链路可复现（固定种子 42、时间序切分、`.pkl` 导出）。
 - 课程要求「至少 2 类（经典机器学习、深度学习）不少于 8 种」，现状 1 类 3 种。
 - 评估侧已发现「排序口径」问题（`risk_score` 降序 vs 风险密度降序），需要校准与阈值证据支撑契约提案（Issue #37 / #38）。
 
-## 决策
+## Goals / Non-Goals
+
+原始范围见 [proposal.md — What Changes](proposal.md#what-changes)；设计边界见下方 Decisions。
+
+## Decisions
 
 ### 决策一：两个类别的划分口径
 
@@ -51,7 +57,7 @@
 
 **可核对性**：既有 3 个模型在本 change 下重跑，指标必须与 `reports/model_metrics.md` 逐项一致 —— 这是「口径没被动手脚」的自证。
 
-## Risks
+## Risks / Trade-offs
 
 | 风险 | 影响 | 处置 |
 |---|---|---|

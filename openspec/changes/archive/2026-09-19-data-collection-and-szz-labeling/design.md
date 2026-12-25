@@ -1,3 +1,7 @@
+# data-collection-and-szz-labeling — 设计决策
+
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Context
 
 `data_model/` 目前只有 `requirements.txt` 与 `README.md`，没有任何可执行代码；`docs/data-pipeline.md` 是骨架，第 2 节的固定版本登记表、第 4 节脚本路径、第 6 节统计表全是「待回填」。契约（`docs/contracts/data-fields.md`）已有草案并定义了本 change 要落的两张表的字段，但尚未走冻结流程。

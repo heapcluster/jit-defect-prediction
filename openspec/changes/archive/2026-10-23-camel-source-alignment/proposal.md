@@ -1,5 +1,7 @@
 # Camel 数据源切换补齐
 
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
 ## Why
 
 基于 `feat/model/expert-line-training` 的 `866b7dc`：代码和训练报告已切换为 Camel，但数据源登记、契约中的 repo_name、活规格和 SZZ 报告模板仍混有 ActiveMQ 口径。自检基准为 None，报告还把「尚未登记」误报成「子集」。这会使干净环境无法按文档复现，也可能掩盖判据漂移。
@@ -13,7 +15,12 @@
 
 ## Capabilities
 
+### New Capabilities
+
+无。
+
 ### Modified Capabilities
+
 - `commit-collection`: 明确 Camel 固定源和仓库字段值。
 - `szz-labeling`: Camel 判据、自检状态和失败退出与登记一致。
 

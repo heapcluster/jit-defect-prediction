@@ -2,6 +2,6 @@
 schema: spec-driven
 
 context: |
-  openspec/specs 和 openspec/changes 保存旧版规格、草案及归档，仅用于追溯。
+  openspec/specs 和 openspec/changes 保存旧版规格及归档（含原历史草案），仅用于追溯。
   当前需求、接口和验收条件从 docs/index.md 查阅，新需求直接更新 docs/ 的对应文档。
   本目录不发起新 change，不将旧增量应用到当前实现或现行文档。

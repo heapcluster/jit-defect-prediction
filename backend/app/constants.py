@@ -54,7 +54,7 @@ PREDICTION_VIEW_COLUMNS = [
     "risk_score",
     "predicted_label",
 ]
-PREDICTION_EXTRA_COLUMNS = ["risk_score", "predicted_label", "threshold"]
+PREDICTION_EXTRA_COLUMNS = ["risk_score", "predicted_label", "threshold", "model_name", "algorithm"]
 
 # ── 算法清单（docs/数据库/algorithm.md）──────────────────────────────────────
 ALGORITHMS: list[dict] = [
@@ -108,13 +108,15 @@ CLEAN_ELIGIBLE_SOURCES = ("git_repo", "upload", "clean")
 TRAIN_ELIGIBLE_SOURCES = ("git_repo", "upload", "clean")
 PREDICT_ELIGIBLE_SOURCES = ("git_repo", "upload", "clean", "split")
 
-CLEAN_OPS = ("dedup", "missing")
+CLEAN_OPS = ("dedup", "missing", "label", "outlier")
 CLEAN_DEFAULTS = {
     "dedup": {},
     "missing": {},
+    "label": {},
+    "outlier": {},
 }
 EVAL_METRICS = ("accuracy", "precision", "recall", "f1", "auc", "ap", "mcc")
-FIGURE_TYPES = ("roc", "pr", "confusion", "bar")
+FIGURE_TYPES = ("roc", "pr", "confusion", "bar", "threshold", "distribution", "calibration")
 TECHNIQUES = ("shap", "lime", "permutation")
 
 PAGES = ("collect", "clean", "train", "predict", "evaluate", "storage")

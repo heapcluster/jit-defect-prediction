@@ -1,3 +1,5 @@
+# model-training — 规格增量（已归档，现行口径见[文档索引](../../../../../../docs/index.md)）
+
 ## MODIFIED Requirements
 
 ### Requirement: MUST 产出两类评估指标

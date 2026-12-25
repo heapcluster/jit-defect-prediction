@@ -1,6 +1,6 @@
 # sync-api Specification
 
-> 历史规格。 现行设计与验收入口见[文档索引](../../../docs/index.md)。
+> 历史规格。现行设计与验收见[文档索引](../../../docs/index.md)。
 
 ## Purpose
 

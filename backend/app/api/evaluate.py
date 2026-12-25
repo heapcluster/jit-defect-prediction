@@ -40,9 +40,14 @@ def precheck(
 def run(payload: EvaluateRunRequest, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     evaluate._validate_request(payload.metrics, payload.threshold)
     figures = evaluate.planned_figures(payload.metrics)
-    job = jobs.manager.create(db, user, "evaluate", payload.model_dump(), total=len(figures))
+    if bool(payload.source) == bool(payload.sources):
+        raise AppError(40001, "请提供一个数据源或一组数据源")
+    if len(payload.sources) > 5:
+        raise AppError(40001, "一次最多评估 5 个模型")
+    total = len(figures) * (len(payload.sources) or 1)
+    job = jobs.manager.create(db, user, "evaluate", payload.model_dump(), total=total)
     jobs.manager.start(job.job_id, evaluate.run_evaluate)
-    return ok({"job_id": job.job_id, "total_figures": len(figures)})
+    return ok({"job_id": job.job_id, "total_figures": total})
 
 
 def _ref(db: Session, user: User, job_id: str) -> dict:
@@ -124,6 +129,7 @@ def history_export(
     row = evaluate._owned_evaluation(db, user, evaluation_id)
     payload = row.metrics_json or {}
     ref = {
+        **payload,
         "metrics": payload.get("metrics") or {},
         "metric_names": payload.get("metric_names") or list((payload.get("metrics") or {}).keys()),
         "threshold": float(row.threshold),

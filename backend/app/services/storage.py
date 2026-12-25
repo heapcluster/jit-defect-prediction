@@ -78,6 +78,8 @@ def list_files(db: Session, user: User, args: dict) -> dict:
     page = max(int(args.get("page") or 1), 1)
     page_size = min(max(int(args.get("page_size") or 20), 1), 100)
     items = []
+    dataset_total = 0
+    model_total = 0
     if type_filter in (None, "", "dataset"):
         query = select(Dataset).where(Dataset.owner_user_id == user.user_id)
         if source_type:
@@ -95,6 +97,7 @@ def list_files(db: Session, user: User, args: dict) -> dict:
                 "line": row.line, "sample_count": row.sample_count, "pos_count": row.pos_count,
                 "neg_count": row.neg_count, "repo_url": row.repo_url, "branch": row.branch,
             })
+            dataset_total += 1
     if type_filter in (None, "", "model"):
         query = select(Model).where(Model.owner_user_id == user.user_id)
         if line:
@@ -115,10 +118,14 @@ def list_files(db: Session, user: User, args: dict) -> dict:
                 "size_bytes": artifact.size_bytes if artifact else None,
                 "framework": artifact.framework if artifact else None,
             })
+            model_total += 1
     items.sort(key=lambda item: item["created_at"] or "", reverse=True)
     total = len(items)
     start = (page - 1) * page_size
-    return {"items": items[start : start + page_size], "total": total, "page": page, "page_size": page_size}
+    return {
+        "items": items[start : start + page_size], "total": total, "page": page, "page_size": page_size,
+        "dataset_total": dataset_total, "model_total": model_total,
+    }
 
 
 def delete_model(db: Session, user: User, model_name: str) -> None:

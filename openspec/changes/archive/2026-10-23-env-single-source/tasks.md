@@ -1,9 +1,11 @@
 # env-single-source — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/environment/spec.md`
-> 负责人：model 蒋励 ｜ 创建：2026-10-21 ｜ 状态：已完成（8/8 任务勾选，2026-10-23 归档；§3 验收 ③ Linux/WSL、④ GPU 两条**未执行**，已在 §5 已知缺口登记，不计入完成范围）
-> 用户故事：无（工程化）
-> 统一格式见 `docs/common/openspec-task-template.md`；**本文件末的「测试与验证」为强制板块，缺失视为提案不完整。**
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[environment](specs/environment/spec.md)
+> 负责人：model 蒋励 ｜ 创建：2026-10-21
+> 关联需求：无（工程化）
+> 状态：原记录为「已完成（8/8 任务勾选，2026-10-23 归档；§3 验收 ③ Linux/WSL、④ GPU 两条**未执行**，已在 §5 已知缺口登记，不计入完成范围）」
 
 ## 1. 环境文件收敛
 
@@ -29,11 +31,13 @@
 >
 > 仍未覆盖：CUDA（本环境为 CPU 轮子，cu124 二次安装与 `True` 断言需在 4060 上执行）、Linux/WSL 跨平台重复创建。
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/common/test-strategy.md`。铁律：**勾了 tasks ≠ 功能合格**。
 
-### 1. 单元测试（本 change 无新增业务代码）
+### 1. 单元测试
+
+> 本 change 无新增业务代码
 
 | 项 | 内容 |
 |---|---|
@@ -44,7 +48,9 @@
 | 正向用例 | `data_model/environment.yml` 可被 YAML 解析且 `name=jit-defect-prediction` → 通过；`conda env create --dry-run` 求解成功 → 通过 |
 | 异常 / 边界用例 | 全仓库无指向已删 `requirements.txt` 的**安装步骤** → 期望 0 命中。实测命中可按 4 类归因：① `README.md` / `backend/README.md` / `data_model/ENVIRONMENT.md` / `docs/model/model-line-execution-plan.md` / `docs/repo/demo-script-sprint1.md` / `data_model/pipelines/e2e/README.md` 的“不再有 requirements.txt”说明；② `backend/scripts/evidence/*`（2026-10-16/17 历史证据）与 `docs/common/test-report-sprint1.md`（Sprint 1 历史报告）；③ 本 change 的 `proposal.md` / `design.md` / `spec.md` / `tasks.md` 自身。其中仅剩 3 处 `pip install -r backend/requirements.txt`，全部位于 2026-10-16/17 的历史证据文件（`backend/scripts/evidence/coverage-2026-10-16.md`、`coverage-2026-10-17.md`、`predict-real-models-2026-10-16.md`），属当次运行快照，按 `design.md` D3 保留原样、不再可执行；现行文档与安装步骤 0 命中 |
 
-### 2. 集成测试（大版本合并后）
+### 2. 集成测试
+
+> 大版本合并后
 
 | 项 | 内容 |
 |---|---|
@@ -54,7 +60,9 @@
 | 复现命令 | `conda env create -f data_model/environment.yml && conda activate jit-defect-prediction && python -m pytest data_model/tests backend/tests -q` |
 | 关键断言 | 环境创建成功；pytest 全绿（本次 197 passed，含 data_model 97 + backend 100） |
 
-### 3. 验收测试（交付时）
+### 3. 验收测试
+
+> 交付时
 
 | 项 | 内容 |
 |---|---|

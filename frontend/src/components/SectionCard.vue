@@ -2,9 +2,11 @@
   <section class="section-card" :class="{ disabled }">
     <header class="card-head">
       <div class="head-main">
-        <span v-if="index" class="step-no">{{ index }}</span>
         <div>
-          <h2>{{ title }}</h2>
+          <h2>
+            <span v-if="index" class="step-num">{{ index }}</span>
+            {{ title }}
+          </h2>
           <p v-if="description" class="desc">{{ description }}</p>
         </div>
       </div>
@@ -33,15 +35,9 @@ defineProps({
 <style scoped>
 .section-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
   overflow: hidden;
-  transition: box-shadow 0.2s ease, opacity 0.2s ease;
-}
-
-.section-card:hover {
-  box-shadow: var(--shadow);
 }
 
 .section-card.disabled {
@@ -53,42 +49,30 @@ defineProps({
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, #fbfdff, #ffffff);
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .head-main {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
   min-width: 0;
 }
 
-.step-no {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--primary-strong);
-  background: var(--primary-soft);
-  border: 1px solid rgba(15, 118, 110, 0.16);
-  padding: 4px 8px;
-  border-radius: 8px;
-  margin-top: 1px;
-  white-space: nowrap;
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
 }
 
-h2 {
-  font-size: 15.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+h2 .step-num {
+  margin-right: 6px;
 }
 
 .desc {
-  margin-top: 4px;
+  margin-top: 3px;
   color: var(--text-muted);
   font-size: 12.5px;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .head-aside {
@@ -100,13 +84,13 @@ h2 {
 }
 
 .card-body {
-  padding: 20px;
+  padding: 18px;
 }
 
 .card-foot {
-  padding: 14px 20px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-muted);
+  padding: 11px 18px;
+  border-top: 1px solid var(--rule);
+  background: #1b1b1b;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -117,10 +101,11 @@ h2 {
 @media (max-width: 768px) {
   .card-head {
     flex-direction: column;
+    gap: 10px;
   }
 
-  .card-body {
-    padding: 16px;
+  .head-aside {
+    justify-content: flex-start;
   }
 }
 </style>

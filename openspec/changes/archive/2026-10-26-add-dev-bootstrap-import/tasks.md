@@ -1,8 +1,13 @@
 # add-dev-bootstrap-import — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：无 `design.md`（边界说明已写进 delta） ｜ 规格：`specs/db-schema/spec.md`
-> 负责人：backend（本机打通运行环境时一并落地）｜ 创建：2026-10-26 ｜ 状态：已实现并归档
-> 用户故事：无（工程化：让 clone 完的人十分钟内看到真实数据的三页）
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：无独立设计文档 ｜ 规格：[db-schema](specs/db-schema/spec.md)
+> 负责人：backend（本机打通运行环境时一并落地） ｜ 创建：2026-10-26
+> 关联需求：无（工程化：让 clone 完的人十分钟内看到真实数据的三页）
+> 状态：原记录为「已实现并归档」
+
+> 设计说明（边界说明已写进 delta）
 
 ## 1. 规格 delta
 
@@ -22,7 +27,7 @@
 - [x] 3.2 `docs/backend/mysql-setup.md`：新增坑 13（账号已存在但口令不同 → 1045）与初始化脚本用法
 - [x] 3.3 `docs/common/local-runbook.md`：一条命令灌演示数据
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 ### 1. 单元测试
 

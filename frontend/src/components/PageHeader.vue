@@ -1,11 +1,10 @@
 <template>
-  <header class="page-header">
+  <header class="page-head">
     <div class="grow">
-      <div v-if="eyebrow" class="eyebrow">{{ eyebrow }}</div>
       <h1>{{ title }}</h1>
-      <p v-if="subtitle" class="subtitle">{{ subtitle }}</p>
+      <p v-if="subtitle" class="page-sub">{{ subtitle }}</p>
     </div>
-    <div class="actions">
+    <div class="page-actions">
       <slot name="actions" />
     </div>
   </header>
@@ -14,62 +13,47 @@
 <script setup>
 defineProps({
   title: { type: String, required: true },
-  subtitle: { type: String, default: '' },
-  eyebrow: { type: String, default: '' }
+  subtitle: { type: String, default: '' }
 })
 </script>
 
 <style scoped>
-.page-header {
+.page-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 18px;
-  padding-bottom: 20px;
-  margin-bottom: 22px;
-  border-bottom: 1px solid var(--border);
-}
-
-.eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--primary);
-  margin-bottom: 8px;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 h1 {
-  font-size: 26px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 750;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text);
 }
 
-.subtitle {
-  margin-top: 7px;
+.page-sub {
+  margin-top: 4px;
   color: var(--text-muted);
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
-.actions {
+.page-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {
-  .page-header {
+  .page-head {
     align-items: flex-start;
-    flex-direction: column;
   }
 
-  h1 {
-    font-size: 22px;
-  }
-
-  .actions {
+  .page-actions {
     width: 100%;
   }
 }

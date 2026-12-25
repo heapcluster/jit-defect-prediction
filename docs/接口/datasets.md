@@ -107,3 +107,54 @@
 - 删除后派生数据集的 `parent_dataset_id` 置空，模型的数据集引用置空；不删除其他资产。
 - 不删除共享仓库缓存、全局共享表 `commit` / `commit_feature`、已保存模型与评估历史。
 - 成功返回 `{ "code": 0, "message": "ok", "data": null }`。
+
+## 5 GET /api/datasets/{dataset_id}/predictions/{commit_hash}
+
+按**已保存的预测数据集**读取单条提交的预测详情，供数据存储预测详情子页使用；不依赖原预测任务是否存在或其产物文件是否清理。
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "commit_hash": "003d06f9cd12c9fa472b2e3de9942a7c365b581a",
+    "commit_message": "fix parser",
+    "author_name": "dev",
+    "author_date": "2026-11-27T10:00:00+08:00",
+    "line": "expert",
+    "model": "expert-lr-9a0199cf",
+    "threshold": 0.5,
+    "risk_score": 0.10526,
+    "predicted_label": 0,
+    "actual_label": 0,
+    "repo_available": true
+  }
+}
+```
+
+- 仅 `source_type=prediction` 的数据集可用，其余来源返回 `40001`。
+- 字段口径与 `GET /api/predict/results/{job_id}/commits/{commit_hash}` 一致：`model` 取 `model_label` 或 `model_name`，`actual_label` 无标签时为 `null`，`repo_available` 表示数据集继承的仓库缓存是否可用。
+- 提交说明、作者与提交时间通过 `commit_id` 关联 `commit` 表取得。
+
+错误：
+
+| code | 场景 |
+|---|---|
+| 40001 | 数据集不是预测结果数据集 |
+| 40401 | 数据集或该提交不存在 |
+
+## 6 POST /api/datasets/{dataset_id}/predictions/{commit_hash}/explain
+
+按已保存的预测数据集计算单条提交的特征贡献，查询参数 `technique` 取 `shap` / `lime` / `permutation`，默认 `shap`。
+
+- 数据来源为 `prediction.feature_json`；该列为空（历史数据集）时返回 `40901`，`data.reason=features_missing`，提示重新预测并保存。
+- 模型取该行 `model_name`，需模型已保存；导入模型未保存时返回 `40901`，`data.reason=model_unavailable`。
+- 语义线不支持 SHAP，返回 `40001`；语义线只返回贡献最大的 10 个向量维度。
+- 响应结构与 `POST /api/predict/explain` 一致：`technique`、`items`（`feature` / `contribution` / `direction`）、`note`。
+
+## 7 GET /api/datasets/{dataset_id}/predictions/{commit_hash}/localize
+
+按已保存的预测数据集做缺陷定位与修复建议。
+
+- 数据集未继承仓库来源时返回 `40901`，`data.reason=no_repo`；本地仓库缓存不可用或缺少该提交时返回 `40901`，`data.reason=commit_missing`。
+- 响应结构与 `POST /api/predict/localize` 一致：`files` 数组，每项含 `path`、`suspicious_score`、`lines`。

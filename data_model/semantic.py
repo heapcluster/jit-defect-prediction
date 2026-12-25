@@ -67,3 +67,10 @@ def load_cached_embedding(commit_hash: str) -> np.ndarray | None:
     if commit_hash in data:
         return data[commit_hash]
     return None
+
+
+def check_available(model_name: str) -> None:
+    """预检用的轻量可用性检查：只确认分词器能加载，不加载模型权重。"""
+    from transformers import AutoTokenizer
+
+    AutoTokenizer.from_pretrained(model_name)

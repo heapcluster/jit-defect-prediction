@@ -4,10 +4,10 @@
 
 使用工具与原始会话日期按 Codex/ChatGPT 记录核对；系统侧 67 条单独记录均保留“修改后采纳”的人工审核结论。本轮归档不改写用例来源标签，也不以提示词条数推算 AI 用例采纳率。由于原始候选集不完整，历史用例采纳率仍无法核算。
 
-| 主题索引 | 内容 | 条数 |
-| --- | --- | ---: |
-| [system_cases_01.md](system_cases_01.md) | 测试范围与用例准备 | 14 |
-| [system_execution_01.md](system_execution_01.md) | 测试执行与回归 | 25 |
-| [system_evaluation_01.md](system_evaluation_01.md) | 评估与结果核对 | 6 |
-| [system_documents_02.md](system_documents_02.md) | 文档整理与交付 | 20 |
-| [system_closeout_03.md](system_closeout_03.md) | 材料收尾与提示词整理 | 2 |
+| 主题索引                                                      | 内容                 | 条数 |
+| ------------------------------------------------------------- | -------------------- | ---: |
+| [system_cases_01.md](cases/system_cases_01.md)                | 测试范围与用例准备   | 14   |
+| [system_execution_01.md](execution/system_execution_01.md)    | 测试执行与回归       | 25   |
+| [system_evaluation_01.md](evaluation/system_evaluation_01.md) | 评估与结果核对       | 6    |
+| [system_documents_02.md](documents/system_documents_02.md)    | 文档整理与交付       | 20   |
+| [system_closeout_03.md](closeout/system_closeout_03.md)       | 材料收尾与提示词整理 | 2    |

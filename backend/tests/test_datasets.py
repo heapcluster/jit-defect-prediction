@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+from app.constants import EXPERT_COLUMNS
+from app.db import SessionLocal
+from app.models import Job
+from app.services import artifacts
+from app.utils import dumps, loads
 from tests.helpers import expert_rows, make_job
 
 
@@ -79,3 +84,27 @@ def test_dataset_delete(user_client):
     dataset_id = user_client.post("/api/datasets", json={"job_id": job_id, "name": "to-delete"}).json()["data"]["dataset_id"]
     assert user_client.delete(f"/api/datasets/{dataset_id}").json()["data"] is None
     assert user_client.get(f"/api/datasets/{dataset_id}").status_code == 404
+
+
+def test_save_dataset_reads_patch_ids_from_artifact(user_client):
+    uid = _uid(user_client)
+    rows = expert_rows(20)
+    job_id = make_job(uid, "collect", rows)
+    out_dir = artifacts.output_dir(uid, job_id)
+    patch_ids = {row["commit_hash"]: "f" * 40 for row in rows[:3]}
+    artifacts.write_json(out_dir / "manifest.json", {"columns": EXPERT_COLUMNS, "row_count": len(rows)})
+    artifacts.write_json(out_dir / "patch_ids.json", patch_ids)
+    with SessionLocal() as session:
+        job = session.get(Job, job_id)
+        ref = loads(job.output_ref_json)
+        ref.pop("manifest", None)
+        ref["manifest_path"] = artifacts.rel(out_dir / "manifest.json")
+        ref["patch_ids_path"] = artifacts.rel(out_dir / "patch_ids.json")
+        job.output_ref_json = dumps(ref)
+        session.commit()
+
+    response = user_client.post("/api/datasets", json={"job_id": job_id, "name": "ref-only"})
+    assert response.status_code == 200, response.text
+    detail = user_client.get(f"/api/datasets/{response.json()['data']['dataset_id']}").json()["data"]
+    assert detail["sample_count"] == 20
+    assert detail["members"]["patch_ids"] == patch_ids

@@ -20,18 +20,20 @@
 
 .code {
   font-family: var(--mono);
-  font-size: 64px;
-  font-weight: 800;
-  color: var(--primary);
-  letter-spacing: -0.05em;
+  font-size: 48px;
+  font-weight: 500;
+  color: var(--text-soft);
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 p {
   color: var(--text-muted);
+  font-size: 13px;
   margin-bottom: 8px;
 }
 </style>

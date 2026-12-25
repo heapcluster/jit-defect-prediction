@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="模型训练" subtitle="选择数据与算法，切分训练 / 验证 / 测试并对比模型" eyebrow="Pipeline 03">
+    <PageHeader title="模型训练" subtitle="选择数据与算法，切分训练 / 验证 / 测试并对比模型">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -25,30 +25,54 @@
 
     <SectionCard index="02" title="选择算法" description="只列当前模型线的算法，默认全部不勾选" :disabled="!state.sourceInfo">
       <AlgorithmEditor
+        v-if="algorithms.length"
         v-model="state.algorithms"
         :algorithms="algorithms"
         :disabled="running"
       />
+      <p v-else class="hint">选择数据源后，这里会按模型线列出可训练算法。</p>
+      <div v-if="state.algorithms.some(a => a.rules)" class="tune-settings">
+        <strong>网格搜索</strong>
+        <span>寻优指标</span>
+        <el-select v-model="state.metric" :disabled="running" style="width: 135px" aria-label="寻优指标">
+          <el-option v-for="key in METRICS" :key="key" :label="METRIC_LABEL[key]" :value="key" />
+        </el-select>
+        <span class="muted">每种算法保留验证集得分最高的模型。所有组合使用相同切分，测试集仅用于后续评估。</span>
+      </div>
+      <p v-if="selectedCount" class="estimate">
+        已选 {{ selectedCount }} 个算法 · {{ invalidPlan ? '请检查参数' : '共训练 ' + totalTrials + ' 次' }}
+      </p>
+      <p v-if="totalTrials > 256" class="form-error">单次任务最多训练 256 次，请缩小范围。</p>
+      <p v-else-if="totalTrials > 20" class="warn-box">组合较多，训练可能耗时较长。可减少候选值或增大步长。</p>
       <div v-if="algoError" class="form-error">{{ algoError }}</div>
     </SectionCard>
 
     <SectionCard index="03" title="切分数据" description="时间序按提交时间升序，比例固定随机种子 42" :disabled="!state.sourceInfo">
       <div class="split">
-        <el-radio-group v-model="state.split.mode" :disabled="running">
-          <el-radio-button value="time">时间序</el-radio-button>
-          <el-radio-button value="random">随机比例</el-radio-button>
-        </el-radio-group>
+        <div class="seg">
+          <button
+            v-for="item in SPLIT_MODES"
+            :key="item.value"
+            type="button"
+            class="seg-item"
+            :class="{ active: state.split.mode === item.value }"
+            :disabled="running"
+            @click="state.split.mode = item.value"
+          >
+            {{ item.label }}
+          </button>
+        </div>
         <div class="ratio-row">
-          <label>训练 <el-input-number v-model="state.split.ratios.train" :min="1" :max="98" :controls="false" :disabled="running" /> %</label>
-          <label>验证 <el-input-number v-model="state.split.ratios.valid" :min="1" :max="98" :controls="false" :disabled="running" /> %</label>
-          <label>测试 <el-input-number v-model="state.split.ratios.test" :min="1" :max="98" :controls="false" :disabled="running" /> %</label>
-          <span class="pill" :class="ratioTotal === 100 ? 'success' : 'danger'">合计 {{ ratioTotal }}%</span>
+          <label class="ratio">训练 <el-input-number v-model="state.split.ratios.train" :min="1" :max="98" :controls="false" :disabled="running" /><span class="pct">%</span></label>
+          <label class="ratio">验证 <el-input-number v-model="state.split.ratios.valid" :min="1" :max="98" :controls="false" :disabled="running" /><span class="pct">%</span></label>
+          <label class="ratio">测试 <el-input-number v-model="state.split.ratios.test" :min="1" :max="98" :controls="false" :disabled="running" /><span class="pct">%</span></label>
+          <span class="ratio-total" :class="ratioTotal === 100 ? 'ok' : 'bad'">合计 {{ ratioTotal }}%</span>
         </div>
         <div class="preview">
           <span>预览</span>
           <template v-if="preview">
-            <strong v-for="name in SEGMENT_NAMES" :key="name">
-              {{ SEGMENT_LABEL[name] }} {{ preview.segments[name].rows }} 行 · 正 {{ preview.segments[name].pos }} · 负 {{ preview.segments[name].neg }}
+            <strong v-for="name in SEGMENT_NAMES" :key="name" class="segment-text">
+              {{ SEGMENT_LABEL[name] }} {{ preview.segments[name].rows }} 行，正 {{ preview.segments[name].pos }}，负 {{ preview.segments[name].neg }}
             </strong>
           </template>
           <span v-else-if="previewLoading" class="soft">计算中…</span>
@@ -63,7 +87,7 @@
     <SectionCard index="04" title="执行训练" description="运行中锁定上游；单个算法失败不阻断其余算法">
       <div v-if="job">
         <JobPanel
-          :job="job"
+          :job="displayJob"
           :elapsed="elapsed"
           :progress="progress"
           :is-running="isRunning"
@@ -71,28 +95,33 @@
           :is-failed="isFailed"
           @cancel="cancelJob"
         />
-        <el-table v-if="algorithmStatus.length" :data="algorithmStatus" size="small" border class="job-table">
+        <el-table v-if="algorithmStatus.length" :data="algorithmStatus" size="small" class="job-table">
           <el-table-column prop="algo" label="算法" width="120" />
           <el-table-column prop="state" label="状态" width="120">
             <template #default="{ row }">
-              <span class="pill" :class="row.done ? 'success' : row.running ? 'warning' : ''">
-                {{ row.done ? '完成' : row.running ? '运行中' : '等待' }}
+              <span class="pill" :class="row.failed ? 'danger' : row.done ? 'success' : row.running ? 'warning' : ''">
+                {{ row.failed ? '失败' : row.done ? '完成' : row.running ? '运行中' : '等待' }}
               </span>
             </template>
           </el-table-column>
+          <el-table-column prop="count" label="训练次数" width="105" />
           <el-table-column prop="stage" label="阶段" />
         </el-table>
       </div>
       <div v-else class="muted">开始训练后，这里显示进度、当前模型与耗时。</div>
       <template #footer>
-        <span class="muted">{{ selectedCount }} 个算法已选择 ｜ 当前 {{ lineLabel }}</span>
+        <span class="muted">已选 {{ selectedCount }} 个算法，预计训练 {{ totalTrials }} 次，当前模型线 {{ lineLabel }}</span>
         <el-button type="primary" :disabled="!canRun" :loading="starting" @click="startTrain">开始训练</el-button>
       </template>
     </SectionCard>
 
-    <SectionCard v-if="result" index="05" title="训练结果" description="指标为训练 / 验证两段；缺类指标显示 —">
+    <SectionCard v-if="result" index="05" title="训练结果总览" description="横向比较各模型的最终表现，每种算法只展示一组入选参数的结果。">
       <template #aside>
-        <span class="pill">{{ result.split_counts?.train ?? 0 }} / {{ result.split_counts?.valid ?? 0 }} / {{ result.split_counts?.test ?? 0 }}</span>
+        <span class="kv-row">
+          <span class="kv"><em>训练</em><b>{{ result.split_counts?.train ?? 0 }}</b></span>
+          <span class="kv"><em>验证</em><b>{{ result.split_counts?.valid ?? 0 }}</b></span>
+          <span class="kv"><em>测试</em><b>{{ result.split_counts?.test ?? 0 }}</b></span>
+        </span>
       </template>
 
       <div v-if="result.warnings?.length" class="warn-box">
@@ -101,7 +130,7 @@
 
       <div class="result-grid">
         <div class="table-wrap">
-          <el-table :data="successModels" border size="small">
+          <el-table :data="successModels" size="small">
             <el-table-column prop="model_name" label="模型" min-width="170" show-overflow-tooltip>
               <template #default="{ row }"><span class="mono">{{ row.model_name }}</span></template>
             </el-table-column>
@@ -118,8 +147,7 @@
             <div v-for="item in result.failed" :key="item.algo" class="failed-item">
               <span class="pill danger">{{ item.algo }}</span>
               <span class="muted">{{ item.reason }}</span>
-            </div>
-          </div>
+            </div>          </div>
         </div>
 
         <div class="chart-panel">
@@ -127,15 +155,46 @@
             <el-select v-if="chartType === 'bar'" v-model="chartMetric" size="small" style="width: 140px">
               <el-option v-for="metric in metrics" :key="metric" :label="METRIC_LABEL[metric]" :value="metric" />
             </el-select>
-            <el-radio-group v-model="chartType" size="small">
-              <el-radio-button value="bar">柱状图</el-radio-button>
-              <el-radio-button value="radar">雷达图</el-radio-button>
-            </el-radio-group>
+            <div class="seg">
+              <button
+                v-for="item in CHART_TYPES"
+                :key="item.value"
+                type="button"
+                class="seg-item"
+                :class="{ active: chartType === item.value }"
+                @click="chartType = item.value"
+              >
+                {{ item.label }}
+              </button>
+            </div>
           </div>
           <EChart :option="chartType === 'bar' ? barOption : radarOption" height="300px" />
         </div>
       </div>
 
+    </SectionCard>
+
+    <SectionCard
+      v-if="result?.tuning?.length"
+      index="06"
+      title="单模型寻优详情"
+      description="切换算法，查看同一模型在不同参数组合下的验证得分。"
+    >
+      <div class="row wrap tuning-tabs">
+        <el-button
+          v-for="report in result.tuning"
+          :key="report.algo"
+          :type="activeReport.algo === report.algo ? 'primary' : 'default'"
+          :aria-pressed="activeReport.algo === report.algo"
+          @click="selectedReport = report.algo"
+        >
+          {{ report.algo.toUpperCase() }} · {{ report.trials.length }} 组
+        </el-button>
+      </div>
+      <TuningChart :key="activeReport.algo" :report="activeReport" />
+    </SectionCard>
+
+    <SectionCard v-if="result" :index="result.tuning?.length ? '07' : '06'" title="保存模型与测试集">
       <div class="model-cards">
         <article v-for="item in successModels" :key="item.model_name" class="model-card">
           <div class="row-between">
@@ -148,11 +207,11 @@
               保存
             </el-checkbox>
           </div>
-          <div class="model-meta">
-            <span class="pill primary">{{ LINE[result.line] || result.line }}</span>
-            <span class="pill">{{ item.algo }}</span>
-            <span class="pill">验证 F1 {{ formatPercent(item.metrics?.valid?.f1) }}</span>
-            <span class="pill">{{ item.format }}</span>
+          <div class="kv-row model-meta">
+            <span class="kv"><em>模型线</em><b>{{ LINE[result.line] || result.line }}</b></span>
+            <span class="kv"><em>算法</em><b>{{ item.algo }}</b></span>
+            <span class="kv"><em>验证 {{ METRIC_LABEL[modelMetric(item)] }}</em><b>{{ formatPercent(item.metrics?.valid?.[modelMetric(item)]) }}</b></span>
+            <span class="kv"><em>格式</em><b>{{ item.format }}</b></span>
           </div>
           <div class="row-between">
             <span class="soft">训练 / 验证已生成</span>
@@ -166,7 +225,11 @@
         <div class="row-between wrap">
           <div>
             <strong>测试集</strong>
-            <div class="muted">样本 {{ result.test_set.rows }} ｜ 正 {{ result.test_set.pos }} ｜ 负 {{ result.test_set.neg }}</div>
+            <div class="kv-row">
+              <span class="kv"><em>样本</em><b>{{ result.test_set.rows }}</b></span>
+              <span class="kv"><em>正</em><b class="danger">{{ result.test_set.pos }}</b></span>
+              <span class="kv"><em>负</em><b>{{ result.test_set.neg }}</b></span>
+            </div>
           </div>
           <div class="row wrap">
             <el-input v-model="state.testName" placeholder="测试集名称" style="width: 220px" :disabled="state.testSaved" />
@@ -194,19 +257,31 @@ import SectionCard from '../components/SectionCard.vue'
 import JobPanel from '../components/JobPanel.vue'
 import DataSourcePicker from '../components/DataSourcePicker.vue'
 import AlgorithmEditor from '../components/AlgorithmEditor.vue'
+import TuningChart from '../components/TuningChart.vue'
+import { trainingStage } from '../utils/paramLabels'
+import { plan } from '../utils/tuning'
 import EChart from '../components/EChart.vue'
 import { listDatasets } from '../api/datasets'
 import { listAlgorithms } from '../api/storage'
 import * as trainApi from '../api/train'
 import { getJob } from '../api/jobs'
-import { humanError, LINE, METRIC_LABEL, formatPercent } from '../utils/format'
+import { humanError, LINE, METRIC_LABEL, formatPercent, jobName } from '../utils/format'
 import { saveBlob } from '../utils/download'
+import { CHART } from '../utils/chart'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
 const METRICS = ['accuracy', 'precision', 'recall', 'f1', 'auc', 'mcc']
 const SEGMENT_NAMES = ['train', 'valid', 'test']
 const SEGMENT_LABEL = { train: '训练', valid: '验证', test: '测试' }
+const SPLIT_MODES = [
+  { value: 'time', label: '时间序' },
+  { value: 'random', label: '随机比例' }
+]
+const CHART_TYPES = [
+  { value: 'bar', label: '柱状图' },
+  { value: 'radar', label: '雷达图' }
+]
 
 function defaults() {
   return {
@@ -214,6 +289,7 @@ function defaults() {
     source: null,
     sourceInfo: null,
     algorithms: [],
+    metric: 'f1',
     split: { mode: 'time', ratios: { train: 70, valid: 15, test: 15 } },
     job_id: null,
     result_ref: null,
@@ -252,14 +328,24 @@ const metrics = computed(() => {
 
 const running = computed(() => isRunning.value)
 const lineLabel = computed(() => LINE[state.sourceInfo?.line] || '—')
+const selectedReport = ref('')
+const activeReport = computed(() => result.value?.tuning?.find(r => r.algo === selectedReport.value) || result.value?.tuning?.[0])
+const displayJob = computed(() => job.value && { ...job.value, current_stage: trainingStage(job.value.current_stage) })
 const selectedCount = computed(() => state.algorithms.length)
 const ratioTotal = computed(() => {
   const ratios = state.split.ratios
   return Number(ratios.train || 0) + Number(ratios.valid || 0) + Number(ratios.test || 0)
 })
+const plans = computed(() => state.algorithms.map(plan))
+const totalTrials = computed(() => plans.value.reduce((n, p) => n + p.count, 0))
+const invalidPlan = computed(() => plans.value.some(p => p.error))
 const canRun = computed(() =>
+  !invalidPlan.value && totalTrials.value <= 256 &&
   state.source && state.sourceInfo && state.algorithms.length > 0 && ratioTotal.value === 100 && !running.value && !starting.value
 )
+function modelMetric(item) {
+  return result.value?.tuning?.find(report => report.algo === item.algo)?.metric || 'f1'
+}
 const successModels = computed(() => (result.value?.models || []).filter((item) => item.status === 'success'))
 const hasSelection = computed(() =>
   (state.saveTest && state.testName.trim() && !state.testSaved) ||
@@ -268,12 +354,22 @@ const hasSelection = computed(() =>
 const algorithmStatus = computed(() => {
   if (!job.value) return []
   const done = job.value.done || 0
-  return state.algorithms.map((item, index) => ({
-    algo: item.algo,
-    done: done > index,
-    running: isRunning.value && done === index,
-    stage: job.value.current_stage || ''
-  }))
+  let offset = 0
+  const submitted = job.value.params?.algorithms || plans.value.map(p => p.payload).filter(Boolean)
+  return submitted.map(item => {
+    const total = Object.values(item.grid || {}).reduce((n, v) => n * v.length, 1)
+    const completed = Math.max(0, Math.min(total, done - offset))
+    const active = isRunning.value && done >= offset && completed < total
+    offset += total
+    const report = result.value?.tuning?.find(r => r.algo === item.algo)
+    const best = report?.trials.find(t => t.index === report.best)
+    const final = best ? '最佳 ' + METRIC_LABEL[report.metric] + ' ' + best.metrics.valid[report.metric].toFixed(4) : ''
+    return {
+      algo: item.algo, count: completed + ' / ' + total, done: completed === total,
+      failed: result.value?.failed?.some(x => x.algo === item.algo),
+      running: active, stage: active ? displayJob.value.current_stage : final
+    }
+  })
 })
 
 const barOption = computed(() => {
@@ -282,21 +378,21 @@ const barOption = computed(() => {
     grid: { left: 40, right: 18, top: 40, bottom: 30 },
     tooltip: { trigger: 'axis' },
     legend: { data: ['训练', '验证'], top: 6 },
-    xAxis: { type: 'category', data: names, axisLine: { lineStyle: { color: '#cbd5e1' } } },
-    yAxis: { type: 'value', min: 0, max: 1, splitLine: { lineStyle: { color: '#eef2f8' } } },
+    xAxis: { type: 'category', data: names, axisLine: { lineStyle: { color: CHART.ruleStrong } }, axisLabel: { color: CHART.muted, fontSize: 12 } },
+    yAxis: { type: 'value', min: 0, max: 1, splitLine: { lineStyle: { color: CHART.rule } }, axisLabel: { color: CHART.muted, fontSize: 12 } },
     series: [
       {
         name: '训练',
         type: 'bar',
         data: successModels.value.map((item) => item.metrics?.train?.[chartMetric.value] ?? null),
-        itemStyle: { color: '#93c5fd', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: CHART.accent, borderRadius: [3, 3, 0, 0] },
         barMaxWidth: 26
       },
       {
         name: '验证',
         type: 'bar',
         data: successModels.value.map((item) => item.metrics?.valid?.[chartMetric.value] ?? null),
-        itemStyle: { color: '#0f766e', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: CHART.green, borderRadius: [3, 3, 0, 0] },
         barMaxWidth: 26
       }
     ]
@@ -307,12 +403,14 @@ const radarOption = computed(() => {
   const indicators = ['precision', 'recall', 'f1', 'auc', 'mcc'].map((key) => ({ name: METRIC_LABEL[key], max: 1 }))
   return {
     tooltip: {},
-    legend: { bottom: 0, type: 'scroll' },
+    legend: { bottom: 0, type: 'scroll', textStyle: { color: CHART.muted } },
     radar: {
       indicator: indicators,
       radius: '62%',
-      splitLine: { lineStyle: { color: '#e2e8f0' } },
-      axisName: { color: '#64748b', fontSize: 11 }
+      splitLine: { lineStyle: { color: CHART.rule } },
+      splitArea: { areaStyle: { color: ['rgba(255,255,255,0.02)', 'transparent'] } },
+      axisLine: { lineStyle: { color: CHART.rule } },
+      axisName: { color: CHART.muted, fontSize: 12 }
     },
     series: [{
       type: 'radar',
@@ -320,7 +418,7 @@ const radarOption = computed(() => {
         name: item.algo,
         value: ['precision', 'recall', 'f1', 'auc', 'mcc'].map((key) => item.metrics?.valid?.[key] ?? 0),
         areaStyle: { opacity: 0.08 },
-        lineStyle: { width: 2, color: ['#0f766e', '#2563eb', '#d97706', '#7c3aed'][index % 4] }
+        lineStyle: { width: 1.5, color: CHART.series[index % CHART.series.length] }
       }))
     }]
   }
@@ -394,7 +492,8 @@ async function onValidated(info) {
     return
   }
   state.step = 2
-  state.testName = `${info.label}-test`
+  state.testName = ''
+  state.algorithms = []
   await loadAlgorithms(info.line)
   await refreshPreview()
 }
@@ -404,7 +503,6 @@ async function loadAlgorithms(line) {
   try {
     const data = await listAlgorithms({ line })
     algorithms.value = data.items
-    state.algorithms = []
   } catch (error) {
     algoError.value = humanError(error)
     algorithms.value = []
@@ -439,10 +537,12 @@ async function startTrain() {
   try {
     const data = await trainApi.run({
       source: state.source,
-      algorithms: state.algorithms,
+      algorithms: plans.value.map(p => p.payload),
+      metric: state.metric,
       split: state.split
     })
     state.job_id = data.job_id
+    state.testName = jobName(state.sourceInfo?.label, data.job_id, 'test')
     track(data.job_id, data.total)
   } catch (error) {
     ElMessage.error(humanError(error))
@@ -579,6 +679,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.tune-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 18px; }
+.estimate { margin: 12px 0 0; color: var(--text); font-variant-numeric: tabular-nums; }
 .split {
   display: flex;
   flex-direction: column;
@@ -588,21 +690,44 @@ onMounted(async () => {
 .ratio-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
-.ratio-row label {
-  display: flex;
+.ratio {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-size: 12.5px;
+  font-weight: 400;
   color: var(--text-muted);
-  font-weight: 600;
 }
 
-.ratio-row :deep(.el-input-number) {
-  width: 80px;
+.ratio :deep(.el-input-number) {
+  width: 72px;
+}
+
+.ratio :deep(.el-input__inner) {
+  text-align: right;
+}
+
+.pct {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.ratio-total {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ratio-total.ok {
+  color: var(--success);
+}
+
+.ratio-total.bad {
+  color: var(--danger);
 }
 
 .preview {
@@ -610,15 +735,18 @@ onMounted(async () => {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 12.5px;
+  color: var(--text-muted);
 }
 
 .preview strong {
   color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .form-error {
@@ -633,10 +761,10 @@ onMounted(async () => {
 
 .warn-box {
   margin-bottom: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border-radius: 5px;
   background: var(--warning-soft);
-  border: 1px solid rgba(183, 121, 31, 0.18);
+  border: 1px solid rgba(215, 186, 125, 0.28);
   color: var(--warning);
   font-size: 12.5px;
 }
@@ -649,6 +777,8 @@ onMounted(async () => {
   margin-top: 12px;
 }
 
+.tuning-tabs { margin-bottom: 18px; }
+.tuning-tabs .el-button { margin-left: 0; }
 .result-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
@@ -675,9 +805,9 @@ onMounted(async () => {
 
 .chart-panel {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 6px;
   padding: 12px;
-  background: var(--surface-muted);
+  background: var(--surface-2);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -692,26 +822,24 @@ onMounted(async () => {
 
 .model-card {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px;
+  border-radius: 6px;
+  padding: 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: var(--surface);
+  gap: 9px;
+  background: var(--surface-2);
 }
 
 .model-meta {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 2px 16px;
 }
 
 .test-set {
   margin-top: 16px;
-  padding: 14px;
-  border-radius: var(--radius);
+  padding: 13px;
+  border-radius: 6px;
   border: 1px solid var(--border);
-  background: var(--surface-muted);
+  background: var(--surface-2);
 }
 
 @media (max-width: 900px) {

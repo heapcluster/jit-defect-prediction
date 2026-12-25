@@ -69,6 +69,11 @@ SEMANTIC_EMBEDDINGS = os.getenv("SEMANTIC_EMBEDDINGS", "").strip()
 SEMANTIC_TEXT_MODEL = os.getenv("SEMANTIC_TEXT_MODEL", "").strip() or "microsoft/codebert-base"
 SEMANTIC_MAX_LEN = int(os.getenv("SEMANTIC_MAX_LEN", "512") or 512)
 
+# 仅供缺陷修复建议使用，不复用仓库凭证或其他工具的密钥。
+LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
+LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini").strip()
+
 SESSION_COOKIE = "jit_session"
 SESSION_TTL_DAYS = 7
 MAX_DATA_UPLOAD_BYTES = 100 * 1024 * 1024

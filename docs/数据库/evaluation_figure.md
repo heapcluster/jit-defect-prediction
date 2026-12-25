@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | `figure_id` | CHAR(36) | 否 | — | 主键 |
 | `evaluation_id` | CHAR(36) | 否 | — | 所属评估 |
-| `figure_type` | VARCHAR(16) | 否 | — | `roc` / `pr` / `confusion` / `bar` |
+| `figure_type` | VARCHAR(16) | 否 | — | `roc` / `pr` / `confusion` / `bar` / `threshold` / `distribution` / `calibration` |
 | `file_path` | VARCHAR(512) | 否 | — | PNG 相对仓库根目录的路径（如 `temp/evaluations/...`） |
 | `sha256` | CHAR(64) | 否 | — | 文件校验 |
 | `width` | INT | 是 | NULL | 像素宽 |

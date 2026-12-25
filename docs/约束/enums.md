@@ -88,5 +88,5 @@
 | 枚举 | 取值 |
 |---|---|
 | 评估来源 `evaluation.source_kind` | `dataset` / `file` |
-| 评估图类型 `evaluation_figure.figure_type` | `roc` / `pr` / `confusion` / `bar` |
+| 评估图类型 `evaluation_figure.figure_type` | `roc` / `pr` / `confusion` / `bar` / `threshold` / `distribution` / `calibration` |
 | 评估指标 | `accuracy` / `precision` / `recall` / `f1` / `auc` / `ap` / `mcc` |

@@ -257,6 +257,7 @@ class Prediction(Base):
     threshold: Mapped[float] = mapped_column(Numeric(4, 3), default=0.5, nullable=False)
     actual_label: Mapped[int | None] = mapped_column(Integer)
     feature_version: Mapped[str | None] = mapped_column(String(32))
+    feature_json: Mapped[list | None] = mapped_column(JSON)
     predicted_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 

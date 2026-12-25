@@ -1,4 +1,4 @@
-"""数据清洗：去重与缺失值处理，逐步统计。"""
+"""数据清洗：去重、缺失值、标签规范化与异常值处理，逐步统计。"""
 
 from __future__ import annotations
 
@@ -17,7 +17,10 @@ from app.models import Dataset, User
 from app.services import artifacts, datasets, uploads
 from app.services.jobs import JobContext
 from app.services.validation import expected_columns, label_int, normalize_table, validate_table
-from app.utils import iso
+from app.utils import dumps, iso, sha256_hex
+
+
+IQR_FACTOR = 1.5
 
 
 def _allowed_clean_columns(line: str) -> list[str]:
@@ -71,13 +74,72 @@ def _missing(rows: list[dict], line: str) -> list[dict]:
     return [row for row in rows if all(str(row.get(col, "")).strip() != "" for col in columns)]
 
 
+def _label(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if label_int(row) in (0, 1)]
+
+
+def _to_float(value) -> float | None:
+    try:
+        return float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _quantile(sorted_values: list[float], q: float) -> float:
+    if not sorted_values:
+        return 0.0
+    pos = (len(sorted_values) - 1) * q
+    low = int(pos)
+    high = min(low + 1, len(sorted_values) - 1)
+    return sorted_values[low] + (sorted_values[high] - sorted_values[low]) * (pos - low)
+
+
+def _outlier(rows: list[dict], line: str) -> list[dict]:
+    """按 IQR 找出专家线数值特征里的极端值并整行丢弃；语义线向量列不处理。"""
+    if line != "expert":
+        return rows
+    bounds = {}
+    for column in EXPERT_FEATURES:
+        values = sorted(v for v in (_to_float(row.get(column)) for row in rows) if v is not None)
+        if not values:
+            continue
+        q1, q3 = _quantile(values, 0.25), _quantile(values, 0.75)
+        iqr = q3 - q1
+        if iqr <= 0:
+            continue
+        bounds[column] = (q1 - IQR_FACTOR * iqr, q3 + IQR_FACTOR * iqr)
+    return [
+        row for row in rows
+        if all(
+            (value := _to_float(row.get(column))) is None or low <= value <= high
+            for column, (low, high) in bounds.items()
+        )
+    ]
+
+
 def _apply(rows: list[dict], op: dict, line: str, patch_ids: dict[str, str]) -> list[dict]:
-    if op["op"] == "dedup":
+    name = op["op"]
+    if name == "dedup":
         return _dedup(rows, patch_ids)
-    return _missing(rows, line)
+    if name == "missing":
+        return _missing(rows, line)
+    if name == "label":
+        return _label(rows)
+    return _outlier(rows, line)
 
 
-def load_source(user: User, source: dict, db) -> dict:
+def _row_fingerprints(rows: list[dict], columns: list[str]) -> dict[str, str]:
+    """无 Git 指纹时按固定列序计算记录哈希，包含提交标识，避免合并不同变更。"""
+    fingerprints = {}
+    for row in rows:
+        key = row["commit_hash"]
+        digest = sha256_hex(dumps([row.get(col) for col in columns]).encode("utf-8"))
+        if fingerprints.setdefault(key, digest) != digest:
+            raise AppError(42201, "同一提交编号对应不同内容，请检查上传文件中的重复记录")
+    return fingerprints
+
+
+def load_source(user: User, source: dict, db, *, dedup: bool = False) -> dict:
     kind = source.get("kind")
     if kind == "dataset":
         dataset = datasets.owned(db, user, source.get("id", ""))
@@ -107,7 +169,7 @@ def load_source(user: User, source: dict, db) -> dict:
         if meta.get("role") != "data":
             raise AppError(40401, "导入文件不存在")
         columns, rows = artifacts.read_table(path)
-        line, columns, rows = normalize_table(columns, rows)
+        line, columns, rows = normalize_table(columns, rows, require_unique=not dedup)
         return {
             "columns": columns,
             "rows": rows,
@@ -125,14 +187,13 @@ def run_clean(ctx: JobContext) -> None:
     from app.db import SessionLocal
 
     params = ctx.params
+    operations = _normalize_operations(params.get("operations") or [])
+    dedup = any(item["op"] == "dedup" for item in operations)
     with SessionLocal() as session:
         user = session.get(User, ctx.user_id)
-        source = load_source(user, params.get("source") or {}, session)
-    operations = _normalize_operations(params.get("operations") or [])
-    if any(item["op"] == "dedup" for item in operations) and not source["patch_ids"]:
-        if source["parent_dataset_id"]:
-            raise AppError(40001, "该数据集未采集改动内容指纹，无法按改动内容去重；请重新收集，或取消勾选去重")
-        raise AppError(40001, "上传文件没有改动内容指纹，无法按改动内容去重；请改用已收集的数据集，或取消勾选去重")
+        source = load_source(user, params.get("source") or {}, session, dedup=dedup)
+    if not source["patch_ids"]:
+        source["patch_ids"] = _row_fingerprints(source["rows"], source["columns"])
     ctx.set_total(len(operations))
     ctx.update(force=True)
     rows = source["rows"]
@@ -173,9 +234,13 @@ def run_clean(ctx: JobContext) -> None:
     artifacts.write_json(out_dir / "steps.json", {"steps": steps})
     stats = _stats(rows)
     kept_hashes = {str(row.get("commit_hash", "")) for row in rows}
+    patch_ids = {h: pid for h, pid in source["patch_ids"].items() if h in kept_hashes}
+    patch_ids_path = out_dir / "patch_ids.json"
+    artifacts.write_json(patch_ids_path, patch_ids)
     ctx.set_output({
         "data_path": artifacts.rel(data_path),
         "manifest_path": artifacts.rel(out_dir / "manifest.json"),
+        "patch_ids_path": artifacts.rel(patch_ids_path),
         "columns": columns,
         "row_count": len(rows),
         "line": line,
@@ -185,7 +250,5 @@ def run_clean(ctx: JobContext) -> None:
         "file_sha256": source["file_sha256"],
         "ops_hash": artifacts.ops_hash(operations),
         "summary": {"total": len(rows), "pos": stats["pos"], "neg": stats["neg"]},
-        "patch_ids": {h: pid for h, pid in source["patch_ids"].items() if h in kept_hashes},
         "repo": source["repo"],
-        "manifest": manifest,
     })

@@ -1,6 +1,6 @@
 <template>
   <div class="stack">
-    <PageHeader title="数据清洗与预处理" subtitle="确定性清洗与预处理，逐步观察数据变化" eyebrow="Pipeline 02">
+    <PageHeader title="数据清洗" subtitle="确定性清洗与预处理，逐步观察数据变化">
       <template #actions>
         <el-button @click="confirmReset">重置</el-button>
       </template>
@@ -23,26 +23,23 @@
       />
     </SectionCard>
 
-    <SectionCard index="02" title="清洗与预处理" description="至少选择一项；执行顺序可用箭头调整" :disabled="!state.source">
+    <SectionCard index="02" title="清洗与预处理" description="至少选择一项；按固定顺序执行，异常值必须放最后" :disabled="!state.source">
       <div class="ops">
         <div v-for="(item, index) in state.operations" :key="item.op" class="op" :class="{ off: !item.enabled }">
           <div class="op-head">
+            <span class="step-num">{{ String(index + 1).padStart(2, '0') }}</span>
             <el-checkbox v-model="item.enabled" :disabled="running">{{ item.label }}</el-checkbox>
-            <div class="row">
-              <el-button link :disabled="running || index === 0" aria-label="上移" @click="move(index, -1)">↑</el-button>
-              <el-button link :disabled="running || index === state.operations.length - 1" aria-label="下移" @click="move(index, 1)">↓</el-button>
-            </div>
           </div>
 
-          <div v-if="item.enabled && item.op === 'dedup'" class="op-body">
-            <span class="muted">同一份改动被重复提交、cherry-pick 或回移到其他分支时，只保留最早的一条；空改动（打标签、关分支）视为同一组。仅对从仓库收集的数据集生效。</span>
+          <div v-if="item.enabled" class="op-body">
+            <span class="muted">{{ OP_HINT[item.op] }}</span>
           </div>
         </div>
       </div>
 
       <template #footer>
         <span v-if="!enabledOps.length" class="muted">至少选择一项清洗操作。</span>
-        <span v-else class="muted">将按 {{ enabledOps.length }} 个步骤顺序执行。</span>
+        <span v-else class="muted">按 去重 → 缺失值 → 标签规范化 → 异常值 的顺序执行 {{ enabledOps.length }} 个步骤，异常值要用前面清洗完的数据算边界，所以固定在最后。</span>
         <el-button type="primary" :disabled="!canRun" :loading="starting" @click="startClean">开始清洗</el-button>
       </template>
     </SectionCard>
@@ -88,12 +85,14 @@
 
     <SectionCard v-if="result" index="04" title="清洗结果" description="列结构与输入完全一致">
       <template #aside>
-        <span class="pill">总行数 {{ summary.total }}</span>
-        <span class="pill success">正样本（缺陷提交）{{ summary.pos }}</span>
-        <span class="pill">负样本（正常提交）{{ summary.neg }}</span>
+        <div class="kv-row">
+          <span class="kv"><em>总行数</em><b>{{ summary.total }}</b></span>
+          <span class="kv"><em>正样本</em><b class="danger">{{ summary.pos }}</b></span>
+          <span class="kv"><em>负样本</em><b>{{ summary.neg }}</b></span>
+        </div>
       </template>
 
-      <el-table v-loading="rowsLoading" :data="rows" border>
+      <el-table v-loading="rowsLoading" :data="rows">
         <el-table-column type="index" label="序号" width="72" :index="rowIndex" />
         <el-table-column
           v-for="column in result.columns"
@@ -154,17 +153,33 @@ import DataSourcePicker from '../components/DataSourcePicker.vue'
 import { saveDataset as saveDatasetApi, getDataset, listDatasets } from '../api/datasets'
 import * as cleanApi from '../api/clean'
 import { getJob } from '../api/jobs'
-import { columnLabel, formatCell, humanError } from '../utils/format'
+import { columnLabel, formatCell, humanError, jobName } from '../utils/format'
 import { saveBlob } from '../utils/download'
 import { useJob } from '../composables/useJob'
 import { usePageState } from '../composables/usePageState'
 
 const OP_LABEL = {
   dedup: '按改动内容去重',
-  missing: '缺失值'
+  missing: '缺失值',
+  label: '标签规范化',
+  outlier: '异常值'
 }
 
-const SUPPORTED_OPS = ['dedup', 'missing']
+const OP_DEFAULT_PARAMS = {
+  dedup: {},
+  missing: {},
+  label: {},
+  outlier: {}
+}
+
+const OP_HINT = {
+  dedup: '有 Git 指纹时按代码改动去重。没有指纹时自动计算整行哈希，编号和内容都相同的记录只保留第一条。',
+  missing: '任何一列空着的行，整行删掉',
+  label: '真实标签不是 0 或 1 的行，整行删掉',
+  outlier: '对清洗后的 14 个专家特征逐列计算。Q1 和 Q3 分别为第 25 和第 75 百分位数，四分位距 IQR = Q3 − Q1。任一列低于 Q1 − 1.5 × IQR 或高于 Q3 + 1.5 × IQR 时删除整行。等于边界时保留，IQR 为 0 的列和语义特征跳过。'
+}
+
+const SUPPORTED_OPS = ['dedup', 'missing', 'label', 'outlier']
 
 function defaults() {
   return {
@@ -173,7 +188,9 @@ function defaults() {
     sourceInfo: null,
     operations: [
       { op: 'dedup', label: '按改动内容去重', enabled: true, params: {} },
-      { op: 'missing', label: '缺失值', enabled: false, params: {} }
+      { op: 'missing', label: '缺失值', enabled: false, params: {} },
+      { op: 'label', label: '标签规范化', enabled: false, params: {} },
+      { op: 'outlier', label: '异常值', enabled: false, params: {} }
     ],
     job_id: null,
     result_ref: null,
@@ -209,15 +226,18 @@ const enabledOps = computed(() => state.operations.filter((item) => item.enabled
 const canRun = computed(() => state.source && enabledOps.value.length > 0 && !running.value && !starting.value)
 
 function sanitizeOperations() {
-  const kept = (state.operations || []).filter((item) => SUPPORTED_OPS.includes(item.op))
-  if (!kept.length) {
+  const saved = state.operations || []
+  if (!saved.length) {
     state.operations = defaults().operations
     return
   }
-  const order = new Map(SUPPORTED_OPS.map((op, index) => [op, index]))
-  state.operations = kept
-    .map((item) => ({ op: item.op, label: OP_LABEL[item.op], enabled: Boolean(item.enabled), params: {} }))
-    .sort((left, right) => order.get(left.op) - order.get(right.op))
+  const byOp = new Map(saved.map((item) => [item.op, item]))
+  state.operations = SUPPORTED_OPS.map((op) => ({
+    op,
+    label: OP_LABEL[op],
+    enabled: Boolean(byOp.get(op)?.enabled),
+    params: { ...OP_DEFAULT_PARAMS[op] }
+  }))
 }
 
 function labelOf(op) {
@@ -253,17 +273,8 @@ function onValidated(info) {
   state.result_ref = null
   state.job_id = null
   resultColumns.value = []
-  const base = String(info?.label || '').replace(/\.[A-Za-z0-9]+$/, '').replace(/[^A-Za-z0-9一-鿿_-]+/g, '-')
-  if (info && !state.datasetName) state.datasetName = `${base}-cleaned`
-  if (info && !exportName.value) exportName.value = `${base}-cleaned`
-}
-
-function move(index, offset) {
-  const target = index + offset
-  if (target < 0 || target >= state.operations.length) return
-  const list = [...state.operations]
-  ;[list[index], list[target]] = [list[target], list[index]]
-  state.operations = list
+  state.datasetName = ''
+  exportName.value = ''
 }
 
 async function startClean() {
@@ -281,6 +292,8 @@ async function startClean() {
   try {
     const data = await cleanApi.run({ source: state.source, operations })
     state.job_id = data.job_id
+    state.datasetName = jobName(state.sourceInfo?.label, data.job_id, 'cleaned')
+    exportName.value = state.datasetName
     state.step = 3
     track(data.job_id, operations.length)
   } catch (error) {
@@ -404,9 +417,11 @@ async function confirmReset() {
 }
 
 async function restore() {
-  if (!state.result_ref?.job_id) return
+  const jobId = state.result_ref?.job_id || state.job_id
+  if (!jobId) return
+  exportName.value = jobName(state.sourceInfo?.label, jobId, 'cleaned')
   try {
-    const data = await getJob(state.result_ref.job_id)
+    const data = await getJob(jobId)
     if (data.status === 'success') {
       job.value = data
       state.job_id = data.job_id
@@ -442,63 +457,62 @@ onMounted(async () => {
 .ops {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .op {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  padding: 12px 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.op.off {
-  opacity: 0.7;
+.op:last-child {
+  border-bottom: 0;
+}
+
+.op.off .op-head {
+  opacity: 0.65;
 }
 
 .op-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
 
 .op-body {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--border);
+  margin-top: 2px;
+  padding-left: 34px;
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  font-size: 12.5px;
 }
 
 .steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
   margin-top: 14px;
+  border-top: 1px solid var(--rule);
 }
 
 .step {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-  background: var(--surface);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
 }
 
 .step-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .bars {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+  max-width: 520px;
 }
 
 .bar-row {
@@ -506,22 +520,22 @@ onMounted(async () => {
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-soft);
 }
 
 .bar {
-  height: 8px;
-  border-radius: 999px;
-  background: #eef2f8;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
   overflow: hidden;
 }
 
 .bar i {
   display: block;
   height: 100%;
-  background: #93c5fd;
-  border-radius: 999px;
+  background: var(--accent);
+  border-radius: 3px;
 }
 
 .bar i.after {
@@ -536,20 +550,21 @@ onMounted(async () => {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 th,
 td {
-  border-bottom: 1px solid var(--border);
-  padding: 8px 10px;
+  border-bottom: 1px solid var(--rule);
+  padding: 9px 10px;
   text-align: left;
 }
 
 th {
   color: var(--text-muted);
-  font-weight: 600;
-  background: var(--surface-muted);
+  font-weight: 500;
+  font-size: 12px;
+  background: #1f1f1f;
 }
 
 .num {
@@ -570,6 +585,6 @@ th {
   flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--border);
+  border-top: 1px solid var(--border);
 }
 </style>

@@ -4,18 +4,18 @@
       <div class="row">
         <span class="dot" :class="statusClass" />
         <strong>{{ statusText }}</strong>
-        <span v-if="job.current_stage" class="muted">· {{ job.current_stage }}</span>
+        <span v-if="job.current_stage" class="stage">{{ job.current_stage }}</span>
       </div>
       <div class="row">
         <span class="mono soft">{{ job.job_id }}</span>
-        <span class="muted mono">{{ elapsed }}s</span>
+        <span class="mono soft">{{ elapsed }}s</span>
         <el-button v-if="isRunning" size="small" @click="$emit('cancel')">取消</el-button>
       </div>
     </div>
     <el-progress
       :percentage="progress"
       :status="isFailed ? 'exception' : isSuccess ? 'success' : undefined"
-      :stroke-width="8"
+      :stroke-width="6"
       :show-text="false"
     />
     <div class="job-meta">
@@ -52,11 +52,11 @@ const statusClass = computed(() => ({
 .job-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
 }
 
 .job-top {
@@ -67,17 +67,26 @@ const statusClass = computed(() => ({
   flex-wrap: wrap;
 }
 
+.job-top strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stage {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
   border-radius: 50%;
   background: var(--text-soft);
 }
 
 .dot.running {
   background: var(--warning);
-  box-shadow: 0 0 0 4px rgba(183, 121, 31, 0.14);
-  animation: pulse 1.4s infinite;
 }
 
 .dot.success {
@@ -88,16 +97,6 @@ const statusClass = computed(() => ({
   background: var(--danger);
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
 .job-meta {
   display: flex;
   justify-content: space-between;
@@ -105,10 +104,10 @@ const statusClass = computed(() => ({
   font-size: 12px;
   color: var(--text-muted);
   flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .error {
   color: var(--danger);
-  font-weight: 600;
 }
 </style>

@@ -4,17 +4,21 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_user, export_filename
 from app.db import get_db
 from app.errors import AppError, ok
 from app.models import Job, Model, ModelArtifact, User
-from app.schemas import TrainPrecheckRequest, TrainRunRequest, TrainSaveRequest, TrainSplitPreviewRequest
-from app.services import artifacts, datasets, jobs, train, uploads
+from app.schemas import (
+    TrainPrecheckRequest,
+    TrainRunRequest,
+    TrainSaveRequest,
+    TrainSplitPreviewRequest,
+)
+from app.services import artifacts, datasets, jobs, train, tuning, uploads
 from app.services.validation import label_int
-from app.utils import dumps, iso, loads, new_id, now, valid_name
+from app.utils import dumps, loads, new_id, now, valid_name
 
 router = APIRouter(prefix="/train", tags=["train"])
 
@@ -60,11 +64,14 @@ def split_preview(
 def run(payload: TrainRunRequest, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     algorithms = train._validate_algorithms(payload.algorithms)
     train.validate_split(payload.split)
+    total = sum(len(item["choices"]) for item in algorithms)
+    if total > tuning.MAX_TRIALS:
+        raise AppError(40001, f"单次任务最多训练 {tuning.MAX_TRIALS} 次，请缩小范围")
     if (payload.source.kind == "dataset" and not payload.source.id) or (payload.source.kind == "file" and not payload.source.id):
         raise AppError(40001, "数据源不能为空")
-    job = jobs.manager.create(db, user, "train", payload.model_dump(), total=len(algorithms))
+    job = jobs.manager.create(db, user, "train", payload.model_dump(), total=total)
     jobs.manager.start(job.job_id, train.run_train)
-    return ok({"job_id": job.job_id, "total": len(algorithms)})
+    return ok({"job_id": job.job_id, "total": total})
 
 
 def _ref(db: Session, user: User, job_id: str) -> dict:

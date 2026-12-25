@@ -1,11 +1,8 @@
 <template>
   <div class="error-state">
-    <div class="row">
-      <span class="mark">!</span>
-      <div class="grow">
-        <strong>{{ title }}</strong>
-        <p>{{ message }}</p>
-      </div>
+    <div class="body">
+      <strong>{{ title }}</strong>
+      <p>{{ message }}</p>
     </div>
     <el-button v-if="retry" size="small" @click="$emit('retry')">{{ retryLabel }}</el-button>
   </div>
@@ -28,33 +25,23 @@ defineEmits(['retry'])
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 13px 15px;
-  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  border-radius: 6px;
   background: var(--danger-soft);
-  border: 1px solid rgba(214, 69, 69, 0.2);
-  color: #7f1d1d;
+  border: 1px solid rgba(244, 135, 113, 0.3);
   flex-wrap: wrap;
-}
-
-.mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--danger);
-  color: white;
-  font-weight: 800;
-  flex-shrink: 0;
 }
 
 strong {
   font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
 }
 
 p {
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: 12.5px;
   line-height: 1.5;
+  color: var(--text-muted);
 }
 </style>

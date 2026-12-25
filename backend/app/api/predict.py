@@ -22,6 +22,7 @@ from app.schemas import (
     PredictSaveRequest,
 )
 from app.services import artifacts, datasets, explain, jobs, localization, predict, uploads
+from app.services.prediction_origin import project_notice
 from app.services.validation import label_int
 from data_model import ml
 
@@ -107,6 +108,18 @@ def save_model(
     return ok({"model_name": model_name})
 
 
+@router.post("/project-notice")
+def prediction_notice(
+    payload: PredictRunRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    name = payload.model.get("name")
+    if payload.model.get("kind") != "saved" or not isinstance(name, str) or not name:
+        return ok(None)
+    return ok(project_notice(db, user, name, payload.source))
+
+
 @router.post("/run", status_code=202)
 def run(payload: PredictRunRequest, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     total = predict.preflight(db, user, payload.model_dump())
@@ -126,7 +139,7 @@ def rows(
 ) -> dict:
     page = max(page, 1)
     page_size = min(max(page_size, 1), 100)
-    _, all_rows, _ = predict.resolve_rows(db, user, job_id)
+    _, all_rows, ref = predict.resolve_rows(db, user, job_id)
     if result == "defect":
         filtered = [row for row in all_rows if str(row.get("predicted_label")) == "1"]
     elif result == "normal":
@@ -137,7 +150,11 @@ def rows(
         raise AppError(40001, "结果筛选取值非法")
     start = (page - 1) * page_size
     items = [predict.public_row(row) for row in filtered[start : start + page_size]]
-    return ok({"items": items, "total": len(filtered), "page": page, "page_size": page_size})
+    first = all_rows[0] if all_rows else {}
+    return ok({"items": items, "total": len(filtered), "page": page, "page_size": page_size,
+               "model_name": first.get("model_name") or ref.get("model_label"),
+               "algorithm": first.get("algorithm") or ref.get("algorithm"),
+               "threshold": first.get("threshold", ref.get("threshold")), "sample_count": len(all_rows)})
 
 
 @router.get("/results/{job_id}/export")

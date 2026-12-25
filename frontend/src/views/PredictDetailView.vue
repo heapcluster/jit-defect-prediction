@@ -1,8 +1,8 @@
 <template>
   <div class="stack">
-    <PageHeader title="预测详情" :subtitle="subtitle" eyebrow="Pipeline 04">
+    <PageHeader title="预测详情" :subtitle="subtitle">
       <template #actions>
-        <el-button @click="goBack">← 返回预测结果</el-button>
+        <el-button @click="goBack">{{ isDataset ? '← 返回数据存储' : '← 返回预测结果' }}</el-button>
       </template>
     </PageHeader>
 
@@ -15,8 +15,8 @@
     <SectionCard v-else-if="loadError" index="01" title="预测信息">
       <ErrorState :message="loadError" @retry="load" />
       <template #footer>
-        <span class="muted">结果可能已失效，返回列表可重新发起预测。</span>
-        <el-button @click="goBack">返回列表</el-button>
+        <span class="muted">{{ isDataset ? '该数据集可能已被删除，返回数据存储可重新选择。' : '结果可能已失效，返回列表可重新发起预测。' }}</span>
+        <el-button @click="goBack">{{ isDataset ? '返回数据存储' : '返回列表' }}</el-button>
       </template>
     </SectionCard>
 
@@ -61,7 +61,7 @@
 
         <template v-else-if="explainItems.length">
           <div class="explain-grid" :class="{ single: line === 'semantic' }">
-            <el-table :data="explainItems" border size="small" class="explain-table">
+            <el-table :data="explainItems" size="small" class="explain-table">
               <el-table-column label="特征" width="180">
                 <template #default="{ row }"><span class="mono">{{ row.feature }}</span></template>
               </el-table-column>
@@ -85,7 +85,7 @@
         <div v-else class="muted">选择解释技术后展示特征贡献。</div>
       </SectionCard>
 
-      <SectionCard index="03" title="缺陷定位与修复" description="基于本地仓库缓存定位高风险改动行，建议由规则模板生成">
+      <SectionCard index="03" title="缺陷定位与修复" description="基于本地仓库定位可疑改动。配置模型后优先使用 LLM，未配置或调用失败时使用本地规则。">
         <div v-if="localizeLoading" class="loading-block">
           <span class="spinner" /> 正在解析变更文件…
         </div>
@@ -97,7 +97,7 @@
           <article v-for="file in files" :key="file.path" class="file-card">
             <button type="button" class="file-head" :aria-expanded="expanded === file.path" @click="toggleFile(file.path)">
               <span class="mono file-path">{{ file.path }}</span>
-              <span class="pill" :class="file.suspicious_score >= 0.6 ? 'danger' : 'warning'">
+              <span class="pill" :class="scoreClass(file.suspicious_score)">
                 可疑度 {{ Number(file.suspicious_score).toFixed(2) }}
               </span>
               <span class="soft">{{ file.lines.length }} 行改动</span>
@@ -115,7 +115,10 @@
                 <span class="line-mark">{{ line.type === 'added' ? '+' : line.type === 'removed' ? '−' : ' ' }}</span>
                 <span class="line-code">{{ line.content || ' ' }}</span>
                 <span v-if="line.suspicious" class="pill danger">可疑</span>
-                <p v-if="line.suspicious && line.suggestion" class="suggestion">修复建议：{{ line.suggestion }}</p>
+                <p v-if="line.suspicious && line.suggestion" class="suggestion">
+                  <strong>修复建议 · {{ line.suggestion_source === 'llm' ? 'LLM' : '本地规则' }}</strong>
+                  {{ line.suggestion }}
+                </p>
               </div>
             </div>
           </article>
@@ -133,12 +136,20 @@ import SectionCard from '../components/SectionCard.vue'
 import ErrorState from '../components/ErrorState.vue'
 import EChart from '../components/EChart.vue'
 import * as predictApi from '../api/predict'
+import * as datasetsApi from '../api/datasets'
 import { humanError, formatTime } from '../utils/format'
+import { CHART } from '../utils/chart'
+
+const props = defineProps({
+  mode: { type: String, default: 'job' }
+})
 
 const route = useRoute()
 const router = useRouter()
 
+const isDataset = props.mode === 'dataset'
 const jobId = String(route.params.jobId || '')
+const datasetId = String(route.params.datasetId || '')
 const commitHash = String(route.params.commitHash || '')
 
 const loading = ref(true)
@@ -184,9 +195,11 @@ const techniques = computed(() => {
 })
 
 const subtitle = computed(() => {
-  if (!detail.value) return `${route.params.jobId || '—'} · ${route.params.commitHash || '—'}`
+  if (!detail.value) {
+    return `${isDataset ? route.params.datasetId : route.params.jobId || '—'}，${route.params.commitHash || '—'}`
+  }
   const model = detail.value.model || '外部模型'
-  return `${model} · ${String(detail.value.commit_hash).slice(0, 8)}`
+  return `${model}，${String(detail.value.commit_hash).slice(0, 8)}`
 })
 
 const barOption = computed(() => {
@@ -196,21 +209,22 @@ const barOption = computed(() => {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     xAxis: {
       type: 'value',
-      splitLine: { lineStyle: { color: '#eef2f8' } },
-      axisLine: { lineStyle: { color: '#cbd5e1' } }
+      splitLine: { lineStyle: { color: CHART.rule } },
+      axisLine: { lineStyle: { color: CHART.ruleStrong } },
+      axisLabel: { color: CHART.muted, fontSize: 12 }
     },
     yAxis: {
       type: 'category',
       data: items.map((item) => item.feature),
-      axisLine: { lineStyle: { color: '#cbd5e1' } },
-      axisLabel: { fontSize: 11 }
+      axisLine: { lineStyle: { color: CHART.ruleStrong } },
+      axisLabel: { color: CHART.muted, fontSize: 12 }
     },
     series: [
       {
         type: 'bar',
         data: items.map((item) => ({
           value: item.contribution,
-          itemStyle: { color: item.contribution >= 0 ? '#d64545' : '#0f766e', borderRadius: [0, 4, 4, 0] }
+          itemStyle: { color: item.contribution >= 0 ? CHART.red : CHART.green, borderRadius: [0, 3, 3, 0] }
         })),
         barMaxWidth: 16
       }
@@ -222,7 +236,9 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    detail.value = await predictApi.getDetail(jobId, commitHash)
+    detail.value = isDataset
+      ? await datasetsApi.predictionDetail(datasetId, commitHash)
+      : await predictApi.getDetail(jobId, commitHash)
     technique.value = line.value === 'semantic' ? 'lime' : 'shap'
     await loadExplain()
     await loadLocalize()
@@ -245,11 +261,13 @@ async function loadExplain() {
   explainItems.value = []
   explainNote.value = ''
   try {
-    const data = await predictApi.explain({
-      job_id: jobId,
-      commit_hash: commitHash,
-      technique: value
-    })
+    const data = isDataset
+      ? await datasetsApi.predictionExplain(datasetId, commitHash, value)
+      : await predictApi.explain({
+          job_id: jobId,
+          commit_hash: commitHash,
+          technique: value
+        })
     explainItems.value = data.items || []
     explainNote.value = data.note || ''
   } catch (error) {
@@ -270,7 +288,9 @@ async function loadLocalize() {
   }
   localizeLoading.value = true
   try {
-    const data = await predictApi.localize({ job_id: jobId, commit_hash: commitHash })
+    const data = isDataset
+      ? await datasetsApi.predictionLocalize(datasetId, commitHash)
+      : await predictApi.localize({ job_id: jobId, commit_hash: commitHash })
     files.value = data.files || []
     if (files.value.length) expanded.value = files.value[0].path
   } catch (error) {
@@ -291,8 +311,14 @@ function toggleFile(path) {
   expanded.value = expanded.value === path ? '' : path
 }
 
+function scoreClass(score) {
+  if (score >= 0.7) return 'danger'
+  if (score >= 0.4) return 'warning'
+  return 'success'
+}
+
 function goBack() {
-  router.push('/predict')
+  router.push(isDataset ? '/storage' : '/predict')
 }
 
 onMounted(load)
@@ -302,26 +328,25 @@ onMounted(load)
 .meta-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  gap: 10px 24px;
 }
 
 .meta-grid > div {
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .meta-grid span {
-  font-size: 11.5px;
-  color: var(--text-soft);
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .meta-grid strong {
   font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   word-break: break-all;
 }
 
@@ -367,16 +392,16 @@ onMounted(load)
 
 .chart-panel {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
+  border-radius: 6px;
+  background: var(--surface-2);
   padding: 10px;
 }
 
 .notice {
-  padding: 16px;
+  padding: 14px 16px;
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
+  border-radius: 6px;
+  background: #1b1b1b;
   color: var(--text-muted);
   font-size: 12.5px;
 }
@@ -384,12 +409,12 @@ onMounted(load)
 .files {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .file-card {
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 6px;
   overflow: hidden;
 }
 
@@ -399,30 +424,33 @@ onMounted(load)
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 14px;
-  background: var(--surface-muted);
+  padding: 10px 14px;
+  background: var(--surface-2);
   border: 0;
   cursor: pointer;
   text-align: left;
   font: inherit;
 }
 
+.file-head:hover {
+  background: var(--surface-3);
+}
+
 .file-path {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
 }
 
 .chevron {
   margin-left: auto;
   font-size: 12px;
-  color: var(--primary-strong);
-  font-weight: 600;
+  color: var(--primary-text);
 }
 
 .diff {
-  padding: 10px 0;
+  padding: 8px 0;
   overflow-x: auto;
-  background: #0f172a;
+  background: #141414;
 }
 
 .diff-row {
@@ -433,30 +461,30 @@ onMounted(load)
   padding: 3px 14px;
   font-family: var(--mono);
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--text);
   white-space: pre;
 }
 
 .diff-row.added {
-  background: rgba(34, 197, 94, 0.1);
+  background: rgba(137, 209, 133, 0.08);
 }
 
 .diff-row.removed {
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(244, 135, 113, 0.1);
 }
 
 .diff-row.suspicious {
-  box-shadow: inset 3px 0 0 #f59e0b;
+  box-shadow: inset 3px 0 0 var(--warning);
 }
 
 .line-no {
-  color: #64748b;
+  color: #6f6f6f;
   text-align: right;
   user-select: none;
 }
 
 .line-mark {
-  color: #94a3b8;
+  color: var(--text-muted);
   user-select: none;
 }
 
@@ -466,17 +494,18 @@ onMounted(load)
 }
 
 .diff-row .pill {
-  font-size: 11px;
-  padding: 1px 8px;
+  font-size: 12px;
 }
+
+.suggestion strong { margin-right: 8px; }
 
 .suggestion {
   grid-column: 2 / -1;
   margin: 4px 0 6px;
   padding: 6px 10px;
-  border-radius: 6px;
-  background: rgba(245, 158, 11, 0.14);
-  color: #fbbf24;
+  border-radius: 5px;
+  background: var(--warning-soft);
+  color: var(--warning);
   font-family: var(--font);
   font-size: 12px;
   white-space: normal;

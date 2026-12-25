@@ -1,9 +1,13 @@
 # backend-spec-path-references — 任务清单
 
-> 提案：`proposal.md` ｜ 设计决策：`design.md` ｜ 规格：`specs/query-api/spec.md`、`specs/db-schema/spec.md`
-> 负责人：backend 吕建江 ｜ 创建：2026-10-21 ｜ 更新：2026-10-24 ｜ 状态：**已归档**（`2026-10-24-backend-spec-path-references`；#82 合入 main `57fbc99` 后于 `0773a49` 上执行归档，2.3 / 3.2 / 3.3 全部完成并回填证据；3.4 看板同步待吕建江飞书操作）
-> 用户故事：无（工程化）—— 纯路径/版本字符串修订，不改任何行为语义（看板行 18 后端线份额）
-> 统一格式见 `docs/common/openspec-task-template.md`；**本文件末的「测试与验证」为强制板块，缺失视为提案不完整。**
+> 已归档。现行设计与验收见[文档索引](../../../../docs/index.md)。
+
+> 提案：[proposal.md](proposal.md) ｜ 设计决策：[design.md](design.md) ｜ 规格：[db-schema](specs/db-schema/spec.md)、[query-api](specs/query-api/spec.md)
+> 负责人：backend 吕建江 ｜ 创建：2026-10-21
+> 关联需求：无（工程化）—— 纯路径/版本字符串修订，不改任何行为语义（看板行 18 后端线份额）
+> 状态：原记录为「**已归档**（`2026-10-24-backend-spec-path-references`；#82 合入 main `57fbc99` 后于 `0773a49` 上执行归档，2.3 / 3.2 / 3.3 全部完成并回填证据；3.4 看板同步待吕建江飞书操作）」
+
+> 记录更新于 2026-10-24。
 
 ## 1. delta 起草（提案即交付物）
 
@@ -34,14 +38,16 @@
       —— **2026-10-24 已执行**：`db-schema/spec.md:4` 改为「契约一 1.5」；判据扫描 `git grep -n "契约一 1.4\|契约三 1.4" -- openspec/specs` → **无输出**（`query-api/spec.md:4` 本就是「契约三 1.5」，未动）
 - [ ] 3.4 看板行 18 与周报同步：后端线份额翻「已完成」，注明 archive 12 份仍待 PO 在 Issue #65 裁决 —— 交付给：吕建江（飞书为本人操作）；形式：看板备注
 
-## 测试与验证（强制板块）
+## 测试与验证
 
 > 分层口径见 `docs/common/test-strategy.md`：**单元测试**由写代码的人自己做、**集成测试**在大版本合并后做、**验收测试**在交付时做，非功能验证并行。
 > 铁律：**勾了 tasks ≠ 功能合格，必须有可复现的运行证据。**
 > 本 change 是纯路径/版本字符串修订（不改 Python 代码、不改契约冻结件、不改规格行为语义），单元 / 集成 / 验收三层**均不新增功能用例**，验证手段为「旧引用扫描 + 严格规格校验 + 语义逐字比对」三类静态检查；不适用之处逐节注明，不省略板块（与蒋励 `path-references-alignment` 同法）。
 > 统一复现口径 —— **cwd：仓库根**；解释器：无需 Python（纯文档校验）。
 
-### 1. 单元测试（本 change 新增/改动代码的作者负责 · 吕建江）
+### 1. 单元测试
+
+> 本 change 新增/改动代码的作者负责 · 吕建江
 
 | 项 | 内容 |
 |---|---|
@@ -52,7 +58,9 @@
 | 正向用例 | 不适用（无新逻辑） |
 | 异常 / 边界用例 | 不适用（无新逻辑） |
 
-### 2. 集成测试（大版本合并后，由负责合入的一条线组织）
+### 2. 集成测试
+
+> 大版本合并后，由负责合入的一条线组织
 
 | 项 | 内容 |
 |---|---|
@@ -62,7 +70,9 @@
 | 复现命令 | cwd=仓库根：`git diff --name-only 065c83a HEAD`（`065c83a` = 本分支 rebase 后的基线，**不依赖任何 remote 名**；期望仅 `openspec/changes/backend-spec-path-references/**` 共 **6 个文件** —— 撤销 predict-api delta 后由 7 降为 6）。撞车复查：`grep -rln "### Requirement: 统一包络与错误码\|### Requirement: 提交详情查询\|### Requirement: Swagger 实现镜像\|### Requirement: 建表字段逐字对齐契约\|### Requirement: 特征列名与顺序" openspec/changes/*/specs/`，期望只命中本 change 自己。若要对着团队仓最新 main 比，先自备 remote：`git remote add team https://github.com/heapcluster/jit-defect-prediction.git && git fetch team main`，然后用 `team/main` 替换基线 sha |
 | 关键断言 | 归档后 `openspec/specs/query-api/spec.md` 同时含时间区间语义（#62 delta，已随 #84 落地）与新路径引用（本 delta），互不覆盖；`openspec/specs/predict-api/spec.md` 的「模型加载」**只由 #96 的 delta 落地一次**，本 change 不参与，因此不存在把清单语义覆盖回 glob 措辞的路径 |
 
-### 3. 验收测试（交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走）
+### 3. 验收测试
+
+> 交付时，按 `specs/<cap>/spec.md` 的 Scenario 逐条走
 
 | 项 | 内容 |
 |---|---|
@@ -72,7 +82,9 @@
 | ④ 为什么不用扩展正则 | 本轮审阅（苏哲勋 `2d89a67`）指出原写法在表格单元格里必须写 `契约(一\|三)`，**从源文件复制执行时竖线被当字面量 → 零命中 = 假通过**。我实测三种备选：`-E "契约(一\|三) 1\.4"` 0 命中（坏）；`-E "契约[一三] 1[.]4"` 0 命中（也坏 —— git grep 的字符类按**字节**匹配多字节中文，同样漏）；`-E "契约. 1[.]4"` 0 命中（`.` 同理）。可用的是不带正则的两条纯字符串（上表④），实测命中 `db-schema:4` + `query-api:4` 两处旧标注 = 反例成立；列表项里那条无反斜杠的 `-E "契约(一|三) 1\.4"`（见 3.3）实测 2 命中、可用，但为免复制时被 Markdown 转义坑，统一改用纯字符串形式 |
 | 证据归档 | 本文件 §5 执行证据行 + 归档 PR 描述 |
 
-### 4. 非功能验证（本 change 触及则必填）
+### 4. 非功能验证
+
+> 本 change 触及则必填
 
 | 维度 | 是否触及 | 证据 |
 |---|---|---|

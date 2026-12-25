@@ -56,8 +56,8 @@ def _proxy_env() -> dict:
     import os
 
     env = {
-        "GIT_HTTP_LOW_SPEED_LIMIT": "1000",
-        "GIT_HTTP_LOW_SPEED_TIME": "30",
+        "GIT_HTTP_LOW_SPEED_LIMIT": "1",
+        "GIT_HTTP_LOW_SPEED_TIME": "300",
     }
     proxy = os.getenv("GIT_PROXY", "").strip()
     if proxy:
