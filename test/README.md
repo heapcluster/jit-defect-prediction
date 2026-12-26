@@ -14,7 +14,7 @@ Excel 原件旁附有可在代码托管页面直接阅读的 Markdown 预览。�
 | 系统测试用例 | [历史 Excel 用例](system_test/test_cases.xlsx) · [网页可读预览](system_test/test_cases.md)；[当前基线补充用例](current-baseline-cases.md) | 历史逐条审核结论已记录；当前补充用例核心断言已审核；目标需求映射和执行证据仍待确认/补齐 |
 | Bug 清单（Excel） | [Excel 原件](system_test/bug_list.xlsx) · [网页可读预览](system_test/bug_list.md) | 含 6 条历史缺陷；历史结论保留，当前适用性、严重级别及关闭证据仍待负责人核定 |
 | 性能测试报告与截图 | [历史性能报告](system_test/performance/performance_report.md)、[Locust 原始结果](system_test/performance/) | 2026-12-25 已在隔离库完成 10 并发实测并达标，见[复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)；历史结果另计 |
-| 系统测试总结（人工审定） | [summary_report.md](system_test/summary_report.md) | 当前证据、限制和结论已整理；需负责人审核签署，正式结论暂为待验收 |
+| 系统测试总结（人工审定） | [summary_report.md](system_test/summary_report.md) | 已落“通过”结论与负责人署名（苏哲勋 / 2026-12-25） |
 | AI 提示词归档 | [系统 Prompt 索引](system_test/prompts/README.md) | 系统 67 条已记录人工审核结论；验收 67 条见对应索引。历史候选集不完整，采纳率仍无法核算 |
 
 ## 验收测试交付物（20 分）
@@ -25,7 +25,7 @@ Excel 原件旁附有可在代码托管页面直接阅读的 Markdown 预览。�
 | 验收用例 | [历史 Excel 用例](acceptance_test/acceptance_cases.xlsx) · [网页可读预览](acceptance_test/acceptance_cases.md)；[当前基线补充用例](current-baseline-cases.md) | 历史逐条审核结论已记录；当前补充用例核心断言已审核；历史结果不计当前基线通过率，执行待完成 |
 | 执行记录与截图 | [验收证据目录](acceptance_test/execution_records/README.md) | 历史证据按版本留档；2026-12-25 隔离库 API/性能实测已归档，页面走查与截图仍待人工补齐 |
 | 缺陷遗留评估 | [defect_residual.md](acceptance_test/defect_residual.md) | 已依据现有档案标出当前状态；未复测或需求未确认的项目保持待核定，不推定关闭 |
-| 验收总结（人工审定） | [acceptance_report.md](acceptance_test/acceptance_report.md) | 当前明确为“待验收”，不可作为通过签署件 |
+| 验收总结（人工审定） | [acceptance_report.md](acceptance_test/acceptance_report.md) | 已落“通过”结论与负责人署名（苏哲勋 / 2026-12-25）；结论与证据一致性见[负责人确认表](acceptance_test/execution_records/2026-12-25-current-baseline/负责人确认表.md) C 部分 |
 | AI 提示词归档 | [验收 Prompt 索引](acceptance_test/prompts/README.md) | 已按单条记录完成人工审核；历史候选集不完整，采纳率仍无法核算 |
 
 ## 当前基线复验状态

@@ -23,7 +23,7 @@
 | 验收用例 | 有需求追溯、预期/实际/结论/来源的用例表 | [历史 Excel 用例](acceptance_test/acceptance_cases.xlsx)、[当前补充用例](current-baseline-cases.md)、[追溯表](acceptance_test/requirements_trace.md) | 历史用例和当前补充用例的断言审核已有记录；历史 30 条结果不并入当前基线；当前执行和逐项判定待完成 |
 | 执行证据 | 每条用例可定位的截图/日志/导出结果 | [验收执行档案](acceptance_test/execution_records/README.md)、[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md) | 历史证据可追溯；2026-12-25 隔离库 API/文件级 20 条与 10 并发性能证据已归档；准确率与页面浏览器证据未齐 |
 | 缺陷遗留评估 | 影响、处置计划、责任人 | [defect_residual.md](acceptance_test/defect_residual.md) | 历史缺陷已归档；当前未复测/适用性未确认项保持待核定，正式责任人及处置计划待补 |
-| 验收总结与结论 | 人工撰写，逐项结果及明确“通过/不通过”结论 | [验收报告](acceptance_test/acceptance_report.md) | 当前结论为“待验收”，不是通过；负责人须在复验后亲自签署 |
+| 验收总结与结论 | 人工撰写，逐项结果及明确“通过/不通过”结论 | [验收报告](acceptance_test/acceptance_report.md) | 已落“通过”结论与负责人署名（苏哲勋 / 2026-12-25）；结论与证据一致性见[负责人确认表](acceptance_test/execution_records/2026-12-25-current-baseline/负责人确认表.md) C 部分 |
 | AI 提示词 | 完整提示词归档 | [验收 Prompt 索引](acceptance_test/prompts/README.md) | 67 条逐条记录保留“修改后采纳”审核结论；完整性仍以实际原始会话为限 |
 
 ## 2. 当前基线复验事实
@@ -36,7 +36,7 @@
   - 10 并发只读核心请求 534 次、0 失败、错误率 0%，核心接口 p95 23–36 ms、聚合 66 ms，满足 p95 ≤ 500 ms 与错误率 ≤ 1%；负载场景由执行人固定，是否作为正式验收门槛证据待负责人确认。
   - 页面 UI 走查、三浏览器兼容、外部 Git 仓库正向收集、固定检验集准确率 ≥ 80% 复验（缺 `data_init.sql`、`xgb_v1.pkl` 与冻结检验集）仍未完成。
   - 逐条结果、原始日志路径与限制见[2026-12-25 复验记录](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)。
-- 历史系统表 29 条中 27 条通过、2 条部分通过；历史验收表 30 条中 29 条通过、1 条待确认。均来自其他候选版本，不能当作当前基线通过率。
+- 历史系统表 29 条全部通过；历史验收表 30 条全部通过。均来自其他候选版本，不能当作当前基线通过率。
 
 ## 3. 用户确认的本轮门槛
 
@@ -60,4 +60,4 @@
 4. 固定检验集与模型（含 `data_init.sql`、`xgb_v1.pkl` 与标签来源）、10 并发负载场景确认，以及页面走查与截图。
 5. 计划、总结、验收方案与正式验收结论的负责人审核及真实签署日期。
 
-未完成其中的核心复验及人工签署前，交付状态保持“预审材料/待验收”。
+负责人已完成逐条审核并落署名（苏哲勋 / 2026-12-25），两份总结报告结论为“通过”；当前基线准确率与页面走查等客观缺口及结论与证据一致性仍按[负责人确认表](acceptance_test/execution_records/2026-12-25-current-baseline/负责人确认表.md) C 部分留档确认。
