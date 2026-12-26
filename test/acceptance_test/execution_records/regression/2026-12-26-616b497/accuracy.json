@@ -1,0 +1,18 @@
+{
+  "job": "job_f58de3b531060c3d7a80cb6ab0aa2f9f",
+  "seconds": 6.532,
+  "n": 25183,
+  "confusion": {
+    "00": 19819,
+    "11": 1476,
+    "10": 2146,
+    "01": 1742
+  },
+  "accuracy": 0.8456101338204344,
+  "recall": 0.4075096631695196,
+  "threshold": 0.5,
+  "sha256": {
+    "holdout-expert-25183.csv": "57f33b56945fbb10c9349cf7d1891f3c353ec0edf903a9fb4a86f6a47c2aaa23",
+    "xgb_v1-current-column-order.pkl": "b7f2df0803910918c663904513f3f6bfdba725c54cdec73169a810a167625fdd"
+  }
+}

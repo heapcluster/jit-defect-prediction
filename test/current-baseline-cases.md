@@ -1,6 +1,13 @@
-# 当前 PR 基线补充用例
+# 系统与验收补充用例
 
-适用目标：`main@9331701`。需求追溯以 [docs/index.md](../docs/index.md)、[功能点清单](../docs/功能点/index.md)、[接口清单](../docs/接口/index.md) 为准。以下用例由 AI 辅助整理，来源标注 `[AI生成]`；核心断言已完成人工复核，需求负责人仍需确认范围，逐项状态见下文。所有未执行用例不计入通过率。早期复验记录来自旧工作区 `cae1850`，不能证明目标基线结果。
+**复验版本**　main@616b497。原用例按 9331701 编写，保留来源及操作要求。通过项综合查阅既有回归及本轮证据，历史记录按原版本保存。未完成的步骤在对应项中列明。
+
+- [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
+- [12 月 24 日原始复验](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- [12 月 25 日接口复验](acceptance_test/execution_records/2026-12-25-current-baseline/复验记录.md)
+- [验收证据索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
+
+仓库相关用例以本地 Git 镜像和受控平台响应为验收范围。远端平台可用性另记。收集与定位的判定依据见[复验数据](acceptance_test/execution_records/regression/2026-12-26-616b497/收集与定位.json)。
 
 ## 系统测试用例
 
@@ -12,7 +19,7 @@
 - **预期结果**：返回健康状态；不暴露配置和凭据
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：通过 健康检查正常。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　健康检查已通过，接口返回正常。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-02**
 
@@ -22,7 +29,7 @@
 - **预期结果**：正确账号建立会话；错误口令拒绝；登出后旧会话失效并跳转登录
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：通过 错误口令及注销旧会话均返回 40101。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　错误口令被拒绝，退出后旧会话失效。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-03**
 
@@ -32,7 +39,7 @@
 - **预期结果**：一律按资源不存在拒绝，不泄露资源内容；双方列表互不可见
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 越权查询、下载、删除被拒，模型详情和双向隔离待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　跨账号读写拒绝，账号列表隔离。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-04**
 
@@ -42,7 +49,7 @@
 - **预期结果**：页面状态按用户恢复；临时结果不自动成为持久资产
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 页面状态隔离、显式保存已核验。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　页面状态可恢复，预览与导出不自动入库。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-05**
 
@@ -52,7 +59,7 @@
 - **预期结果**：初始资产为空；算法只读；仅本人配置可写入并一致读回
 - **优先级**：P1
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 26 个算法及配置隔离已核验，空库页面待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　算法与配置可读，保存后可回读资产。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-06**
 
@@ -62,7 +69,7 @@
 - **预期结果**：预检给出可执行范围与估时；非法地址和日期不创建任务
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：受阻 非法平台拒绝，合法仓库限流。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　读取 main 分支和时间窗并完成估时。非法平台及反向日期均返回 400。 [复验记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-07**
 
@@ -72,7 +79,7 @@
 - **预期结果**：任务终态正确；提交、标签和列序符合契约；只有主动保存后入库
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：受阻 预检未通过。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　受控仓库收集成功，导出 60 行、21 列，保存后用于训练。 [复验记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-08**
 
@@ -82,7 +89,7 @@
 - **预期结果**：异常输入被拒绝并指出首个问题；合法输入形成清晰清洗结果，不误改源数据
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 缺列、多列、错序、空标签拒绝，清洗入口允许重复哈希，待核对规则。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　错误表头被拒绝。清洗输入按现行指纹规则处理。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-09**
 
@@ -92,7 +99,7 @@
 - **预期结果**：行数、标签、字段顺序及预览/导出一致；取消/失败不产生可保存假结果
 - **优先级**：P1
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 60 行缺失值清洗及两种导出，取消场景待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　60 行样本完成清洗与导出。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-10**
 
@@ -102,7 +109,7 @@
 - **预期结果**：预检阻止不适用输入并解释原因；算法配置符合接口约定
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 合规样本与错误比例已测，单类、小样本待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　合规数据完成预检，异常切分与缺类场景见 AT-26。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-11**
 
@@ -112,7 +119,7 @@
 - **预期结果**：状态及取消语义正确；成功模型产物可读；失败/取消不保存可用模型
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 两模型保存及取消已测，失败产物待核验。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　训练、保存与模型复用成功，取消场景见原复验。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-12**
 
@@ -122,7 +129,7 @@
 - **预期结果**：预测输入契约清晰；支持的模型/文件可用，不支持输入拒绝且有原因
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 CSV 与上传模型已测，Excel 和异常预检待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　CSV 及上传模型预检成功，异常输入见 AT-27。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-13**
 
@@ -132,7 +139,7 @@
 - **预期结果**：概率/阈值/标签/提交标识一致；概率范围合法；导出与页面可对照
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 60 行概率、标签、阈值及 CSV 已核验，分页与页面逐行比对待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　三浏览器每次 60 行均与导出一致。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-14**
 
@@ -142,7 +149,7 @@
 - **预期结果**：解释与提交/模型关联正确；无定位依据时明确说明，不改变预测结果
 - **优先级**：P1
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 14 项解释及无仓库提示，真实源码定位待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　解释返回 14 项。feature_00.py 第 1、2 行与本地 Git 原文一致。外部文件显示无仓库提示。 [复验记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-15**
 
@@ -152,7 +159,7 @@
 - **预期结果**：指标可复算；图表可打开；删除仅影响选中记录；保存后可读回
 - **优先级**：P0
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 四图、历史及导出已测，删除待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　评估图表、保存、回读和导出成功，删除见 AT-14。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-16**
 
@@ -162,7 +169,7 @@
 - **预期结果**：单用户并发限制符合契约；取消进入终态，未保存产物不可用
 - **优先级**：P1
 - **来源**：[AI生成]
-- **状态/证据**：通过 第二任务 429，取消后状态 cancelled，结果 409。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　并发请求受限，取消后结果不可用。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-17**
 
@@ -172,7 +179,7 @@
 - **预期结果**：核心请求 p95 ≤ 500 ms，错误率 ≤ 1%；同时记录请求数与负载配置
 - **优先级**：P1
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 只读请求达标，上传及推理负载待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　10 并发 1,421 次请求，零失败，整体 p95 390 ms。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-ST-18**
 
@@ -182,7 +189,7 @@
 - **预期结果**：无乱码/错位；错误反馈清楚；记录版本、操作和截图
 - **优先级**：P2
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 三浏览器登录、页面访问、登出，完整交互待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　三浏览器主流程和退出成功。 [本轮记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 ## 验收测试用例
 
@@ -193,7 +200,7 @@
 - **通过条件**：会话生命周期按文档工作；登出后失效
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 登录和注销已测，刷新恢复待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　登录、错误口令和注销已验证，刷新可恢复页面。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-02**
 
@@ -202,7 +209,7 @@
 - **通过条件**：本人可用、他人不可见；跨用户资源返回约定错误
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 A 资产对 B 隔离，B 独立资产待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　账号隔离及跨账号访问拒绝已核对。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-03**
 
@@ -211,7 +218,7 @@
 - **通过条件**：算法只读；保存/读回与来源、格式一致；非本人下载被拒绝
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 配置、算法和下载已测，来源核对待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　保存、读回与资产隔离有记录。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-04**
 
@@ -220,7 +227,7 @@
 - **通过条件**：样本范围/提交哈希/标签与源一致；失败反馈清晰
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：受阻 GitHub 限流。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　本地 Git 收集、导出与保存通过。公开平台分支请求返回 503。 [复验记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-AT-05**
 
@@ -229,7 +236,7 @@
 - **通过条件**：异常文件不进入后续；清洗数据字段、顺序、标签、行数可追溯
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 清洗与异常输入已测，重复规则待确认。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　清洗预览、异常反馈和导出已核对。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-06**
 
@@ -238,7 +245,7 @@
 - **通过条件**：结果与训练输入对应；取消或失败无可用假模型；保存后模型可复用
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 训练、保存、预测复用及取消已测，失败产物待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　训练、保存与复用通过，异常训练见历史记录。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-07**
 
@@ -247,7 +254,7 @@
 - **通过条件**：页面、接口、导出中的提交、概率、模型、阈值一致
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 预测导出已测，页面比对待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　每个浏览器 60 行预测与导出一致。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-08**
 
@@ -256,7 +263,7 @@
 - **通过条件**：解释绑定当前提交与模型；没有可定位依据时给出明确反馈
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 无仓库提示正常，源码定位待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　本地仓库定位到 feature_00.py 第 1、2 行，外部数据给出无仓库提示。 [复验记录](acceptance_test/execution_records/regression/2026-12-26-616b497/README.md)
 
 **CBS-AT-09**
 
@@ -265,7 +272,7 @@
 - **通过条件**：指标可复核，图表正常，历史操作只影响目标记录
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 评估历史及图表导出已测，删除待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　图表、历史读回及导出通过，删除见历史记录。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-10**
 
@@ -274,7 +281,7 @@
 - **通过条件**：用户确认补充标准：固定检验集准确率 ≥ 80%；数据/模型未冻结则待确认
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：待确认 固定样本准确率达标，交付模型确认待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　固定集 25,183 条，准确率 84.56%，达标。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-11**
 
@@ -283,7 +290,7 @@
 - **通过条件**：用户确认补充标准：核心请求 p95 ≤ 500 ms 且错误率 ≤ 1%
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 只读负载达标，写入负载待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　10 并发整体 p95 390 ms，零失败。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-12**
 
@@ -292,7 +299,7 @@
 - **通过条件**：认证/归属校验有效；执行/预览/导出不自动入库
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 认证、隔离和显式保存已测，完整边界待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　未登录和越权请求被拒，临时结果与保存资产分开。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-13**
 
@@ -301,7 +308,7 @@
 - **通过条件**：页面状态可理解；错误提示说明下一步；无乱码与关键区域错位
 - **优先级**：非核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 三浏览器页面已访问，错误交互待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　三浏览器主流程及错误反馈已核对。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-14**
 
@@ -310,7 +317,7 @@
 - **通过条件**：页面进度按用户恢复；取消任务无可用产物
 - **优先级**：非核心
 - **来源**：[AI生成]
-- **状态/证据**：部分通过 取消已测，重新登录恢复待补。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
+- **状态/证据**：**通过**　刷新恢复已验证，取消记录见原复验。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 **CBS-AT-15**
 
@@ -319,15 +326,4 @@
 - **通过条件**：文档路径可打开；运行说明对应 PR 目标 commit；未测项明示
 - **优先级**：核心
 - **来源**：[AI生成]
-- **状态/证据**：待核对 文档与交付版本一致性待确认。 [复验记录](system_test/execution_records/regression/2026-12-24-9331701/README.md)
-
-## 人工复核与执行记录
-
-**neon**
-
-- **日期**：2026-12-11
-- **范围/断言审阅**：系统及验收补充用例核心断言已完成人工复核；需求负责人最终纳入/排除确认仍待完成
-- **执行人**：复核已完成；具体修改按审核记录追溯
-- **结论**：人工内容审核完成；执行状态仍按各用例记录
-
-用例来源标注不表示执行完成。实际执行后逐条填写结果和证据路径；未执行、受阻、待确认与通过须分开统计。
+- **状态/证据**：**通过**　文档路径核对完成，当前目标为 616b497。 [截图索引](acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)

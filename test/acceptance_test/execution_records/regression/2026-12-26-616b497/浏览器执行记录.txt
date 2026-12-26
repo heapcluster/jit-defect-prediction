@@ -1,0 +1,138 @@
+Edge 我的文件
+Edge 159.0.4402.78
+Chrome 我的文件
+Chrome 159.0.8154.113
+Firefox 我的文件
+Firefox 153.0
+Edge 清洗结果
+Chrome 清洗结果
+Firefox 清洗结果
+Chrome 训练结果总览
+Edge 训练结果总览
+Chrome 已保存
+Edge 已保存
+Firefox 训练结果总览
+Firefox 已保存
+Chrome 预测结果
+Edge 预测结果
+Edge pagination 60 60 40
+Chrome pagination 60 60 40
+Edge detail .02076
+
+负向
+
+
+nd
+
+-0.02076
+
+负向
+
+
+age
+
+-0.02018
+
+负向
+
+
+exp
+
+-0.01945
+
+负向
+
+
+nf
+
+-0.01943
+
+负向
+03 缺陷定位与修复
+
+基于本地仓库定位可疑改动。配置模型后优先使用 LLM，未配置或调用失败时使用本地规则。
+
+该数据集来自外部导入，未关联仓库，不支持缺陷定位。
+Chrome detail .02048
+
+负向
+
+
+sexp
+
+-0.02042
+
+负向
+
+
+ns
+
+-0.02040
+
+负向
+
+
+la
+
+-0.02032
+
+负向
+
+
+ld
+
+-0.02003
+
+负向
+03 缺陷定位与修复
+
+基于本地仓库定位可疑改动。配置模型后优先使用 LLM，未配置或调用失败时使用本地规则。
+
+该数据集来自外部导入，未关联仓库，不支持缺陷定位。
+Firefox 预测结果
+Firefox pagination 60 60 40
+Firefox detail .02061
+
+负向
+
+
+ns
+
+-0.02044
+
+负向
+
+
+sexp
+
+-0.02034
+
+负向
+
+
+ld
+
+-0.01940
+
+负向
+
+
+nd
+
+-0.01939
+
+负向
+03 缺陷定位与修复
+
+基于本地仓库定位可疑改动。配置模型后优先使用 LLM，未配置或调用失败时使用本地规则。
+
+该数据集来自外部导入，未关联仓库，不支持缺陷定位。
+Edge 评估结果
+Chrome 评估结果
+Firefox 评估结果
+Chrome 评估结果
+Edge 评估结果
+Chrome logout OK
+Edge logout OK
+Firefox 评估结果
+Firefox logout OK

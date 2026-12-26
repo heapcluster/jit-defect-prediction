@@ -1,0 +1,26 @@
+{
+  "main": "616b497",
+  "environment": "真实 FastAPI、独立 SQLite、真实本地 Git/SZZ；远端 GitHub/Gitee 响应受控。训练与收集各留出观察取消的时间。",
+  "checks": {
+    "AT-20/AT-22": {
+      "status": "pass",
+      "date_checks": {
+        "all": 61,
+        "before_fix": 60,
+        "left_open": 60,
+        "right_open": 61,
+        "empty": 0,
+        "reversed": "since 不能晚于 until",
+        "before_min": "开始日期早于该分支最早提交日 2024-01-02",
+        "after_max": "结束日期晚于该分支最晚提交日 2024-03-05"
+      },
+      "szz_positive": 29,
+      "first_kept": true,
+      "out_of_window_fix_used": true,
+      "issue_id": "A19",
+      "columns": 21,
+      "csv_excel_agree": true,
+      "same_window_issue_count": 0
+    }
+  }
+}

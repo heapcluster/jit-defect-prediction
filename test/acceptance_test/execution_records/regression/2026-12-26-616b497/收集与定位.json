@@ -1,0 +1,74 @@
+{
+  "main": "616b497",
+  "environment": "独立 SQLite，真实本地 Git 提交，Gitee 平台响应受控。",
+  "checks": {
+    "collect": {
+      "status": "pass",
+      "date_checks": {
+        "all": 61,
+        "before_fix": 60,
+        "left_open": 60,
+        "right_open": 61,
+        "empty": 0,
+        "reversed": "since 不能晚于 until",
+        "before_min": "开始日期早于该分支最早提交日 2024-01-02",
+        "after_max": "结束日期晚于该分支最晚提交日 2024-03-05"
+      },
+      "szz_positive": 29,
+      "first_kept": true,
+      "out_of_window_fix_used": true,
+      "issue_id": "A19",
+      "columns": 21,
+      "csv_excel_agree": true,
+      "same_window_issue_count": 0
+    }
+  },
+  "commit": "63841c8b11223660bfcb68fc8ab02708b4a61314",
+  "job": "job_b93bdb24996cc1c6567141651cbab92e",
+  "model": "expert-lr-967af2b2",
+  "localization": {
+    "files": [
+      {
+        "path": "feature_00.py",
+        "suspicious_score": 0.369,
+        "lines": [
+          {
+            "no": 1,
+            "type": "added",
+            "content": "def score_0():",
+            "suspicious": false,
+            "suggestion": ""
+          },
+          {
+            "no": 2,
+            "type": "added",
+            "content": "    return -1",
+            "suspicious": true,
+            "suggestion": "补充空值、越界与异常判断，避免直接下标或宽泛捕获。",
+            "suggestion_source": "rule"
+          }
+        ]
+      }
+    ]
+  },
+  "source": [
+    "def score_0():",
+    "    return -1"
+  ],
+  "explanation_count": 14,
+  "source_lines_match": true,
+  "public_branch_request": 503,
+  "precheck": {
+    "commit_count": 60,
+    "issue_count": 1,
+    "window_issue_count": 0,
+    "fix_commit_count": 1,
+    "associated_issue_count": 1
+  },
+  "negative_checks": {
+    "invalid_host": 400,
+    "invalid_dates": 400,
+    "assets_before": 3,
+    "assets_after": 3
+  }
+}
