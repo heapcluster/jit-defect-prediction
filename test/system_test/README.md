@@ -1,16 +1,17 @@
 # 系统测试
 
-**12 月 24 日复验（9331701）**　18 项补充用例中，3 项通过、13 项部分通过、2 项受阻。
+**12 月 26 日复验（616b497）**　系统补充用例 18 项，18 项通过。 [本轮证据](../acceptance_test/execution_records/regression/2026-12-26-616b497/README.md) · [逐条截图](../acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
 
 ## 1. 核心交付文件
 
 | 文件                                     | 用途                       |
 | ---------------------------------------- | -------------------------- |
 | [测试计划](系统测试计划.md)              | 范围、环境、策略和通过条件 |
-| [测试用例](系统测试用例.xlsx)            | 29 条历史用例及执行结果    |
+| [测试用例](系统测试用例.xlsx)            | 29 条原用例及复验结果    |
 | [补充用例](../current-baseline-cases.md) | 逐项状态与证据             |
 | [缺陷清单](缺陷清单.xlsx)                | 复现、影响和修复状态       |
 | [测试总结](系统测试总结报告.md)          | 执行结果、待办和结论       |
+
 - [12 月 24 日复验摘要与证据](execution_records/regression/2026-12-24-9331701/README.md)
 
 ## 2. 按功能查阅
@@ -26,6 +27,7 @@
 | 模型评估         | ST-22～24          | [evaluation][m7]           |
 | 浏览器兼容       | ST-N02             | [compatibility][m8]        |
 | 性能、安全、恢复 | ST-N01、03、04     | [性能][perf] · [复验][reg] |
+
 [m1]: execution_records/login/README.md
 [m2]: execution_records/storage/README.md
 [m3]: execution_records/collection/README.md
@@ -58,9 +60,9 @@
 
 | 原文件名                            | 当前文件                                       |
 | ---                                 | ---                                            |
-| `bug_list.xlsx`                     | [缺陷清单.xlsx](缺陷清单.xlsx)                 |
+| `bug_list.xlsx`                     | [缺陷清单.xlsx](缺陷清单.xlsx) · [预览](缺陷清单.md)                 |
 | `performance/performance_report.md` | [性能测试报告.md](performance/性能测试报告.md) |
 | `review/review_record.md`           | [人工修改说明.md](review/人工修改说明.md)      |
 | `summary_report.md`                 | [系统测试总结报告.md](系统测试总结报告.md)     |
-| `test_cases.xlsx`                   | [系统测试用例.xlsx](系统测试用例.xlsx)         |
+| `test_cases.xlsx`                   | [系统测试用例.xlsx](系统测试用例.xlsx) · [预览](系统测试用例.md)         |
 | `test_plan.md`                      | [系统测试计划.md](系统测试计划.md)             |

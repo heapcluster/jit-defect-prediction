@@ -1,5 +1,7 @@
 # 系统执行证据索引
 
+**12 月 26 日 · 616b497**　[本轮证据](../../acceptance_test/execution_records/regression/2026-12-26-616b497/README.md) · [逐条截图](../../acceptance_test/execution_records/regression/2026-12-26-616b497/截图索引.md)
+
 ## 按模块查找
 
 - [数据收集](collection/README.md)
